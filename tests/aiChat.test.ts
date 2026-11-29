@@ -1,0 +1,441 @@
+// 실행: node --import ./scripts/registerTs.mjs --test tests/aiChat.test.ts
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createSseParser, verifyEvent, streamAnswer } from '../src/lib/aiSearch/answerClient.ts'
+import { applyEvent, newTurn, historyOf, shouldUseEngine, actionTarget, splitLead, failTurn } from '../src/lib/aiSearch/chat.ts'
+import { createChat } from '../src/lib/aiSearch/chatStore.ts'
+import type { AnswerEvent, AnswerFinal, Turn } from '../src/lib/aiSearch/chatTypes.ts'
+import type { Understood } from '../src/lib/aiSearch/client.ts'
+import type { AskAnswer } from '../src/lib/aiSearch/knowledge.ts'
+
+// ---------- SSE 나누기 ----------
+function parse(chunks: string[]) {
+  const got: [string, string][] = []
+  const p = createSseParser((n, d) => got.push([n, d]))
+  for (const c of chunks) p.feed(c)
+  p.end()
+  return got
+}
+
+test('SSE: 조각이 어디서 끊겨도 같은 결과', () => {
+  const whole = 'event: need\ndata: {"a":1}\n\nevent: delta\ndata: {"b":2}\n\n'
+  const want = parse([whole])
+  assert.deepEqual(want, [['need', '{"a":1}'], ['delta', '{"b":2}']])
+  for (let i = 1; i < whole.length; i++) assert.deepEqual(parse([whole.slice(0, i), whole.slice(i)]), want, `자른 위치 ${i}`)
+  assert.deepEqual(parse([...whole]), want) // 한 글자씩
+})
+
+test('SSE: CRLF와 \\r 경계, 주석, 여러 data 줄', () => {
+  const s = ': 연결\r\nevent: x\r\ndata: 가\r\ndata: 나\r\n\r\n'
+  assert.deepEqual(parse([s]), [['x', '가\n나']])
+  assert.deepEqual(parse([s.slice(0, s.indexOf('\n')), s.slice(s.indexOf('\n'))]), [['x', '가\n나']]) // \r과 \n 사이에서 끊김
+  assert.deepEqual(parse(['event: a\ndata: 1\n\nevent: b\ndata: 2\n\n']), [['a', '1'], ['b', '2']]) // 한 번에 여러 개
+})
+
+// ---------- 조각 검증 ----------
+const goodDone = {
+  type: 'done',
+  kind: 'answer',
+  need: '버스 확인',
+  answer: '답이에요.',
+  sources: [{ name: '시청', domain: 'gwangju.go.kr', url: 'https://www.gwangju.go.kr/a', title: '안내' }],
+  actions: [{ id: 'call', phone: '062-123-4567' }, { id: 'route', to: '전남대학교' }],
+  followups: ['더 있어요?'],
+  notice: '',
+}
+
+test('verifyEvent: 정상 done과 걸러내기', () => {
+  const e = verifyEvent('done', JSON.stringify(goodDone)) as Extract<AnswerEvent, { type: 'done' }>
+  assert.equal(e.kind, 'answer')
+  assert.equal(e.sources.length, 1)
+  assert.equal(e.actions.length, 2)
+  const bad = {
+    ...goodDone,
+    sources: [
+      { name: 'a', domain: 'x.kr', url: 'http://x.kr/a', title: '' }, // https 아님
+      { name: 'b', domain: 'x.kr', url: 'https://evil.com/x.kr', title: '' }, // 호스트 다름
+      { name: 'c', domain: 'x.kr', url: 'https://notx.kr/', title: '' }, // 하위 아님
+      { name: 'd', domain: 'x.kr', url: 'https://a.x.kr/', title: '' },
+    ],
+    actions: [{ id: 'hack' }, { id: 'call', phone: 'abc' }, { id: 'route', to: '<script>' }, { id: 'bus' }],
+    followups: ['가', 3, 'x'.repeat(41), '나', '다', '라'],
+  }
+  const f = verifyEvent('done', JSON.stringify(bad)) as Extract<AnswerEvent, { type: 'done' }>
+  assert.deepEqual(f.sources.map((s) => s.name), ['d'])
+  assert.deepEqual(f.actions, [{ id: 'route' }, { id: 'bus' }])
+  assert.deepEqual(f.followups, ['가', '나', '다'])
+})
+
+test('verifyEvent: 같은 사이트 출처는 한 번만', () => {
+  const twice = {
+    ...goodDone,
+    sources: [
+      { name: '법령', domain: 'law.go.kr', url: 'https://www.law.go.kr/a', title: '' },
+      { name: '정부24', domain: 'gov.kr', url: 'https://www.gov.kr/b', title: '' },
+      { name: '법령', domain: 'law.go.kr', url: 'https://www.law.go.kr/c', title: '' },
+    ],
+  }
+  const e = verifyEvent('done', JSON.stringify(twice)) as Extract<AnswerEvent, { type: 'done' }>
+  assert.deepEqual(e.sources.map((s) => s.url), ['https://www.law.go.kr/a', 'https://www.gov.kr/b'])
+})
+
+test('verifyEvent: 깨진 것·모르는 종류·타입 틀림은 null', () => {
+  assert.equal(verifyEvent('delta', '{깨짐'), null)
+  assert.equal(verifyEvent('mystery', '{}'), null)
+  assert.equal(verifyEvent('delta', '{"text":3}'), null)
+  assert.equal(verifyEvent('done', '{"kind":"weird"}'), null)
+  assert.equal(verifyEvent('error', '{"reason":"x"}'), null)
+  assert.equal(verifyEvent('status', '{"phase":"reading","sites":"x"}'), null)
+  assert.deepEqual(verifyEvent('reset', '{}'), { type: 'reset' })
+})
+
+test('verifyEvent: clarify에 질문·선택지가 없으면 not_found로 내림', () => {
+  const base = { ...goodDone, kind: 'clarify', answer: '' }
+  const no = verifyEvent('done', JSON.stringify({ ...base, clarify: { question: '어느 쪽?', options: ['하나'] } })) as Extract<AnswerEvent, { type: 'done' }>
+  assert.equal(no.kind, 'not_found')
+  assert.equal(no.clarify, undefined)
+  const ok = verifyEvent('done', JSON.stringify({ ...base, clarify: { question: '어느 쪽?', options: ['가', '나'] } })) as Extract<AnswerEvent, { type: 'done' }>
+  assert.equal(ok.kind, 'clarify')
+  assert.deepEqual(ok.clarify?.options, ['가', '나'])
+})
+
+// ---------- streamAnswer ----------
+const enc = new TextEncoder()
+function sse(parts: string[], chunkSize?: number): Response {
+  const bytes = enc.encode(parts.join(''))
+  const body = new ReadableStream<Uint8Array>({
+    start(c) {
+      if (!chunkSize) c.enqueue(bytes)
+      else for (let i = 0; i < bytes.length; i += chunkSize) c.enqueue(bytes.slice(i, i + chunkSize))
+      c.close()
+    },
+  })
+  return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } })
+}
+const ev = (name: string, o: object) => `event: ${name}\ndata: ${JSON.stringify({ type: name, ...o })}\n\n`
+const json = (status: number, o: object) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } })
+
+function run(fetchImpl: typeof fetch, extra: Partial<Parameters<typeof streamAnswer>[0]> = {}) {
+  const log: string[] = []
+  const p = streamAnswer({
+    url: 'https://x.test/',
+    question: '질문',
+    history: [],
+    fetchImpl,
+    onOpen: () => log.push('open'),
+    onEvent: (e) => log.push(e.type),
+    ...extra,
+  })
+  return { p, log }
+}
+
+test('streamAnswer: 404·405·503 not_configured → off', async () => {
+  assert.deepEqual(await run(async () => json(404, { ok: false, error: 'not_found' })).p, { status: 'off' })
+  assert.deepEqual(await run(async () => json(503, { ok: false, error: 'not_configured' })).p, { status: 'off' })
+  assert.deepEqual(await run(async () => json(400, { ok: false, error: 'not_configured' })).p, { status: 'off' })
+  assert.deepEqual(await run(async () => json(400, { ok: false, error: 'bad_question' })).p, { status: 'fail', reason: 'error' })
+})
+
+test('streamAnswer: 429 → limit, 500 → error, 비스트림 200 → error', async () => {
+  assert.deepEqual(await run(async () => json(429, { ok: false, error: 'rate_limited' })).p, { status: 'fail', reason: 'limit' })
+  assert.deepEqual(await run(async () => json(500, {})).p, { status: 'fail', reason: 'error' })
+  const r = run(async () => json(200, { ok: true }))
+  assert.deepEqual(await r.p, { status: 'fail', reason: 'error' })
+  assert.deepEqual(r.log, []) // 열렸다고 알리지 않음
+})
+
+test('streamAnswer: 정상 흐름(작게 쪼개도) onOpen→조각→done', async () => {
+  let sent: { url: string; body: unknown } | null = null
+  const f = (async (url: string, init: RequestInit) => {
+    sent = { url, body: JSON.parse(String(init.body)) }
+    return sse([ev('need', { text: '필요' }), ev('status', { phase: 'searching', query: 'q' }), ev('delta', { text: '안' }), ev('done', goodDone)], 7)
+  }) as unknown as typeof fetch
+  const r = run(f, { history: [{ q: 'a', a: 'b' }] })
+  const out = await r.p
+  assert.equal(out.status, 'done')
+  assert.deepEqual(r.log, ['open', 'need', 'status', 'delta', 'done'])
+  assert.equal(sent!.url, 'https://x.test/answer')
+  assert.deepEqual(sent!.body, { question: '질문', history: [{ q: 'a', a: 'b' }] })
+})
+
+test('streamAnswer: error 조각 3종', async () => {
+  for (const [reason, want] of [['timeout', 'timeout'], ['busy', 'busy'], ['upstream', 'error']] as const) {
+    const out = await run(async () => sse([ev('delta', { text: '안' }), ev('error', { reason })])).p
+    assert.deepEqual(out, { status: 'fail', reason: want })
+  }
+})
+
+test('streamAnswer: done 없이 끝나면 error', async () => {
+  assert.deepEqual(await run(async () => sse([ev('delta', { text: '안' })])).p, { status: 'fail', reason: 'error' })
+})
+
+test('streamAnswer: 머리가 안 오면 timeout, 바깥 중단은 error', async () => {
+  const hang = ((_u: string, init: RequestInit) =>
+    new Promise((_res, rej) => init.signal!.addEventListener('abort', () => rej(new Error('aborted'))))) as unknown as typeof fetch
+  assert.deepEqual(await run(hang, { headTimeoutMs: 20 }).p, { status: 'fail', reason: 'timeout' })
+  const ctl = new AbortController()
+  const r = run(hang, { signal: ctl.signal })
+  setTimeout(() => ctl.abort(), 10)
+  assert.deepEqual(await r.p, { status: 'fail', reason: 'error' })
+})
+
+// ---------- applyEvent ----------
+const doneEv = (o: Partial<AnswerFinal> = {}): AnswerEvent => ({ type: 'done', kind: 'answer', need: 'n', answer: '최종 답이에요.', sources: [], actions: [], followups: [], notice: '', ...o })
+
+test('applyEvent: need→searching→reading→delta→reset→delta→done', () => {
+  let t = newTurn(1, '질문')
+  t = applyEvent(t, { type: 'need', text: '필요' })
+  t = applyEvent(t, { type: 'need', text: '또' })
+  assert.deepEqual(t.steps, [{ text: '필요', done: true }])
+  t = applyEvent(t, { type: 'status', phase: 'searching', query: 'q' })
+  t = applyEvent(t, { type: 'status', phase: 'searching', query: 'q2' })
+  assert.deepEqual(t.steps, [{ text: '필요', done: true }, { text: '공공 사이트 보는 중', done: false }])
+  t = applyEvent(t, { type: 'status', phase: 'reading', sites: [{ name: '시청', domain: 'a.kr' }, { name: '시청', domain: 'a.kr' }, { name: '구청', domain: 'b.kr' }] })
+  assert.deepEqual(t.steps.map((s) => s.text), ['필요', '시청 읽음', '구청 읽음'])
+  t = applyEvent(t, { type: 'status', phase: 'searching', query: 'q3' })
+  t = applyEvent(t, { type: 'delta', text: '안녕' })
+  assert.equal(t.steps.some((s) => !s.done), false) // 끝나지 않은 줄은 글이 흐르면 사라짐
+  t = applyEvent(t, { type: 'delta', text: '하세요' })
+  assert.equal(t.text, '안녕하세요')
+  t = applyEvent(t, { type: 'reset' })
+  assert.equal(t.text, '')
+  t = applyEvent(t, { type: 'delta', text: '다시' })
+  t = applyEvent(t, doneEv())
+  assert.equal(t.phase, 'done')
+  assert.equal(t.text, '최종 답이에요.')
+  assert.deepEqual(t.steps, [])
+  assert.equal(t.final?.kind, 'answer')
+})
+
+test('applyEvent: not_found면 흘린 글이 지워진다', () => {
+  let t = applyEvent(newTurn(1, 'q'), { type: 'delta', text: '추측 글' })
+  t = applyEvent(t, doneEv({ kind: 'not_found', answer: '' }))
+  assert.equal(t.text, '')
+  assert.equal(t.final?.kind, 'not_found')
+})
+
+// ---------- historyOf ----------
+test('historyOf: 최근 2개, clarify 포함, 실패·앱 턴 제외', () => {
+  const mk = (id: number, final?: Partial<AnswerFinal>, phase: Turn['phase'] = 'done'): Turn => ({ ...newTurn(id, `q${id}`), phase, final: final ? ({ ...(doneEv() as AnswerFinal), ...final }) : undefined })
+  const turns: Turn[] = [
+    mk(1, { answer: 'a1' }),
+    mk(2, { kind: 'clarify', answer: '', clarify: { question: '어느?', options: ['가', '나'] } }),
+    mk(3, undefined, 'failed'),
+    mk(4, { kind: 'not_found', answer: '' }),
+    mk(5, { answer: 'a5' }),
+    { ...newTurn(6, 'app'), phase: 'done' },
+  ]
+  assert.deepEqual(historyOf(turns), [{ q: 'q2', a: '어느?' }, { q: 'q5', a: 'a5' }])
+  assert.deepEqual(historyOf([failTurn(newTurn(1, 'x'), 'limit')]), [])
+})
+
+// ---------- shouldUseEngine ----------
+const U = (intent: Understood['intent'], source: Understood['source'] = 'ai', reason?: Understood['reason'], topic?: string): Understood => ({ intent, slots: topic ? { topic } : {}, source, reason, candidates: [], question: 'q' })
+const A = (topic: AskAnswer['topic'], found: boolean): AskAnswer => ({ topic, cards: [], total: 0, go: [], found })
+
+test('shouldUseEngine', () => {
+  assert.equal(shouldUseEngine(U('route'), null), false)
+  assert.equal(shouldUseEngine(U('weather'), null), false)
+  assert.equal(shouldUseEngine(U('unknown', 'keyword', 'blocked'), null), false)
+  assert.equal(shouldUseEngine(U('ask', 'keyword', 'off'), null), false) // 키워드 폴백
+  assert.equal(shouldUseEngine(U('unknown', 'keyword', 'timeout'), null), false)
+  assert.equal(shouldUseEngine(U('ask'), null), true)
+  assert.equal(shouldUseEngine(U('unknown'), null), true)
+  assert.equal(shouldUseEngine(U('ask', 'ai', undefined, 'toilet'), A('toilet', true)), false) // 분류가 고른 장소 주제에서 찾음 → 앱 자료
+  assert.equal(shouldUseEngine(U('ask', 'ai', undefined, 'toilet'), A('toilet', false)), true)
+  assert.equal(shouldUseEngine(U('ask', 'ai', undefined, 'benefit'), A('benefit', true)), true)
+  assert.equal(shouldUseEngine(U('ask', 'ai', undefined, 'benefit'), A('facility', true)), true) // 낱말(병원)로 짐작한 주제는 믿지 않는다
+  assert.equal(shouldUseEngine(U('unknown'), A('bus', true)), true)
+})
+
+// ---------- actionTarget ----------
+test('actionTarget: 8종', () => {
+  const t = (a: Parameters<typeof actionTarget>[0]) => actionTarget(a)
+  assert.deepEqual(t({ id: 'call', phone: '062-123-4567' }), { key: 'call', label: '062-123-4567 전화하기', icon: 'phone', href: 'tel:062-123-4567', primary: true })
+  assert.equal(t({ id: 'route' }).hash, '#/map?go=route')
+  assert.match(t({ id: 'route', to: '전남대학교' }).hash!, /^#\/map\?go=route.*to=/)
+  assert.equal(t({ id: 'route' }).label, '길찾기 열기')
+  assert.deepEqual([t({ id: 'bus' }).label, t({ id: 'bus' }).icon, t({ id: 'bus' }).hash], ['저상버스 도착', 'bus', '#/map?go=route&mode=bus'])
+  assert.deepEqual([t({ id: 'facilities' }).label, t({ id: 'facilities' }).icon, t({ id: 'facilities' }).hash], ['편의시설 지도 보기', 'layers', '#/map?layer=facility'])
+  assert.deepEqual([t({ id: 'report_new' }).label, t({ id: 'report_new' }).icon, t({ id: 'report_new' }).hash], ['제보하기', 'flag', '#/map?go=report'])
+  assert.deepEqual([t({ id: 'my_reports' }).label, t({ id: 'my_reports' }).icon, t({ id: 'my_reports' }).hash], ['내 제보', 'list', '#/report?section=mine'])
+  assert.deepEqual([t({ id: 'agency' }).label, t({ id: 'agency' }).icon, t({ id: 'agency' }).hash], ['담당 기관 안내', 'office', '#/report?section=agency'])
+  assert.deepEqual([t({ id: 'benefits' }).label, t({ id: 'benefits' }).icon, t({ id: 'benefits' }).hash], ['혜택·행사 보기', 'gift', '#/alerts?section=benefits'])
+})
+
+// ---------- splitLead ----------
+test('splitLead', () => {
+  assert.deepEqual(splitLead('안녕하세요. 둘째 문장이에요.'), ['안녕하세요. ', '둘째 문장이에요.'])
+  assert.deepEqual(splitLead('흘러나오는 중이라 끝이 없'), ['흘러나오는 중이라 끝이 없', ''])
+  assert.deepEqual(splitLead('매일 06~23시 운영해요. 요금은 1.5배예요.'), ['매일 06~23시 운영해요. ', '요금은 1.5배예요.'])
+  assert.deepEqual(splitLead('요금은 1.5배예요 그리고'), ['요금은 1.5배예요 그리고', ''])
+  assert.deepEqual(splitLead('정말요? 네!'), ['정말요? ', '네!'])
+  assert.deepEqual(splitLead('끝났어요.'), ['끝났어요.', ''])
+  assert.deepEqual(splitLead(''), ['', ''])
+  const s = '가나다. 라마바. 사'
+  assert.equal(splitLead(s).join(''), s)
+})
+
+// ---------- 저장소 ask ----------
+const FINAL = doneEv() as Extract<AnswerEvent, { type: 'done' }>
+const { type: _t, ...FINAL_BODY } = FINAL
+
+function mkChat(over: { r?: Understood; ans?: AskAnswer | null; stream?: (o: Parameters<typeof streamAnswer>[0]) => ReturnType<typeof streamAnswer> } = {}) {
+  const calls = { understand: 0, stream: 0 }
+  const c = createChat({
+    understand: async () => {
+      calls.understand++
+      return over.r ?? U('ask')
+    },
+    answerAsk: async () => over.ans ?? null,
+    streamAnswer: (o) => {
+      calls.stream++
+      return (
+        over.stream?.(o) ??
+        (async () => {
+          o.onOpen?.()
+          o.onEvent({ type: 'need', text: '필요' })
+          o.onEvent(FINAL)
+          return { status: 'done', final: FINAL_BODY } as const
+        })()
+      )
+    },
+    answerUrl: 'https://x.test',
+  })
+  return { ...c, calls }
+}
+
+test('ask: 빈 질문·처리 중이면 none', async () => {
+  const c = mkChat()
+  assert.deepEqual(await c.ask('   ', { from: 'home' }), { kind: 'none' })
+  c.useChat.setState({ busy: true })
+  assert.deepEqual(await c.ask('질문', { from: 'home' }), { kind: 'none' })
+  assert.equal(c.calls.understand, 0)
+})
+
+test('ask: home + 엔진 꺼짐 → app 결과, open은 그대로', async () => {
+  const c = mkChat({ stream: async () => ({ status: 'off' }) })
+  const out = await c.ask('질문', { from: 'home' })
+  assert.equal(out.kind, 'app')
+  assert.equal(c.useChat.getState().open, false)
+  assert.equal(c.useChat.getState().turns.length, 0)
+  assert.equal(c.useChat.getState().busy, false)
+})
+
+test('ask: home + 엔진 켜짐 → open·턴 done', async () => {
+  const c = mkChat()
+  const out = await c.ask('질문', { from: 'home' })
+  assert.deepEqual(out, { kind: 'chat' })
+  const s = c.useChat.getState()
+  assert.equal(s.open, true)
+  assert.equal(s.busy, false)
+  assert.equal(s.turns.length, 1)
+  assert.equal(s.turns[0].phase, 'done')
+  assert.equal(s.turns[0].text, '최종 답이에요.')
+})
+
+test('ask: home에서 이동 의도·키워드 폴백이면 엔진을 부르지 않고 app 결과', async () => {
+  const c = mkChat({ r: U('route') })
+  assert.equal((await c.ask('길', { from: 'home' })).kind, 'app')
+  assert.equal(c.calls.stream, 0)
+  const k = mkChat({ r: U('ask', 'keyword', 'off') })
+  assert.equal((await k.ask('질문', { from: 'home' })).kind, 'app')
+  assert.equal(k.calls.stream, 0)
+})
+
+test('ask: chat에서 이동 의도 → app 턴', async () => {
+  const c = mkChat({ r: U('route') })
+  assert.deepEqual(await c.ask('길 찾아줘', { from: 'chat' }), { kind: 'chat' })
+  const s = c.useChat.getState()
+  assert.equal(s.turns.length, 1)
+  assert.equal(s.turns[0].phase, 'done')
+  assert.equal(s.turns[0].app?.r.intent, 'route')
+  assert.equal(c.calls.stream, 0)
+})
+
+test('ask: chat 엔진 꺼짐이면 그 턴이 app 턴으로 바뀜, direct면 failed(error)', async () => {
+  const c = mkChat({ stream: async () => ({ status: 'off' }) })
+  await c.ask('질문', { from: 'chat' })
+  assert.equal(c.useChat.getState().turns[0].app?.r.intent, 'ask')
+  const d = mkChat({ stream: async () => ({ status: 'off' }) })
+  await d.ask('질문', { from: 'chat', direct: true })
+  assert.deepEqual([d.useChat.getState().turns[0].phase, d.useChat.getState().turns[0].fail], ['failed', 'error'])
+  assert.equal(d.calls.understand, 0)
+})
+
+test('ask: fail limit → home이면 열고 failed 턴', async () => {
+  const c = mkChat({ stream: async () => ({ status: 'fail', reason: 'limit' }) })
+  assert.deepEqual(await c.ask('질문', { from: 'home' }), { kind: 'chat' })
+  const s = c.useChat.getState()
+  assert.equal(s.open, true)
+  assert.equal(s.turns[0].phase, 'failed')
+  assert.equal(s.turns[0].fail, 'limit')
+  assert.equal(s.busy, false)
+})
+
+test('ask: 대화 중 두 번째 질문에 history가 실린다', async () => {
+  const seen: unknown[] = []
+  const c = mkChat({
+    stream: async (o) => {
+      seen.push(o.history)
+      o.onOpen?.()
+      o.onEvent(FINAL)
+      return { status: 'done', final: FINAL_BODY }
+    },
+  })
+  await c.ask('하나', { from: 'home' })
+  await c.ask('둘', { from: 'chat' })
+  assert.deepEqual(seen, [[], [{ q: '하나', a: '최종 답이에요.' }]])
+  assert.equal(c.useChat.getState().turns.length, 2)
+})
+
+test('ask: newChat 뒤 늦게 온 조각은 새 대화에 섞이지 않는다', async () => {
+  let release!: () => void
+  const gate = new Promise<void>((r) => (release = r))
+  const c = mkChat({
+    stream: async (o) => {
+      o.onOpen?.()
+      await gate
+      o.onEvent({ type: 'delta', text: '늦은 글' })
+      o.onEvent(FINAL)
+      return { status: 'done', final: FINAL_BODY }
+    },
+  })
+  const p = c.ask('옛 질문', { from: 'home' })
+  await new Promise((r) => setTimeout(r, 5))
+  assert.equal(c.useChat.getState().turns.length, 1)
+  c.newChat()
+  assert.deepEqual([c.useChat.getState().turns.length, c.useChat.getState().busy, c.useChat.getState().open], [0, false, true])
+  const p2 = c.ask('새 질문', { from: 'chat', direct: true }) // 이미 stream 가짜가 gate를 기다림
+  release()
+  assert.deepEqual(await p, { kind: 'none' })
+  await p2
+  const turns = c.useChat.getState().turns
+  assert.deepEqual(turns.map((t) => t.q), ['새 질문'])
+  assert.equal(c.useChat.getState().busy, false)
+  c.closeChat()
+  assert.deepEqual([c.useChat.getState().open, c.useChat.getState().turns.length], [false, 0])
+})
+
+test('retryLast: 실패한 마지막 턴을 지우고 같은 질문을 엔진으로 다시', async () => {
+  let n = 0
+  const c = mkChat({
+    stream: async (o) => {
+      if (n++ === 0) {
+        o.onOpen?.()
+        return { status: 'fail', reason: 'timeout' }
+      }
+      o.onOpen?.()
+      o.onEvent(FINAL)
+      return { status: 'done', final: FINAL_BODY }
+    },
+  })
+  await c.ask('질문', { from: 'home' })
+  assert.equal(c.useChat.getState().turns[0].phase, 'failed')
+  await c.retryLast()
+  const s = c.useChat.getState()
+  assert.equal(s.turns.length, 1)
+  assert.equal(s.turns[0].phase, 'done')
+  assert.equal(c.calls.understand, 1) // 다시 할 때는 분류를 건너뜀
+  assert.deepEqual(await c.retryLast(), { kind: 'none' }) // 마지막이 failed가 아니면 아무 일 없음
+})

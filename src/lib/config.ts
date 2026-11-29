@@ -135,3 +135,6 @@ export const AI_INTENT_URL: string = import.meta.env?.VITE_AI_INTENT_URL || 'htt
 
 // 간편 계정·공유 제보 서버 주소. 기본은 위 AI Worker와 같은 주소(같은 Worker가 계정·제보도 맡는다). 다른 주소를 쓰려면 VITE_ACCOUNT_URL로 덮어쓴다.
 export const ACCOUNT_URL: string = (import.meta.env?.VITE_ACCOUNT_URL || AI_INTENT_URL).replace(/\/+$/, '')
+
+// 답변 엔진(POST /answer) 주소. 기본은 위 AI Worker와 같다. 로컬 Worker로 답변 경로만 시험하려면 VITE_AI_ANSWER_URL로 덮어쓴다.
+export const AI_ANSWER_URL: string = (import.meta.env?.VITE_AI_ANSWER_URL || AI_INTENT_URL).replace(/\/+$/, '')

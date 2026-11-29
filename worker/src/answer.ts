@@ -65,6 +65,7 @@ export async function runAnswer(o: AnswerOpts, emit: (e: AnswerEvent) => void): 
 
   let need = ''
   let answerText = ''
+  let blocks: string[] = [] // answerText를 글 블록별로 나눈 것(블록 사이 마침표 보정에 쓴다)
   let searched = false
   let refused = false
   let streamed = false // 답 글자를 화면에 흘린 적이 있는가
@@ -89,6 +90,7 @@ export async function runAnswer(o: AnswerOpts, emit: (e: AnswerEvent) => void): 
         return
       }
       answerText += piece
+      blocks[blocks.length - 1] = (blocks[blocks.length - 1] ?? '') + piece
       streamed = true
       emit({ type: 'delta', text: piece })
     },
@@ -115,12 +117,16 @@ export async function runAnswer(o: AnswerOpts, emit: (e: AnswerEvent) => void): 
     for await (const ev of stream) {
       if (ev.type === 'content_block_start') {
         const b = ev.content_block
-        if (b.type === 'text') textBlocks.add(ev.index)
+        if (b.type === 'text') {
+          textBlocks.add(ev.index)
+          blocks.push('')
+        }
         else if (b.type === 'server_tool_use') {
           queries.set(ev.index, '')
           // 답을 쓰다가 다시 검색하면 앞의 글은 버린다.
           if (streamed) {
             answerText = ''
+            blocks = []
             streamed = false
             heldSpace = ''
             citations.length = 0
@@ -176,7 +182,7 @@ export async function runAnswer(o: AnswerOpts, emit: (e: AnswerEvent) => void): 
   }
 
   splitter.flush()
-  const final = assembleAnswer({ need, answerText, tail: splitter.tail, citations, searched, refused })
+  const final = assembleAnswer({ need, answerText, blocks, tail: splitter.tail, citations, searched, refused })
   return { final, usage }
 }
 

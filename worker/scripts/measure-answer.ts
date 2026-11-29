@@ -23,6 +23,9 @@ const SET: Case[] = [
   { q: '신청하려면 뭐가 필요해요?', want: 'clarify' },
   { q: '근처 맛집 추천해 줘', want: 'out_of_scope' },
   { q: '용봉동 보도 공사는 언제 끝나요?', want: 'not_found' },
+  { q: '장애인 차량은 고속도로 통행료 감면이 되나요?', want: 'answer' },
+  { q: '장애인은 지하철을 무료로 탈 수 있나요?', want: 'answer' },
+  { q: '새빛콜 지금 바로 부르고 싶은데 당일에도 되나요?', want: 'answer' },
   {
     q: '밤에도 부를 수 있어요?',
     want: 'answer',

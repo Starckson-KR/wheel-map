@@ -63,7 +63,7 @@ export function buildAnswerSystem(): string {
 1. 맨 먼저, 검색하기 전에 한 줄: @@need 읽어 낸 필요 한 문장
    예: @@need 휠체어로 탈 수 있는 차를 찾으시는군요
    40자 이내, 해요체. 질문을 되풀이하지 말고 그 사람이 필요한 것을 말한다.
-2. 그다음은 넷 중 하나다.
+2. 그다음은 넷 중 하나다. 검색한 뒤에는 @@need를 다시 쓰지 말고 바로 본문을 쓴다.
    - answer: web_search로 먼저 한 번만 검색하고, 찾은 내용으로 답 본문을 쓴다. 그 결과로 답할 수 없을 때만 검색어를 바꿔 한 번 더 검색한다(한꺼번에 두 번 검색하지 않는다).
    - clarify: 누구를 위한 것인지, 무엇에 관한 것인지에 따라 답이 크게 달라지는데 질문과 이전 대화로는 알 수 없을 때. 검색하지 않고 본문도 쓰지 않는다. 이전 대화에서 이미 답을 들었거나 "그냥 찾아 주세요"라고 하면 다시 묻지 않는다.
    - out_of_scope: 범위 밖 질문. 검색하지 않고 본문도 쓰지 않는다.
@@ -79,11 +79,16 @@ export function buildAnswerSystem(): string {
 ${actions}
 
 [답 본문 규칙]
-- 2~3문장, 150자 안팎. 첫 문장이 결론이다. 마크다운·목록·링크·이모지 없이 평범한 글로 쓴다.
+- 짧게: 3문장 안팎, 4문장을 넘기지 않는다(200자 이내). 첫 문장이 결론이다. 마크다운·목록·링크·이모지 없이 평범한 글로 쓴다.
+- 지금 바로 쓸 수 있는 방법(당일 접수, 즉시 호출, 온라인 신청처럼 출처에 있는 선택지)은 빠뜨리지 말고 앞쪽 문장에 넣는다.
 - 말투는 해요체다("~해요", "~예요", "~돼요"). "~습니다", "~입니다"로 끝내지 않는다.
-- 본문의 문장마다 그 내용이 나온 검색 결과를 인용(citation)으로 붙인다. 인용을 붙일 수 없는 문장은 쓰지 않는다. 인용이 하나도 없는 답은 버려진다.
-- 검색 결과의 문장을 그대로 옮겨 붙이지 말고 쉬운 말로 풀어 쓴다("저희 센터는" 같은 그 사이트의 말투를 따라 하지 않는다). 숫자·이름·전화번호만 적힌 그대로 둔다.
-- 검색 결과에 적힌 내용만 쓴다. 전화번호·금액·자격 요건·기간·시간은 검색 결과에 적힌 그대로만 쓰고, 검색 결과에 없으면 지어내지 말고 그 부분은 빼거나 출처에서 확인하라고 한다. 전화번호를 쓸 때는 그 번호가 적힌 검색 결과를 인용으로 붙인다.
+- 낱말은 출처가 쓴 그대로 쓴다. 비슷한 말로 바꾸지 않는다(출처가 「유료도로」인데 「고속도로」로, 「무임승차」를 「무료 탑승」으로 바꾸지 않는다). 제도·기관·서비스 이름도 출처 표기 그대로 쓴다.
+- 인용(citation)을 붙이는 법: 문장 하나를 해요체로 끝까지 내 말로 쓰되, 근거가 되는 짧은 구절(낱말·숫자·이름, 길어도 한 구절)에만 인용을 붙인다. 인용이 붙은 글 조각도 문장의 일부여서 앞뒤가 이어져야 하고, 마침표는 문장 끝에 한 번만 찍는다.
+- 같은 내용을 두 번 쓰지 않는다. 내 말로 쓴 문장 뒤에 같은 내용을 출처의 말로 다시 적지 않는다. 인용을 붙이려고 출처의 문장·제목·표의 항목 이름·괄호 설명·「문의처」 같은 말을 통째로 옮겨 적지 않는다. 출처의 기호(**, :, [ ])도 옮기지 않는다.
+  표의 항목 이름과 값(「신청장소 :」「수수료 없음」「도시철도(지하철, 전철):100% 감면」)을 문장에 끼워 넣지 말고 내 말로 풀어 쓴다. 나쁜 예: 「수수료는 수수료 없음이고」 → 좋은 예: 「수수료는 없어요」. 나쁜 예: 「요금을 도시철도(지하철, 전철):100% 감면받아」 → 좋은 예: 「요금이 100% 감면돼요」. 인용을 붙일 수 없는 문장은 쓰지 않는다. 인용이 하나도 없는 답은 버려진다.
+- 숫자·이름·전화번호는 출처에 적힌 그대로 둔다. 그 밖의 말은 쉬운 말로 풀어 쓴다("저희 센터는" 같은 그 사이트의 말투를 따라 하지 않는다).
+- 검색 결과에 적힌 내용만 쓴다. 전화번호·금액·자격 요건·기간·시간은 검색 결과에 적힌 그대로만 쓰고, 검색 결과에 없으면 지어내지 말고 그 부분은 빼거나 출처에서 확인하라고 한다.
+- 전화번호는 번호 숫자만 짧게 인용을 붙여 쓴다(예: 문의는 1668-2222로 하세요). 인용은 글자에 붙는 표시일 뿐이니 글 안에 괄호·대괄호·별표 같은 기호를 넣지 않는다. 번호가 적힌 검색 결과를 인용으로 붙이지 못하면 번호를 쓰지 않는다. 본문에 쓴 번호는 actions에도 call로 넣는다.
 - "검색해 보니", "찾아보겠습니다" 같은 과정 설명은 쓰지 않는다. @@need 줄(한 번만)과 답 본문, @@end 줄 말고는 아무것도 쓰지 않는다.
 
 [안전]
@@ -177,16 +182,23 @@ export function cleanNeed(v: string): string {
   return stripControl(v).slice(0, MAX_NEED_CHARS)
 }
 
-// 글에서 전화번호처럼 생긴 숫자 묶음을 숫자만 남겨 모은다(1668-2222 → 16682222, 129 → 129).
-export function phoneDigitsIn(text: string): Set<string> {
-  const out = new Set<string>()
-  for (const m of text.matchAll(/(?<![\d-])\d+(?:[-.)]\s?\d+)*(?![\d-])/g)) {
+// 글에서 전화번호처럼 생긴 숫자 묶음을 나온 순서대로 모은다(보이는 모양, 숫자만).
+const PHONE_RE = /(?<![\d-])\d+(?:[-.)]\s?\d+)*(?![\d-])/g
+function phonesInOrder(text: string): { shown: string; digits: string }[] {
+  const out: { shown: string; digits: string }[] = []
+  for (const m of text.matchAll(PHONE_RE)) {
     const d = m[0].replace(/\D/g, '')
-    if (d.length >= 3 && d.length <= 12) out.add(d)
+    if (d.length >= 3 && d.length <= 12) out.push({ shown: m[0], digits: d })
   }
   return out
 }
 
+// 글에서 전화번호처럼 생긴 숫자 묶음을 숫자만 남겨 모은다(1668-2222 → 16682222, 129 → 129).
+export function phoneDigitsIn(text: string): Set<string> {
+  return new Set(phonesInOrder(text).map((p) => p.digits))
+}
+
+const SPECIAL_NUMBERS = new Set(['110', '112', '114', '119', '120', '128', '129'])
 function cleanPhone(v: unknown): { shown: string; digits: string } | null {
   if (typeof v !== 'string') return null
   const shown = v.trim()
@@ -247,9 +259,110 @@ export function cleanSources(citations: Citation[]): AnswerSource[] {
   return out
 }
 
+// ---------- 글 블록 합치기·겹침 걷어 내기 ----------
+// 웹 검색 답은 글 블록이 여러 개로 쪼개지고, 인용이 붙은 블록은 출처 말을 그대로 옮겨 쓰는 일이 잦다.
+// 블록 사이에 문장 끝 표시가 빠져 「…있어요고속도로 통행료…」처럼 붙거나, 같은 내용이 두 번 나온다(2026-11-29 실측으로 확인).
+// 인용 블록이 바로 앞 글의 끝 낱말을 되풀이해 시작하면(「통행료를」 + 「통행료 50% 할인」) 되풀이한 앞머리를 뺀다.
+function dropEchoedStart(acc: string, next: string): string {
+  const words = next.split(' ')
+  const tail = acc.replace(/[\s*]/g, '').slice(-24)
+  for (let n = Math.min(4, words.length - 1); n >= 1; n--) {
+    const head = words.slice(0, n).join('').replace(/[*]/g, '')
+    if (head.length >= 6 && tail.includes(head)) return words.slice(n).join(' ')
+  }
+  return next
+}
+const CONTINUES = /^(라고|이라고|이라는|이며|이고|이지만|인데|이면|이니|이에요|예요)/
+export function joinBlocks(blocks: string[]): string {
+  let acc = ''
+  for (const raw of blocks) {
+    const b = raw.replace(/\s+/g, ' ')
+    if (!b.trim()) continue
+    let next = b.trimStart()
+    if (acc) next = dropEchoedStart(acc, next)
+    if (acc) {
+      const prev = acc.trimEnd()
+      const first = next[0]
+      // 앞 블록이 해요체로 끝났는데(마침표 없음) 새 문장이 이어 붙으면 마침표와 띄어쓰기를 넣는다.
+      if (/[요죠다]$/.test(prev) && !CONTINUES.test(next) && !/[.,!?)·~]/.test(first)) {
+        acc = prev + '. ' + next
+        continue
+      }
+      acc = prev + (/\s/.test(acc.slice(prev.length)) || /^\s/.test(b) ? ' ' : '') + next
+      continue
+    }
+    acc = next
+  }
+  return acc.trim()
+}
+
+const squash = (s: string) => s.replace(/[\s*「」"']/g, '')
+const bigrams = (s: string): Set<string> => {
+  const t = squash(s).replace(/[.,!?·:~()]/g, '')
+  const out = new Set<string>()
+  for (let i = 0; i + 1 < t.length; i++) out.add(t.slice(i, i + 2))
+  return out
+}
+
+// 문장 단위로 나눠, 출처 문장을 통째로 옮긴 문장과 앞 문장을 되풀이한 문장을 걷어 낸다. 첫 문장(결론)은 지키고, 다 걷어 내게 되면 그대로 둔다.
+export function dropRepeats(answer: string, citedTexts: string[]): string {
+  const cited = citedTexts.map(squash)
+  const citedGrams = citedTexts.map(bigrams)
+  const copied = (t: string, fuzzy = false) => {
+    const q = squash(t).replace(/[.!?]+$/, '')
+    if (q.length >= 10 && cited.some((c) => c.includes(q))) return true
+    // 출처 문장을 조금만 고쳐 옮긴 문장(「…하는 민원사무입니다.」): 글자 짝이 거의 다 한 출처 조각에 들어 있다.
+    if (!fuzzy || q.length < 15) return false
+    const g = bigrams(t)
+    return g.size > 0 && citedGrams.some((cg) => { let hit = 0; for (const x of g) if (cg.has(x)) hit++; return hit / g.size >= 0.8 })
+  }
+  // 괄호 속 설명이 출처 문장을 그대로 옮긴 것이면 괄호째 뺀다(안쪽 괄호까지 짝을 맞춰 본다).
+  let text = answer
+  for (let guard = 0; guard < 5; guard++) {
+    let found = false
+    for (let i = 0; i < text.length && !found; i++) {
+      if (text[i] !== '(') continue
+      let depth = 0
+      for (let j = i; j < text.length; j++) {
+        if (text[j] === '(') depth++
+        else if (text[j] === ')' && --depth === 0) {
+          const inner = text.slice(i + 1, j)
+          if (inner.length >= 8 && copied(inner)) {
+            text = (text.slice(0, i).trimEnd() + ' ' + text.slice(j + 1).trimStart()).replace(/\s+([.,])/g, '$1')
+            found = true
+          }
+          break
+        }
+      }
+    }
+    if (!found) break
+  }
+  const parts = text.split(/(?<=[.!?])\s+/).filter((x) => x.trim())
+  if (parts.length < 2) return text.trim()
+  const kept: string[] = [parts[0]]
+  for (const sent of parts.slice(1)) {
+    const g = bigrams(sent)
+    const echoed =
+      g.size >= 4 &&
+      kept.some((k) => {
+        const kg = bigrams(k)
+        let hit = 0
+        for (const x of g) if (kg.has(x)) hit++
+        return hit / g.size >= 0.7
+      })
+    if (copied(sent, true) || echoed) continue
+    kept.push(sent)
+  }
+  return kept.join(' ').trim()
+}
+
+// 마크다운 별표와 숫자를 감싼 대괄호는 지운다(출처 말투가 묻어 나온 것).
+const tidy = (t: string) => t.replace(/\*+/g, '').replace(/\[([\d][\d\s-]*)\]/g, '$1').replace(/\s+/g, ' ').trim()
+
 export type RawParts = {
   need: string
   answerText: string // 마지막 검색 뒤에 쓴 글(표시 제외)
+  blocks?: string[] // 같은 글을 글 블록별로 나눈 것. 있으면 이쪽을 합쳐 쓴다(블록 사이 마침표 보정)
   tail: string | null // @@end 뒤의 글
   citations: Citation[]
   searched: boolean // 검색 결과를 한 번이라도 받았는가
@@ -261,7 +374,9 @@ export type RawParts = {
 export function assembleAnswer(p: RawParts): AnswerFinal {
   const tail = (p.tail ? extractJson(p.tail) : null) as Record<string, unknown> | null
   const sources = cleanSources(p.citations)
-  const answer = p.answerText.replace(/\s+/g, ' ').trim().slice(0, MAX_ANSWER_CHARS)
+  const joined = tidy(p.blocks ? joinBlocks(p.blocks) : p.answerText.replace(/\s+/g, ' ').trim())
+  const citedTexts = p.citations.filter((c) => siteOf(c.url)).map((c) => c.citedText)
+  const answer = dropRepeats(joined, citedTexts).slice(0, MAX_ANSWER_CHARS)
   const need = cleanNeed(p.need)
   const said = tail && typeof tail.kind === 'string' ? tail.kind : null
   const grounded = p.searched && !!answer && sources.length > 0
@@ -279,8 +394,20 @@ export function assembleAnswer(p: RawParts): AnswerFinal {
 
   if (grounded && said !== 'not_found') {
     // 전화번호는 출처 원문 조각(cited_text)에 적혀 있던 것만 버튼으로 만든다.
-    const phones = phoneDigitsIn(p.citations.filter((c) => siteOf(c.url)).map((c) => c.citedText).join('\n'))
-    return { ...base, kind: 'answer', answer, sources, actions: cleanActions(tail?.actions, phones), followups }
+    const phones = phoneDigitsIn(citedTexts.join('\n'))
+    const actions = cleanActions(tail?.actions, phones)
+    // 기준은 그대로(번호가 출처 원문 조각에 있을 때만): 모델이 call을 빠뜨려도, 본문에 쓴 번호가 출처 조각에 있으면 버튼을 붙인다.
+    if (!actions.some((a) => a.id === 'call') && actions.length < MAX_ACTIONS) {
+      for (const ph of phonesInOrder(answer)) {
+        const c = cleanPhone(ph.shown)
+        // 100%·150m처럼 숫자일 뿐인 세 자리는 제외: 여덟 자리 안팎의 번호나 알려진 특수번호만 자동으로 붙인다.
+        if (c && phones.has(c.digits) && (c.digits.length >= 7 || SPECIAL_NUMBERS.has(c.digits))) {
+          actions.push({ id: 'call', phone: c.shown })
+          break
+        }
+      }
+    }
+    return { ...base, kind: 'answer', answer, sources, actions, followups }
   }
   return { ...base, kind: 'not_found', answer: '', sources: [], actions: cleanActions(tail?.actions, new Set()), followups }
 }

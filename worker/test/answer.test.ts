@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { handle } from '../src/index.ts'
 import { createRateLimiter } from '../src/intents.ts'
 import { ALLOWED_DOMAINS, PUBLIC_SITES, siteOf } from '../src/answerSources.ts'
-import { ACTION_IDS, assembleAnswer, buildAnswerSystem, cleanActions, createSplitter, phoneDigitsIn } from '../src/answerCore.ts'
+import { ACTION_IDS, assembleAnswer, buildAnswerSystem, cleanActions, createSplitter, dropRepeats, joinBlocks, phoneDigitsIn } from '../src/answerCore.ts'
 
 const ORIGIN = 'http://localhost:5173'
 
@@ -453,4 +453,93 @@ test('cleanActions·phoneDigitsIn: 목록 밖·모양 틀린 것은 버린다', 
   assert.deepEqual(cleanActions([{ id: 'route', to: '<script>' }, { id: 'route', to: '북구청' }, { id: 'bus' }, 'x', null, { id: 'BUS' }], phones), [{ id: 'route' }, { id: 'bus' }])
   assert.deepEqual(cleanActions('아님', phones), [])
   assert.equal(assembleAnswer({ need: '', answerText: '답', tail: null, citations: [], searched: true }).kind, 'not_found')
+})
+
+// ---- 글 블록 합치기·겹침 걷어 내기 (2026-11-29 답 문장 다듬기) ----
+test('joinBlocks: 해요체로 끝나고 마침표 없는 블록 뒤에 새 문장이 붙으면 마침표·띄어쓰기를 넣는다', () => {
+  assert.equal(joinBlocks(['등록장애인이면 할인받을 수 있어요', '고속도로 통행료 50% 할인.']), '등록장애인이면 할인받을 수 있어요. 고속도로 통행료 50% 할인.')
+  assert.equal(joinBlocks(['혜택이 있어요 ', '광주도시철도 무료 승차']), '혜택이 있어요. 광주도시철도 무료 승차')
+  // 문장 중간에서 끊긴 블록은 그대로 이어 붙인다
+  assert.equal(joinBlocks(['새빛콜은 ', '교통약자 전용 차량이동서비스', '를 운영해요. ', '요금은 ', '일반택시 요금의 20% 수준', '이라고 적혀 있어요.']), '새빛콜은 교통약자 전용 차량이동서비스를 운영해요. 요금은 일반택시 요금의 20% 수준이라고 적혀 있어요.')
+  assert.equal(joinBlocks(['신청장소 읍면동에서 신청해요', '라고 안내돼요']), '신청장소 읍면동에서 신청해요라고 안내돼요')
+  assert.equal(joinBlocks(['', '  ', '답이에요']), '답이에요')
+})
+
+test('dropRepeats: 출처 문장을 통째로 옮긴 문장·앞 문장을 되풀이한 문장·괄호 속 출처 문장을 걷어 내고 첫 문장은 지킨다', () => {
+  const cited = ['복권기금과 함께하는 행복한 동행 새빛콜! 친절하고 안전한 교통약자 전용 차량이동서비스입니다.', '관련문의: 사회서비스복지콜센터(1566-3232) 국민연금공단 직원이 가정을 방문하여 서비스 지원 종합조사 실시']
+  assert.equal(
+    dropRepeats('새빛콜을 이용할 수 있어요. 복권기금과 함께하는 행복한 동행 새빛콜! 친절하고 안전한 교통약자 전용 차량이동서비스입니다. 예약은 전화로 해요.', cited),
+    '새빛콜을 이용할 수 있어요. 예약은 전화로 해요.',
+  )
+  assert.equal(dropRepeats('직원이 집으로 찾아가 조사해요(국민연금공단 직원이 가정을 방문하여 서비스 지원 종합조사 실시). 문의는 1566-3232예요.', cited), '직원이 집으로 찾아가 조사해요. 문의는 1566-3232예요.')
+  assert.equal(dropRepeats('통행료를 50% 할인받아요. 통행료를 50% 할인받아요.', []), '통행료를 50% 할인받아요.')
+  // 첫 문장은 출처와 같아도 지키고, 겹치지 않는 문장은 그대로 둔다
+  assert.equal(dropRepeats('친절하고 안전한 교통약자 전용 차량이동서비스입니다. 요금은 660원부터예요.', cited), '친절하고 안전한 교통약자 전용 차량이동서비스입니다. 요금은 660원부터예요.')
+  assert.equal(dropRepeats('1.5km까지는 660원이에요.', cited), '1.5km까지는 660원이에요.')
+})
+
+test('assembleAnswer(blocks): 블록 사이 마침표를 넣고 겹친 문장을 걷어 낸 답이 나온다', () => {
+  const r = assembleAnswer({
+    need: '필요',
+    answerText: '',
+    blocks: ['등록장애인이 탄 지정 차량이면 통행료를 50% 할인받을 수 있어요', '고속도로 통행료 50% 할인.', ' 문의는 ', '1588-2504', '로 하세요.'],
+    tail: '{"kind":"answer"}',
+    citations: [{ url: 'https://www.bokjiro.go.kr/x', title: 't', citedText: '고속도로 통행료 50% 할인 문의처 하이패스(콜센터 ☎1588-2504)' }],
+    searched: true,
+  })
+  assert.equal(r.kind, 'answer')
+  assert.equal(r.answer, '등록장애인이 탄 지정 차량이면 통행료를 50% 할인받을 수 있어요. 문의는 1588-2504로 하세요.')
+})
+
+test('assembleAnswer: 모델이 call을 빠뜨려도 본문의 번호가 출처 조각에 있으면 전화 버튼을 붙이고, 조각에 없으면 붙이지 않는다', () => {
+  const base = { need: '', answerText: '문의는 1668-2222로 하세요.', tail: '{"kind":"answer","actions":[{"id":"bus"}]}', searched: true }
+  const withPhone = assembleAnswer({ ...base, citations: [{ url: GJTSC, title: 't', citedText: '대표번호 1668-2222' }] })
+  assert.deepEqual(withPhone.actions, [{ id: 'bus' }, { id: 'call', phone: '1668-2222' }])
+  const without = assembleAnswer({ ...base, citations: [{ url: GJTSC, title: 't', citedText: '즉시콜 06시~23시' }] })
+  assert.deepEqual(without.actions, [{ id: 'bus' }])
+  // 자리가 없으면(3개) 붙이지 않는다
+  const full = assembleAnswer({ ...base, tail: '{"kind":"answer","actions":[{"id":"bus"},{"id":"agency"},{"id":"benefits"}]}', citations: [{ url: GJTSC, title: 't', citedText: '1668-2222' }] })
+  assert.equal(full.actions.length, 3)
+})
+
+test('스트림: 인용 블록이 붙어 나와도(마침표 없음·출처 옮겨 씀) 최종 답은 깔끔하다', async () => {
+  const { env } = makeEnv()
+  const cites = [{ url: GJTSC, title: '이용안내', cited_text: '친절하고 안전한 교통약자 전용 차량이동서비스입니다. 대표번호 1668-2222' }]
+  const blocks: Block[] = [
+    { text: '@@need 차를 찾으시는군요' },
+    { search: '새빛콜' },
+    { results: [{ url: GJTSC, title: '이용안내' }] },
+    { text: '네, 교통약자 전용 차량이 있어요' },
+    { text: '친절하고 안전한 교통약자 전용 차량이동서비스입니다.', cites },
+    { text: ' 문의는 ' },
+    { text: '1668-2222', cites },
+    { text: '로 하세요.\n\n@@end {"kind":"answer","actions":[],"followups":["요금은요?"]}' },
+  ]
+  const { f } = fakeFetch(() => sse(blocks, 'end_turn', 1))
+  const r = await ask(env, f, { question: '차를 부를 수 있나요?' })
+  assert.equal(r.done.kind, 'answer')
+  assert.equal(r.done.answer, '네, 교통약자 전용 차량이 있어요. 문의는 1668-2222로 하세요.')
+  assert.deepEqual(r.done.actions, [{ id: 'call', phone: '1668-2222' }])
+})
+
+test('joinBlocks·assembleAnswer: 앞 글 끝 낱말을 되풀이한 인용 블록, 별표·대괄호, 숫자만인 세 자리는 전화 버튼이 아니다', () => {
+  assert.equal(joinBlocks(['장애인 차량이면 고속도로 통행료를 ', '고속도로 통행료 50% 할인', '받을 수 있어요.']), '장애인 차량이면 고속도로 통행료를 50% 할인받을 수 있어요.')
+  const r = assembleAnswer({
+    need: '',
+    answerText: '',
+    blocks: ['요금은 150m마다 **30**원이고 100% 감면이에요', '. 문의는 [1588-2504]로 하세요.'],
+    tail: '{"kind":"answer"}',
+    citations: [{ url: GJTSC, title: 't', citedText: '150m 30원 100% 1588-2504' }],
+    searched: true,
+  })
+  assert.equal(r.answer, '요금은 150m마다 30원이고 100% 감면이에요. 문의는 1588-2504로 하세요.')
+  assert.deepEqual(r.actions, [{ id: 'call', phone: '1588-2504' }])
+})
+
+test('dropRepeats: 출처 문장을 조금 고쳐 옮긴 문장도 첫 문장이 아니면 걷어 낸다', () => {
+  const cited = ['장애인자동차표지의 발급대상자가 장애인자동차표지를 발급 받고자 주소지 관할 시장·군수·구청장에게 신청하는 민원사무']
+  assert.equal(
+    dropRepeats('구청장에게 신청하는 민원이에요. 장애인자동차 표지의 발급대상자가 장애인자동차표지를 발급 받고자 주소지 관할 시장·군수·구청장에게 신청하는 민원사무입니다. 가까운 주민센터에도 물어보세요.', cited),
+    '구청장에게 신청하는 민원이에요. 가까운 주민센터에도 물어보세요.',
+  )
 })

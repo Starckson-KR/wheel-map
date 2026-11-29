@@ -36,7 +36,8 @@ export interface Env {
   // AI 답변(POST /answer, 웹 검색·유료): '1'일 때만 경로가 살아 있다(없거나 다른 값이면 404). 키는 위 ANTHROPIC_API_KEY를 같이 쓴다.
   ANSWER_ENABLED?: string
   ANSWER_PER_MINUTE?: string // IP별 분당 횟수(없으면 5)
-  ANSWER_DAILY_LIMIT?: string // 전체 하루 상한(없으면 200)
+  ANSWER_DAILY_LIMIT?: string // 메모리 하루 상한(없으면 200). 실제 지출 상한은 아래 D1 기준
+  ANSWER_DAILY_CAP?: string // D1 하루 상한, 한국 시간 날짜 기준(없으면 100)
   ALLOWED_ORIGINS?: string
   RATE_PER_MINUTE?: string
   DAILY_LIMIT?: string

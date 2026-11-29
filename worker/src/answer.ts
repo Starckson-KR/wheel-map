@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { DEFAULT_CLAUDE_MODEL } from './claude.ts'
 import { MAX_QUESTION_CHARS, createRateLimiter, sanitizeQuestion } from './intents.ts'
 import { isNonsense } from './rules.ts'
+import { takeAnswerSlot } from './answerCap.ts'
 import { ALLOWED_DOMAINS, siteOf } from './answerSources.ts'
 import { assembleAnswer, buildAnswerSystem, buildUserMessage, cleanHistory, cleanNeed, createSplitter } from './answerCore.ts'
 import type { AnswerFinal, Citation, HistoryTurn } from './answerCore.ts'
@@ -250,6 +251,10 @@ export async function handleAnswer(request: Request, env: Env, origin: string, d
   const lim = (deps.answerLimiter ?? getLimiter(env)).check(request.headers.get('cf-connecting-ip') ?? 'unknown', now)
   if (!lim.ok) return fail(lim.reason, 429, origin)
 
+  // 모델을 실제로 부를 요청만 D1 하루 상한(한국 시간 날짜)에 센다. 상한을 넘거나 D1이 안 되면 503(앱은 예전 카드로 돌아간다).
+  const nonsense = isNonsense(question)
+  if (!nonsense && !(await takeAnswerSlot(env, now))) return fail('daily_cap', 503, origin)
+
   const enc = new TextEncoder()
   const abort = new AbortController()
   const stream = new ReadableStream<Uint8Array>({
@@ -263,7 +268,7 @@ export async function handleAnswer(request: Request, env: Env, origin: string, d
       }
       try {
         // 뜻 없는 입력(자음·모음뿐 등)은 모델을 부르지 않는다.
-        if (isNonsense(question)) {
+        if (nonsense) {
           send({ type: 'done', ...assembleAnswer({ need: '', answerText: '', tail: '{"kind":"out_of_scope"}', citations: [], searched: false }) })
         } else {
           const run = await runAnswer({ apiKey: env.ANTHROPIC_API_KEY as string, model: env.ANTHROPIC_MODEL, question, history, fetch: deps.fetch, signal: abort.signal }, send)

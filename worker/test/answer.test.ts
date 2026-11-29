@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { handle } from '../src/index.ts'
+import { fakeD1 } from './fakeD1.ts'
+import { kstDay } from '../src/answerCap.ts'
 import { createRateLimiter } from '../src/intents.ts'
 import { ALLOWED_DOMAINS, PUBLIC_SITES, siteOf } from '../src/answerSources.ts'
 import { ACTION_IDS, assembleAnswer, buildAnswerSystem, cleanActions, createSplitter, dropRepeats, joinBlocks, phoneDigitsIn } from '../src/answerCore.ts'
@@ -70,6 +72,7 @@ function makeEnv(extra: Record<string, string> = {}) {
     ALLOWED_ORIGINS: ORIGIN,
     ANTHROPIC_API_KEY: 'test-key',
     ANSWER_ENABLED: '1',
+    DB: fakeD1(),
     ...extra,
   }
   return { env, aiCalls: () => aiCalls }
@@ -542,4 +545,68 @@ test('dropRepeats: 출처 문장을 조금 고쳐 옮긴 문장도 첫 문장이
     dropRepeats('구청장에게 신청하는 민원이에요. 장애인자동차 표지의 발급대상자가 장애인자동차표지를 발급 받고자 주소지 관할 시장·군수·구청장에게 신청하는 민원사무입니다. 가까운 주민센터에도 물어보세요.', cited),
     '구청장에게 신청하는 민원이에요. 가까운 주민센터에도 물어보세요.',
   )
+})
+
+// ---- D1 하루 상한(한국 시간 날짜) ----
+const Q = { question: '휠체어로 병원 갈 때 차를 부를 수 있나요?' }
+const okReply = () => fakeFetch(() => sse(answerBlocks('{"kind":"answer"}'))).f
+const dayCount = (env: { DB: { raw: { prepare(s: string): { get(...a: unknown[]): unknown } } } }, day: string) => (env.DB.raw.prepare('SELECT n FROM answer_daily WHERE day = ?').get(day) as { n: number } | undefined)?.n
+
+test('D1 상한: 100번째는 통과, 101번째는 모델을 부르지 않고 503', async () => {
+  const { env } = makeEnv({ ANSWER_DAILY_CAP: '100' })
+  const db = (env as unknown as { DB: ReturnType<typeof fakeD1> }).DB
+  db.raw.prepare('INSERT INTO answer_daily (day, n) VALUES (?, 99)').run(kstDay(1_000_000))
+  const { f, sent } = fakeFetch(() => sse(answerBlocks('{"kind":"answer"}')))
+  const a = await ask(env, f, Q)
+  assert.equal(a.res.status, 200)
+  const b = await ask(env, f, Q)
+  assert.equal(b.res.status, 503)
+  assert.equal((b.json as { error: string }).error, 'daily_cap')
+  assert.equal(sent.length, 1)
+})
+
+test('D1 상한: 한국 시간 자정이 지나면 다시 1부터', async () => {
+  const { env } = makeEnv({ ANSWER_DAILY_CAP: '1' })
+  const mk = (ms: number) => handle(new Request('https://w.example/answer', { method: 'POST', headers: { 'content-type': 'application/json', origin: ORIGIN, 'cf-connecting-ip': '1.1.1.1' }, body: JSON.stringify(Q) }), env as never, { fetch: okReply(), now: () => ms, limiter: createRateLimiter(10, 500), answerLimiter: createRateLimiter(10, 500) })
+  const d1 = Date.UTC(2026, 10, 29, 14, 59, 0) // KST 11/29 23:59
+  const d2 = Date.UTC(2026, 10, 29, 15, 0, 1) // KST 11/30 00:00:01
+  assert.equal(kstDay(d1), '2026-11-29')
+  assert.equal(kstDay(d2), '2026-11-30')
+  assert.equal((await mk(d1)).status, 200)
+  assert.equal((await mk(d1 + 1000)).status, 503)
+  assert.equal((await mk(d2)).status, 200)
+  assert.equal(dayCount(env as never, '2026-11-29'), 2)
+  assert.equal(dayCount(env as never, '2026-11-30'), 1)
+})
+
+test('D1 상한: 빈 질문·형식 오류·뜻 없는 입력·Origin 거절은 세지 않는다', async () => {
+  const { env } = makeEnv({ ANSWER_DAILY_CAP: '1' })
+  const f = okReply()
+  assert.equal((await ask(env, f, { question: '' })).res.status, 400)
+  assert.equal((await ask(env, f, { question: '   ' })).res.status, 400)
+  assert.equal((await ask(env, f, null, { raw: '{' })).res.status, 400)
+  assert.equal((await ask(env, f, { question: 5 })).res.status, 400)
+  assert.equal((await ask(env, f, Q, { origin: 'https://evil.example' })).res.status, 403)
+  assert.equal((await ask(env, f, { question: 'ㅋㅋㅋㅋ' })).res.status, 200)
+  assert.equal(dayCount(env as never, kstDay(1_000_000)), undefined)
+  assert.equal((await ask(env, f, Q)).res.status, 200) // 상한 1건이 아직 남아 있다
+})
+
+test('D1 상한: D1이 오류를 내거나 없으면 모델을 부르지 않고 503', async () => {
+  const { f, sent } = fakeFetch(() => sse(answerBlocks('{"kind":"answer"}')))
+  const broken = makeEnv({ DB: { prepare: () => { throw new Error('d1 down') }, batch: async () => [] } as never })
+  assert.equal((await ask(broken.env, f, Q)).res.status, 503)
+  const none = makeEnv()
+  delete (none.env as Record<string, unknown>).DB
+  assert.equal((await ask(none.env, f, Q)).res.status, 503)
+  assert.equal(sent.length, 0)
+})
+
+test('D1 상한: 분당 한도에 걸린 요청(429)은 세지 않는다', async () => {
+  const { env } = makeEnv({ ANSWER_DAILY_CAP: '5' })
+  const lim = createRateLimiter(1, 500)
+  const f = okReply()
+  assert.equal((await ask(env, f, Q, { limiter: lim })).res.status, 200)
+  assert.equal((await ask(env, f, Q, { limiter: lim })).res.status, 429)
+  assert.equal(dayCount(env as never, kstDay(1_000_000)), 1)
 })

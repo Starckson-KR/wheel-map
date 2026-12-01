@@ -9,7 +9,7 @@ import { goCircle } from '../lib/circleReveal'
 import { FADE, FADE_OUT, SPRING } from '../lib/motionTokens'
 import { go, type PageId } from '../lib/nav'
 import { preloadMap } from '../lib/mapChunk'
-import { FAN_ITEMS, fanTarget, TAB_ITEMS } from '../lib/tabs'
+import { FAN_ITEMS, fanTarget, forgetReportReturn, rememberReportReturn, reportFabTarget, TAB_ITEMS } from '../lib/tabs'
 import { prefersCalm } from '../lib/viewPrefs'
 
 // 부채꼴: 중심(제보 원)에서 반지름 FAN_R, 가운데 방향에서 좌우 FAN_SPREAD도까지. 항목은 64px 정사각형(한 번 누르기에 충분히 큼)
@@ -19,13 +19,12 @@ const FAN_HALF = 32
 const FAN_HIT = 38
 /** 길게 누른 뒤 이만큼(px) 안에서 떼면 「그냥 길게 눌렀다」로 보고 메뉴를 열어 둔다(눌러서 고르기) */
 const FAN_STAY = 24
-const REPORT_TO = TAB_ITEMS.find((t) => t.fab)?.to ?? '#/report'
 
 type Mode = 'drag' | 'tap' | 'key'
 type Fan = { page: PageId; mode: Mode; center: Pt; offsets: Pt[] }
 
 // 모바일은 아래 고정, PC는 위쪽 내비게이션(CSS가 정한다). 가운데 [제보]는 탭 바 위로 솟은 원형 버튼(PC에서는 강조 버튼).
-// [제보]: 짧게 누르기 = 제보 화면. 길게 누르기(또는 위쪽 화살표·메뉴 키·마우스 오른쪽 버튼) = 자주 쓰는 유형 5개 부채꼴 → 고르면 그 유형이 선택된 제보 화면.
+// [제보]: 짧게 누르기 = 바로 제보 작성(제보 탭의 「제보하기」와 같은 화면). 길게 누르기(또는 위쪽 화살표·메뉴 키·마우스 오른쪽 버튼) = 자주 쓰는 유형 5개 부채꼴 → 고르면 그 유형이 선택된 제보 화면.
 export default function TabBar({ page }: { page: PageId }) {
   const fabRef = useRef<HTMLButtonElement>(null)
   const circleRef = useRef<HTMLSpanElement>(null)
@@ -39,6 +38,11 @@ export default function TabBar({ page }: { page: PageId }) {
   const timer = useRef(0)
   const open = fan && fan.page === page ? fan : null
   useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => {
+    const onHash = () => forgetReportReturn(location.hash)
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
 
   const layout = (): { center: Pt; offsets: Pt[] } => {
     const r = (circleRef.current ?? fabRef.current)?.getBoundingClientRect()
@@ -124,8 +128,10 @@ export default function TabBar({ page }: { page: PageId }) {
     close()
     // 제보 원에서 새 화면이 원으로 퍼진다(미지원·움직임 줄이기면 그냥 이동)
     const r = (circleRef.current ?? fabRef.current)?.getBoundingClientRect()
-    if (r) goCircle(REPORT_TO, r.left + r.width / 2, r.top + r.height / 2)
-    else go(REPORT_TO)
+    const to = reportFabTarget(location.hash)
+    rememberReportReturn(to, location.hash)
+    if (r) goCircle(to, r.left + r.width / 2, r.top + r.height / 2)
+    else go(to)
   }
   const onFabKey = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
@@ -213,7 +219,7 @@ export default function TabBar({ page }: { page: PageId }) {
           <button key={t.page} type="button" className="tabbar-btn" aria-current={page === t.page ? 'page' : undefined} aria-label={t.label} onClick={() => go(t.to)} onPointerDown={() => { haptic('tick'); if (t.page === 'map') preloadMap() }} onFocus={t.page === 'map' ? preloadMap : undefined}>
             {page === t.page && <m.span layoutId="tabbar-ind" className="tabbar-ind" transition={SPRING.quick} aria-hidden="true" />}
             {/* 누르면 아이콘이 작아졌다가 손을 뗄 때 살짝 튕겨 돌아온다(B3) */}
-            <m.span className="tb-ic" whileTap={{ scale: 0.82 }} transition={SPRING.pop} aria-hidden="true">
+            <m.span className="tb-ic" tabIndex={-1} whileTap={{ scale: 0.82 }} transition={SPRING.pop} aria-hidden="true">
               <Icon name={t.icon} size={22} />
             </m.span>
             <span>{t.label}</span>

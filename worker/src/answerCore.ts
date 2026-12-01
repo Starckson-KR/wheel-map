@@ -20,7 +20,7 @@ const MAX_ACTIONS = 3
 
 // 앱에서 바로 하기: 모델은 이 목록의 id만 고른다. 버튼 글자와 이동 주소는 앱(src/lib/aiSearch/intents.ts의 변환표)에 고정돼 있다.
 export const ACTIONS = {
-  route: '휠체어 길찾기 열기. 도착지를 알면 to에 장소 이름(한글·숫자, 2~20자)',
+  route: '휠체어 길찾기 열기. to에는 질문이나 검색 결과에 나온 구체적인 장소·기관 이름만(한글·숫자, 2~20자). 병원·약국처럼 종류만 아는 말은 to에 쓰지 말고, 도착지를 모르면 route를 넣지 않는다',
   bus: '저상버스 도착 정보 보기',
   facilities: '지도에 편의시설(장애인화장실·경사로·엘리베이터 등) 켜기',
   report_new: '길의 불편·장애물 제보하기',
@@ -30,6 +30,8 @@ export const ACTIONS = {
   call: '전화하기. phone에 번호. 방금 검색 결과에 적혀 있던 번호만 쓸 수 있다',
 } as const
 export type ActionId = keyof typeof ACTIONS
+// 장소가 아니라 종류 이름인 도착지(병원·약국…)는 길찾기 후보가 엉뚱한 곳으로 채워지므로 그 길찾기 버튼은 버린다(앱 쪽 src/lib/aiSearch/chat.ts의 GENERIC_PLACES와 같은 목록)
+export const GENERIC_PLACES = ['병원', '종합병원', '큰병원', '의원', '약국', '학교', '은행', '마트', '시장', '관공서', '복지관', '편의점', '식당', '카페']
 export const ACTION_IDS = Object.keys(ACTIONS) as ActionId[]
 
 export type AnswerAction = { id: Exclude<ActionId, 'route' | 'call'> } | { id: 'route'; to?: string } | { id: 'call'; phone: string }
@@ -85,7 +87,9 @@ ${actions}
 - 낱말은 출처가 쓴 그대로 쓴다. 비슷한 말로 바꾸지 않는다(출처가 「유료도로」인데 「고속도로」로, 「무임승차」를 「무료 탑승」으로 바꾸지 않는다). 제도·기관·서비스 이름도 출처 표기 그대로 쓴다.
 - 인용(citation)을 붙이는 법: 문장 하나를 해요체로 끝까지 내 말로 쓰되, 근거가 되는 짧은 구절(낱말·숫자·이름, 길어도 한 구절)에만 인용을 붙인다. 인용이 붙은 글 조각도 문장의 일부여서 앞뒤가 이어져야 하고, 마침표는 문장 끝에 한 번만 찍는다.
 - 같은 내용을 두 번 쓰지 않는다. 내 말로 쓴 문장 뒤에 같은 내용을 출처의 말로 다시 적지 않는다. 인용을 붙이려고 출처의 문장·제목·표의 항목 이름·괄호 설명·「문의처」 같은 말을 통째로 옮겨 적지 않는다. 출처의 기호(**, :, [ ])도 옮기지 않는다.
+  항목 이름 뒤에 콜론이 붙은 꼴(「신청장소 : 읍 · 면 · 동」)과 「~라고 나와요」 같은 인용투도 쓰지 않는다. 나쁜 예: 「신청장소 : 읍 · 면 · 동에서 신청이라고 나와요」 → 좋은 예: 「가까운 읍·면·동에서 신청해요」. 가운뎃점(·) 앞뒤에는 띄어 쓰지 않는다.
   표의 항목 이름과 값(「신청장소 :」「수수료 없음」「도시철도(지하철, 전철):100% 감면」)을 문장에 끼워 넣지 말고 내 말로 풀어 쓴다. 나쁜 예: 「수수료는 수수료 없음이고」 → 좋은 예: 「수수료는 없어요」. 나쁜 예: 「요금을 도시철도(지하철, 전철):100% 감면받아」 → 좋은 예: 「요금이 100% 감면돼요」. 인용을 붙일 수 없는 문장은 쓰지 않는다. 인용이 하나도 없는 답은 버려진다.
+- 문장 끝은 모두 해요체로 통일한다(「발급되고 있습니다」가 아니라 「발급돼요」). 한 문장 안에서 같은 낱말을 되풀이하지 않는다(「온라인으로 발급받으면 온라인에서는」이 아니라 「온라인으로 발급받으면 바로 나와요」).
 - 숫자·이름·전화번호는 출처에 적힌 그대로 둔다. 그 밖의 말은 쉬운 말로 풀어 쓴다("저희 센터는" 같은 그 사이트의 말투를 따라 하지 않는다).
 - 검색 결과에 적힌 내용만 쓴다. 전화번호·금액·자격 요건·기간·시간은 검색 결과에 적힌 그대로만 쓰고, 검색 결과에 없으면 지어내지 말고 그 부분은 빼거나 출처에서 확인하라고 한다.
 - 전화번호는 번호 숫자만 짧게 인용을 붙여 쓴다(예: 문의는 1668-2222로 하세요). 인용은 글자에 붙는 표시일 뿐이니 글 안에 괄호·대괄호·별표 같은 기호를 넣지 않는다. 번호가 적힌 검색 결과를 인용으로 붙이지 못하면 번호를 쓰지 않는다. 본문에 쓴 번호는 actions에도 call로 넣는다.
@@ -230,6 +234,10 @@ export function cleanActions(raw: unknown, sourcePhones: Set<string>): AnswerAct
     seen.add(id)
     if (id === 'route') {
       const place = typeof to === 'string' ? stripControl(to) : ''
+      if (GENERIC_PLACES.includes(place.replace(/\s+/g, ''))) {
+        seen.delete(id)
+        continue
+      }
       out.push(place.length >= 2 && place.length <= 20 && /^[가-힣0-9 ]+$/.test(place) ? { id: 'route', to: place } : { id: 'route' })
     } else out.push({ id: id as Exclude<ActionId, 'route' | 'call'> })
   }
@@ -356,8 +364,26 @@ export function dropRepeats(answer: string, citedTexts: string[]): string {
   return kept.join(' ').trim()
 }
 
+// 표의 항목 이름이 문장에 남은 꼴(「수수료 없음이고」)을 문장으로 푼다. 뜻이 바뀌지 않는 꼴만 다룬다:
+// 항목 이름(수수료·비용 같은 낱말 몇 개) 바로 뒤에 「없음」이 오고, 그 앞이 한글이 아닐 때만. 숫자·전화번호·기관 이름은 건드리지 않는다.
+// 항목 이름 목록은 아래 LABEL_RE 안에 있다(수수료·비용·요금·이용료·신청비·접수비·참가비·본인부담금).
+const topic = (w: string) => ((w.charCodeAt(w.length - 1) - 0xac00) % 28 === 0 ? '는' : '은')
+const LABEL_RE = /(?<![가-힣])(수수료|비용|요금|이용료|신청비|접수비|참가비|본인부담금)[은는이가]?\s+(?:\1[은는이가]?\s+)?없음(이에요|이고|이며|이지만|이라서|이라)(?![가-힣])/g
+const subj = (w: string) => ((w.charCodeAt(w.length - 1) - 0xac00) % 28 === 0 ? '가' : '이')
+const ENDINGS: Record<string, string> = { 이에요: '어요', 이고: '고', 이며: '으며', 이지만: '지만' }
+export function fixLabelPhrases(text: string): string {
+  return text
+    .replace(LABEL_RE, (_m, label: string, end: string) => {
+      // 「없음이라(서)」는 「없어(서)」와 뜻이 같다(이유를 나타내는 꼴). 주어는 「가/이」로 잇는다.
+      if (end === '이라서' || end === '이라') return label + subj(label) + ' 없어' + (end === '이라서' ? '서' : '')
+      return label + topic(label) + ' 없' + ENDINGS[end]
+    })
+    // 가운뎃점 앞뒤 공백(「읍 · 면 · 동」)은 붙인다. 한글 사이에서만.
+    .replace(/(?<=[가-힣])[ ]+·[ ]+(?=[가-힣])/g, '·')
+}
+
 // 마크다운 별표와 숫자를 감싼 대괄호는 지운다(출처 말투가 묻어 나온 것).
-const tidy = (t: string) => t.replace(/\*+/g, '').replace(/\[([\d][\d\s-]*)\]/g, '$1').replace(/\s+/g, ' ').trim()
+const tidy = (t: string) => t.replace(/\*+/g, '').replace(/\[([\d][\d\s-]*)\]/g, '$1').replace(/안전신문고앱/g, '안전신문고 앱').replace(/\s+/g, ' ').trim()
 
 export type RawParts = {
   need: string
@@ -376,7 +402,7 @@ export function assembleAnswer(p: RawParts): AnswerFinal {
   const sources = cleanSources(p.citations)
   const joined = tidy(p.blocks ? joinBlocks(p.blocks) : p.answerText.replace(/\s+/g, ' ').trim())
   const citedTexts = p.citations.filter((c) => siteOf(c.url)).map((c) => c.citedText)
-  const answer = dropRepeats(joined, citedTexts).slice(0, MAX_ANSWER_CHARS)
+  const answer = fixLabelPhrases(dropRepeats(joined, citedTexts)).slice(0, MAX_ANSWER_CHARS)
   const need = cleanNeed(p.need)
   const said = tail && typeof tail.kind === 'string' ? tail.kind : null
   const grounded = p.searched && !!answer && sources.length > 0

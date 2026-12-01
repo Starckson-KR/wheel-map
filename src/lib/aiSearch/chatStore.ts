@@ -98,8 +98,25 @@ export function createChat(deps: ChatDeps = defaultDeps) {
 
       if (out.status === 'off') {
         if (r && from === 'home') return { kind: 'app', result: { r, ans } }
-        const rr = r
-        if (rr) patch(id, () => appTurn(id, clean, { r: rr, ans }))
+        // 분류 없이 바로 물은 경로(칩·다시 묻기)는 여기서 한 번 분류해 앱 자료 답으로 넘어간다. 분류도 실패할 때만 실패 안내.
+        let rr = r
+        if (!rr) {
+          try {
+            rr = await deps.understand(text)
+            if (rr.intent === 'ask' || (rr.intent === 'unknown' && rr.reason !== 'blocked')) {
+              try {
+                ans = await deps.answerAsk(rr.question, rr.slots, rr.intent === 'ask')
+              } catch {
+                ans = null
+              }
+            }
+          } catch {
+            rr = undefined
+          }
+          if (stale()) return { kind: 'none' }
+        }
+        const done = rr
+        if (done) patch(id, () => appTurn(id, clean, { r: done, ans }))
         else patch(id, (t) => failTurn(t, 'error'))
         return { kind: 'chat' }
       }

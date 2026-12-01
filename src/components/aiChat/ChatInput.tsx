@@ -42,7 +42,7 @@ export default function ChatInput({ placeholder, busy, onSend, inputRef }: { pla
       </form>
       {personal && (
         <Sentences as="p" id={hintId} className="ac-hint" role="note">
-          개인정보는 적지 말아 주세요. 전화번호나 이메일은 보내기 전에 가려져요.
+          전화번호·이메일은 가려서 보내요.
         </Sentences>
       )}
     </>

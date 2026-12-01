@@ -43,5 +43,5 @@ export function pickStart(pos: StartPos | null | undefined, inPilot: boolean, de
   return demo ? { place: demo, demo: true } : null
 }
 
-/** 비운 이유를 알리는 짧은 한 줄 */
+/** 비운 이유(화면에는 보이지 않고 화면 읽기로만 알린다) */
 export const START_HINT = '출발지를 골라 주세요'

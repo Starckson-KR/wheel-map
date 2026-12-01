@@ -7,6 +7,7 @@ import type { Turn } from '../../lib/aiSearch/chatTypes'
 import ChatInput from './ChatInput'
 import ChatTurnView from './ChatTurnView'
 import FollowChips from './FollowChips'
+import LiveStatus from './LiveStatus'
 
 const EXAMPLES = ['휠체어로 병원 갈 때 차를 부를 수 있나요?', '장애인 주차표지는 어디서 신청해요?', '경사로가 막혔는데 어디에 알려요?']
 
@@ -30,7 +31,6 @@ export default function ChatScreen({ onHelp }: { onHelp: () => void }) {
   const body = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
   const last = turns[turns.length - 1]
-  const working = last?.phase === 'working'
 
   // 열려 있는 동안 뒤 화면을 막고 입력으로 포커스를 옮긴다(닫힌 뒤 포커스 복귀는 부른 쪽이 한다)
   useEffect(() => {
@@ -76,12 +76,11 @@ export default function ChatScreen({ onHelp }: { onHelp: () => void }) {
         )}
       </header>
 
-      {/* 흘러나오는 글자를 하나씩 읽지 않게, 답이 끝난 뒤 한 번에 알린다(aria-busy) */}
+      {/* 흘러나오는 글자를 하나씩 읽지 않게, 답이 끝났을 때(또는 실패·되묻기일 때) 숨은 상태 줄 하나만 한 번 알린다 */}
+      <LiveStatus last={last} />
       <div
         className="ac-body"
         ref={body}
-        aria-live="polite"
-        aria-busy={working}
         onScroll={(e) => {
           const el = e.currentTarget
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_PX
@@ -90,7 +89,6 @@ export default function ChatScreen({ onHelp }: { onHelp: () => void }) {
         {count === 0 ? (
           <div className="ac-hello">
             <h3>무엇이 필요하세요?</h3>
-            <p className="ac-sub">행정·복지·이동에 관한 걸 공공 사이트에서 찾아 드려요.</p>
             <ul className="ac-ex">
               {EXAMPLES.map((t) => (
                 <li key={t}>
@@ -120,7 +118,6 @@ export default function ChatScreen({ onHelp }: { onHelp: () => void }) {
       <footer className="ac-foot">
         <FollowChips items={follow} disabled={busy} onPick={pick} />
         <ChatInput inputRef={input} placeholder={placeholderFor(last)} busy={busy} onSend={(text) => void ask(text, { from: 'chat' })} />
-        <p className="ac-cap">{count === 0 ? '대화는 저장되지 않고, 닫으면 사라져요.' : 'AI 답은 틀릴 수 있어요. 출처에서 확인해 주세요.'}</p>
       </footer>
     </div>,
     document.body,

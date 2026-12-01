@@ -5,16 +5,21 @@ import { searchDelay } from '../lib/routing/searchUi.ts'
 import { makeLatest, searchView, type SearchStatus } from '../lib/routing/searchState.ts'
 import { DEMO_PAIRS, type DemoPair, type Place } from '../lib/routing/provider.ts'
 import { Sentences } from './Sentences'
+import Icon from './Icon'
+import { useMapSheet } from '../lib/aiSearch/mapSheet'
 
 type Props = {
   k: typeof kakao | null
   query: string
   onPlace: (p: Place) => void
   onPair: (p: DemoPair) => void
+  /** 질문으로 물어보기(AI 답변 시트). 답변 엔진이 켜져 있을 때만 줄이 보인다. 글자가 있으면 그 글을 바로 묻는다. */
+  onAsk?: (q: string) => void
 }
 
 /** 위쪽 검색바 아래에 나오는 장소 검색 결과(카카오 JS SDK). 입력이 비면 추천 경로를 보여 준다 */
-export default function PlaceSearchPanel({ k, query, onPlace, onPair }: Props) {
+export default function PlaceSearchPanel({ k, query, onPlace, onPair, onAsk }: Props) {
+  const engineOn = useMapSheet((s) => s.engine === 'on')
   const [status, setStatus] = useState<SearchStatus>('idle')
   const [items, setItems] = useState<kakao.maps.services.PlaceResult[]>([])
   const [outside, setOutside] = useState(false)
@@ -62,6 +67,14 @@ export default function PlaceSearchPanel({ k, query, onPlace, onPair }: Props) {
 
   return (
     <div className="ps" id="map-search-results" role="region" aria-label="장소 검색 결과" aria-live="polite">
+      {onAsk && engineOn && (
+        <button type="button" className="ps-row ps-ask" onClick={() => onAsk(query.trim())}>
+          <span className="ps-ask-t">
+            <Icon name="search" size={18} />
+            <span className="ps-name">{query.trim() ? `「${query.trim()}」 물어보기` : '궁금한 걸 물어보기'}</span>
+          </span>
+        </button>
+      )}
       {view === 'recommend' && (
         <section className="ps-sec">
           <h2 className="ps-h">추천 경로</h2>

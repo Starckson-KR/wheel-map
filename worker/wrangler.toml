@@ -14,6 +14,7 @@ AI_PROVIDER = "anthropic" # 2026-11-28 사용자 결정: 분류를 Claude Haiku 
 # AI 답변(POST /answer, 웹 검색을 쓰는 유료 경로)은 기본 꺼짐이다. 켜려면 ANSWER_ENABLED = "1" 을 추가한다(없거나 다른 값이면 404). 검색 1번에 약 1센트라 켜기 전에 상한을 확인한다: ANSWER_PER_MINUTE(기본 5), ANSWER_DAILY_LIMIT(기본 200).
 # AI 답변 하루 상한(D1, 한국 시간 날짜 기준, 모델을 부르는 요청만 센다). 넘으면 503. 없으면 100.
 ANSWER_DAILY_CAP = "100"
+ANSWER_ENABLED = "1" # 2026-11-30 사용자 결정으로 켬. 끄려면 이 줄을 지우고 다시 배포한다.
 # 허용 출처(쉼표로 구분, 끝의 / 없이). 그 외는 403
 ALLOWED_ORIGINS = "https://starckson-kr.github.io,http://localhost:5173"
 # IP별 분당 횟수, 전체 하루 상한(문자열로 적는다)

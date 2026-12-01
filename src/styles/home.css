@@ -488,7 +488,6 @@ html[data-page-hidden] .hp-ask::before { animation-play-state: paused; }
 .hp-ai-ans:last-child { padding-bottom: 0; border-bottom: 0; }
 .hp-ai-src { margin: 0; font-size: 0.8125rem; line-height: 1.5; color: var(--text-sub); overflow-wrap: anywhere; }
 .hp-ai-src a { color: inherit; text-decoration: underline; }
-.hp-ai-note { margin: 0; font-size: 0.8125rem; line-height: 1.5; color: var(--text-sub); }
 .hp-ai-off { margin: 0; padding: 0 var(--s-2); font-size: var(--fs-small); color: var(--text-sub); }
 
 
@@ -617,17 +616,18 @@ html .al-chips:has(> :nth-child(3):last-child) > .al-chip { padding: 0 var(--s-2
 }
 :root[data-theme='dark'] .bn-link, :root[data-theme='dark'] .bn-open { color: var(--primary); }
 .bn-link:focus-visible, .bn-open:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.bn-note { margin: 0; padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--amber-50); color: var(--amber-700); font-size: var(--fs-small); font-weight: 600; }
+.bn-tel { display: inline-flex; align-items: center; min-height: var(--touch); padding: 0 var(--s-1); color: var(--blue-700); font-weight: 600; text-decoration: underline; white-space: nowrap; }
+:root[data-theme='dark'] .bn-tel { color: var(--primary); }
+.bn-tel:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-sm); }
 
 /* ───── 첫 화면: 앱 목적 한 줄, 체험 데이터 카드, 이용 안내 3단계 ───── */
 
 .hp-trial { display: grid; gap: var(--s-1); padding: var(--s-3) var(--s-4); border-radius: var(--card-radius); background: var(--card-bg); }
 .hp-trial h2 { margin: 0; color: var(--text-strong); font-size: var(--fs-sub); font-weight: 600; }
-.hp-trial p { margin: 0; color: var(--text-strong); font-size: var(--fs-small); line-height: 1.5; word-break: keep-all; }
 .hp-trial-act { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); margin-top: var(--s-1); }
-.hp-trial-act button { min-height: 40px; padding: 0 var(--s-2); border-radius: var(--r-md); font-size: var(--fs-small); white-space: nowrap; }
+.hp-trial-act button { min-height: 44px; padding: 0 var(--s-2); border-radius: var(--r-md); font-size: var(--fs-small); white-space: nowrap; }
 .bm .hp-trial-act button:not(.rf-primary) { background: var(--grey-100); color: var(--text-strong); }
-.hp-trial .hp-trial-msg { color: var(--text-sub); }
+.hp-trial .hp-trial-msg { margin: 0; color: var(--text-sub); font-size: var(--fs-small); line-height: 1.5; word-break: keep-all; }
 
 
 
@@ -889,7 +889,7 @@ body:has(.ms-settings) .tabbar > * { visibility: hidden; }
 .hs-group + .hs-group { margin-top: var(--s-2); }
 .hs-gh { margin: var(--s-2) var(--s-1) 0; font-size: var(--fs-caption); font-weight: 600; color: var(--text-sub); }
 .hs-sheet.hs-grouped { max-height: 96%; }
-.bm .hs-group button.hs-item { min-height: 42px; }
+.bm .hs-group button.hs-item { min-height: 44px; }
 .hs-group .hs-ic { width: 32px; height: 32px; }
 
 /* 혜택 관심 설정 「확인」 */

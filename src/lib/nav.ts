@@ -9,6 +9,23 @@ export function parseHash(hash: string): Route {
   return { page, query: q }
 }
 
+// 제보 작성을 닫은 뒤 주소에 남은 go=report(와 r)를 지운 주소. 지울 게 없으면 null(주소를 건드리지 않는다)
+export function withoutReportGo(hash: string): string | null {
+  const [path, q = ''] = hash.split('?')
+  const params = new URLSearchParams(q)
+  if (params.get('go') !== 'report') return null
+  params.delete('go')
+  params.delete('r')
+  const rest = params.toString()
+  return rest ? `${path}?${rest}` : path
+}
+
+/** 주소만 바꾸고 기록은 늘리지 않는다(뒤로 가기가 어긋나지 않게 replace) */
+export function dropReportGo() {
+  const next = withoutReportGo(location.hash)
+  if (next !== null) history.replaceState(history.state, '', location.pathname + location.search + next)
+}
+
 export const go = (to: string) => {
   location.hash = to
 }

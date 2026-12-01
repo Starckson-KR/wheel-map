@@ -16,6 +16,8 @@ export const ANSWER_MAX_BODY_BYTES = 4096
 export const ANSWER_MAX_TOKENS = 4000 // 생각 + 필요 한 줄 + 답 2~3문장 + 꼬리 JSON. 1500에서는 생각이 길어진 질문의 답·꼬리가 잘렸다(2026-11-28 실측)
 export const ANSWER_MAX_SEARCHES = 2
 export const ANSWER_TIMEOUT_MS = 30_000
+export const ANSWER_BUDGET_MS = 55_000 // 「못 찾음」 재시도까지 합친 한 질문의 전체 시간
+export const RETRY_MIN_MS = 15_000 // 이보다 적게 남으면 재시도하지 않는다
 export const DEFAULT_ANSWER_PER_MINUTE = 5
 export const DEFAULT_ANSWER_DAILY_LIMIT = 200 // 검색 1번에 약 1센트라 하루 상한을 낮게 둔다
 const MAX_TURN_RESUMES = 1 // pause_turn이면 한 번만 이어 받는다
@@ -271,7 +273,17 @@ export async function handleAnswer(request: Request, env: Env, origin: string, d
         if (nonsense) {
           send({ type: 'done', ...assembleAnswer({ need: '', answerText: '', tail: '{"kind":"out_of_scope"}', citations: [], searched: false }) })
         } else {
-          const run = await runAnswer({ apiKey: env.ANTHROPIC_API_KEY as string, model: env.ANTHROPIC_MODEL, question, history, fetch: deps.fetch, signal: abort.signal }, send)
+          const started = Date.now()
+          const opts = { apiKey: env.ANTHROPIC_API_KEY as string, model: env.ANTHROPIC_MODEL, question, history, fetch: deps.fetch, signal: abort.signal }
+          let run = await runAnswer(opts, send)
+          // 같은 질문이 가끔 처음엔 못 찾고 두 번째엔 찾는다: 못 찾음이면 한 번만 다시 묻는다(하루 상한 1건을 더 쓴다. 못 받으면 첫 결과 그대로).
+          // 두 시도를 합쳐 ANSWER_BUDGET_MS 안에 끝낸다(앱은 60초에 끊는다). 남은 시간이 RETRY_MIN_MS보다 적으면 다시 묻지 않는다.
+          // 첫 시도 글은 이미 화면에 나갔을 수 있으므로 reset으로 지운다(앱은 reset에 글만 지우고 단계 표시는 유지한다).
+          const left = ANSWER_BUDGET_MS - (Date.now() - started)
+          if (run.final.kind === 'not_found' && !abort.signal.aborted && left >= RETRY_MIN_MS && (await takeAnswerSlot(env, now))) {
+            send({ type: 'reset' })
+            run = await runAnswer({ ...opts, timeoutMs: Math.min(ANSWER_TIMEOUT_MS, left) }, send)
+          }
           send({ type: 'done', ...run.final })
         }
       } catch (e) {

@@ -1,6 +1,6 @@
 import { obstacleName, stripId } from '../lib/display'
 import { bareName, detourLine, summarizeAvoid, summarizeNear } from '../lib/routing/guideNotes'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ROUTE_CFG, ROUTE_OFF_ROUTE_M, WALK_CFG } from '../lib/config'
 import { keywordSearch } from '../lib/kakao'
 import { ROLE_STYLE } from '../lib/routing/roleStyle.ts'
@@ -116,6 +116,7 @@ function PlacePicker(props: {
   fold?: boolean
 }) {
   const { label, value, k, allowCurrent, active, onChange, onPickMap, preset, which, onQuery, pendingName, pendingNote, emptyText, fold } = props
+  const emptyId = useId()
   const [q, setQ] = useState(preset ?? '')
   const first = useRef(!!preset) // 홈 검색에서 가져온 말만 기다리지 않고 바로 찾는다
   const reqId = useRef(0)
@@ -193,9 +194,11 @@ function PlacePicker(props: {
   return (
     <fieldset className="rt-place">
       <legend>{label}</legend>
-      {(value || pendingName || emptyText) && (
-        <p className="rt-val">{value ? <strong>{value.name}</strong> : pendingName ? <><strong>{pendingName}</strong>{pendingNote && <span className="bm-meta"> {pendingNote}</span>}</> : <span className="bm-meta">{emptyText}</span>}</p>
+      {(value || pendingName) && (
+        <p className="rt-val">{value ? <strong>{value.name}</strong> : <><strong>{pendingName}</strong>{pendingNote && <span className="bm-meta"> {pendingNote}</span>}</>}</p>
       )}
+      {/* 비어 있다는 안내는 화면에 보이지 않고 화면 읽기로만 알린다 */}
+      {!value && !pendingName && emptyText && <span id={emptyId} className="sr-only">{emptyText}</span>}
       <div className="rt-row">
         <input
           type="search"
@@ -203,6 +206,7 @@ function PlacePicker(props: {
           value={q}
           placeholder="장소 이름 검색"
           aria-label={`${label} 장소 검색어`}
+          aria-describedby={!value && !pendingName && emptyText ? emptyId : undefined}
           enterKeyHint="search"
           autoComplete="off"
           autoCorrect="off"
@@ -219,7 +223,6 @@ function PlacePicker(props: {
         )}
       </div>
       {msg && <Sentences as="p" className="bm-meta">{msg}</Sentences>}
-      {preset && !value && items.length > 0 && <Sentences as="p" className="bm-meta">검색에서 가져온 말이에요. 아래에서 장소를 골라 주세요.</Sentences>}
       {items.length > 0 && outside && <p className="bm-meta">광주 북구 밖의 결과예요.</p>}
       {items.length > 0 && (
         <ul className="rt-results">
@@ -1111,7 +1114,7 @@ export default function RoutePanel(props: Props) {
         </div>}
         <PlacePicker which="from" label="출발" fold value={from} k={k} allowCurrent active={picking === 'from'} onChange={(p) => (setPairId(null), cancelAuto(), setFrom(p))} onPickMap={() => (cancelAuto(), onPickRequest(picking === 'from' ? null : 'from'))} preset={props.presetFrom ?? undefined} pendingName={autoFrom === 'pending' || autoFrom === 'asking' ? '내 위치' : undefined} pendingNote={autoFrom === 'asking' ? '찾는 중…' : undefined} emptyText={autoFrom === 'failed' ? START_HINT : undefined} />
         {noLoc && <p className="bm-meta rt-noloc" role="status">현재 위치를 못 찾았어요</p>}
-        <PlacePicker which="to" label="도착" value={to} k={k} allowCurrent={false} active={picking === 'to'} onChange={(p) => (setPairId(null), setTo(p), autoFromRef.current === 'pending' && void fillFromHere())} onPickMap={() => onPickRequest(picking === 'to' ? null : 'to')} preset={props.presetTo ?? undefined} onQuery={setDestQ} />
+        <PlacePicker which="to" label="도착" fold value={to} k={k} allowCurrent={false} active={picking === 'to'} onChange={(p) => (setPairId(null), setTo(p), autoFromRef.current === 'pending' && void fillFromHere())} onPickMap={() => onPickRequest(picking === 'to' ? null : 'to')} preset={props.presetTo ?? undefined} onQuery={setDestQ} />
         <button type="button" className="rf-primary" disabled={!canRun} onClick={() => from && to && run(from, to, pairId, `${from.name} → ${to.name}`)}>
           {status === 'loading' ? '찾고 있어요…' : '길찾기'}
         </button>

@@ -65,12 +65,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.rw-lead {
-  margin: 0;
-  color: var(--text-sub);
-  font-size: var(--fs-small);
-}
-
 /* 카드 속 카드 대신 위아래 선으로 구분한다 */
 .rw-next {
   padding: var(--s-4) 0;

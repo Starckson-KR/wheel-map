@@ -25,6 +25,8 @@ import DemoTools, { MockStrip } from '../components/DemoTools'
 import { useSheetSnap, type Snap } from '../components/useSheetSnap'
 import { placeFromQuery, typeFromQuery } from '../lib/aiSearch/handoff'
 import { DEFAULT_FILTER, showCitizen, type MapFilter } from '../lib/mapFilter'
+import { dropReportGo, go } from '../lib/nav'
+import { takeReportReturn } from '../lib/tabs'
 import ReportFlow, { type Loc } from '../components/ReportFlow'
 import ReportsPanel from '../components/ReportsPanel'
 import MyRewards from '../components/MyRewards'
@@ -32,6 +34,10 @@ import LayerPanel from '../components/LayerPanel'
 import PubCard from '../components/PubCard'
 import RoutePanel from '../components/RoutePanel'
 import PlaceSearchPanel from '../components/PlaceSearchPanel'
+import MapChatSheet from '../components/aiChat/MapChatSheet'
+import { ask as askChat, useChat } from '../lib/aiSearch/chatStore'
+import { holdBack } from '../lib/aiSearch/mapHold'
+import { sheetActions, sheetShown, useMapSheet } from '../lib/aiSearch/mapSheet'
 import { ROLE_STYLE } from '../lib/routing/roleStyle.ts'
 import type { RouteMarker, RouteOverlay } from '../lib/routing/overlay.ts'
 import type { DemoPair, Place } from '../lib/routing/provider.ts'
@@ -1435,6 +1441,12 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
     setPanelOpen(false)
     setRewardsOpen(false)
   }
+  // 검색 칸의 「물어보기」: 검색을 닫고 대화 시트를 연다(글자가 있으면 그 글을 바로 묻는다)
+  const askFromSearch = (q: string) => {
+    closeSearch()
+    sheetActions.openAsk()
+    if (q) void askChat(q, { from: 'chat' })
+  }
   const launchRoute = (l: { to?: Place; pair?: DemoPair }) => {
     closeSearch()
     setRoutePick(null)
@@ -1447,6 +1459,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
     setSelectedId(null)
     setPanelOpen(false)
     setRewardsOpen(false)
+    dropReportGo()
     setFlowOpen(false)
     setPicking(false)
     setDraftPos(null)
@@ -1463,6 +1476,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
     setRewardsOpen(false)
   }
   const closeFlow = () => {
+    dropReportGo()
     setFlowOpen(false)
     setPicking(false)
     setDraftPos(null)
@@ -1552,6 +1566,25 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
 
   const overlayOpen = flowOpen || panelOpen || routeOpen || picking || !!routePick || progressMode
   const behind = !!(selectedId || selectedReportId || pubSel)
+  // 대화 시트가 펼쳐진 동안 지도 위쪽 검색·칩 줄을 숨긴다(입력칸이 하나만 보이게). 접거나 닫으면 다시 보인다.
+  const chatSheetOpen = useChat((s) => s.open)
+  const chatSheetAsking = useMapSheet((s) => s.asking)
+  const chatSheetMode = useMapSheet((s) => s.mode)
+  const chatSheetFull = chatSheetMode === 'full' && sheetShown({ chatOpen: chatSheetOpen, asking: chatSheetAsking, active, suspended: overlayOpen || behind || searchOpen || !!clusterList })
+  // 대화 시트가 펼쳐진 동안: 뒤 지도의 점·요약 시트가 Tab과 화면 읽기에 잡히지 않게 한다(지도 끌기·확대는 그대로 둔다). 접거나 닫으면 원래대로 돌린다.
+  useEffect(() => {
+    if (!chatSheetFull) return
+    const root = container.current
+    const back = sheetRef.current
+    const release = root ? holdBack(root) : undefined
+    back?.setAttribute('inert', '')
+    const at = document.activeElement
+    if (at && (root?.contains(at) || back?.contains(at))) document.querySelector<HTMLElement>('.ac-sheet .ms-grip')?.focus({ preventScroll: true })
+    return () => {
+      release?.()
+      back?.removeAttribute('inert')
+    }
+  }, [chatSheetFull])
   const legendCount = (progressMode ? PROGRESS_ORDER.length : 9) + PUB_LAYERS.filter((l) => layers[l.id]).length
 
   // 내 위치: 버튼을 누르면 위치 추적(watchPosition)을 켜서 파란 점·정확도 원이 따라 움직인다. 위치는 저장하거나 보내지 않고 화면에만 쓴다.
@@ -1841,7 +1874,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
         )}
 
         <div className="hm-panel">
-        <header className={'hm-top' + (routeOpen || behind ? ' hm-top--route' : '') + (searchOpen ? ' hm-top--search' : '') + (progressMode ? '' : ' hm-top--chips') + (picking ? ' hm-top--pick' : '')}>
+        <header className={'hm-top' + (routeOpen || behind ? ' hm-top--route' : '') + (searchOpen ? ' hm-top--search' : '') + (progressMode ? '' : ' hm-top--chips') + (picking ? ' hm-top--pick' : '') + (chatSheetFull ? ' hm-top--ask' : '')}>
           <div className="hm-card">
             <div className="hm-bar hm-bar--desk">
               <h1 className="hm-brand">
@@ -1888,7 +1921,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
               </button>
             </div>
           </div>
-          {searchOpen && <PlaceSearchPanel k={kObj} query={searchQ} onPlace={(p) => launchRoute({ to: p })} onPair={(p) => launchRoute({ pair: p })} />}
+          {searchOpen && <PlaceSearchPanel k={kObj} query={searchQ} onPlace={(p) => launchRoute({ to: p })} onPair={(p) => launchRoute({ pair: p })} onAsk={askFromSearch} />}
           {merryLook && !searchOpen && !routeOpen && (
             <div className="xm-band" role="status">
               <b>메리 크리스마스!</b>
@@ -2128,7 +2161,11 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
             }}
             hidden={picking}
             seeds={BARRIERS}
-            onClose={closeFlow}
+            onClose={() => {
+              closeFlow()
+              const back = takeReportReturn() // [제보+]로 열었으면 누르기 전 화면으로
+              if (back) go(back)
+            }}
             onOpenReport={openReport}
             initialType={start.type}
             skipType={start.skipType}
@@ -2264,6 +2301,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
           />
         )}
       </div>
+      <MapChatSheet active={active} suspended={overlayOpen || behind || searchOpen || !!clusterList} />
     </div>
   )
 }

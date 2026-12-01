@@ -2,7 +2,7 @@ import type { AnswerAction, AnswerEvent, AnswerFail, AnswerFinal, AnswerKind, An
 
 // 답변 엔진(POST /answer, SSE) 클라이언트. 분류용 6.5초(AI_TIMEOUT_MS)와는 따로 시간을 잡는다.
 export const ANSWER_HEAD_TIMEOUT_MS = 10_000 // 응답 머리가 올 때까지
-export const ANSWER_TOTAL_TIMEOUT_MS = 40_000 // 서버가 30초에 스스로 끊으므로 그보다 넉넉히
+export const ANSWER_TOTAL_TIMEOUT_MS = 60_000 // 서버가 재시도까지 합쳐 55초에 스스로 끊으므로 그보다 넉넉히
 
 // ---------- SSE 나누기 ----------
 // 조각이 줄 중간·\r\n 사이에서 끊겨도, 여러 조각이 한 번에 와도 같은 결과가 나오게 한다.

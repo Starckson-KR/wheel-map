@@ -1,10 +1,9 @@
 import Icon from '../Icon'
-import { go } from '../../lib/nav'
+import { leaveChat } from '../../lib/aiSearch/leave'
 import { targetFor } from '../../lib/aiSearch/intents'
 import type { MovableIntent, Slots } from '../../lib/aiSearch/intents'
 import type { Topic } from '../../lib/aiSearch/knowledge'
 import type { AppResult } from '../../lib/aiSearch/chatTypes'
-import { Sentences } from '../Sentences'
 import { WeatherAnswer } from '../WeatherBits'
 
 // 앱 기능으로 답한 결과의 안쪽 내용. 홈 결과 카드와 대화 말풍선이 같이 쓴다(바깥 틀은 부르는 쪽이 그린다).
@@ -27,7 +26,7 @@ export default function AppResultView({ result, onHelp }: { result: AppResult; o
   const open = (intent: MovableIntent, question: string, slots?: Slots) => {
     const t = targetFor(intent, question, slots)
     if (t.hash === null) onHelp()
-    else go(t.hash)
+    else leaveChat(t.hash)
   }
 
   const showAsk = !!ans && (ans.found || r.intent === 'ask')
@@ -68,7 +67,7 @@ export default function AppResultView({ result, onHelp }: { result: AppResult; o
           <ul className="hp-ai-cands">
             {ans.go.map((g) => (
               <li key={g.hash}>
-                <button type="button" onClick={() => go(g.hash)}>
+                <button type="button" onClick={() => leaveChat(g.hash)}>
                   <span>{g.label}</span>
                   <Icon name="chev" size={16} />
                 </button>
@@ -117,7 +116,6 @@ export default function AppResultView({ result, onHelp }: { result: AppResult; o
           <p className="hp-ai-slots">다른 말로 물어봐 주세요.</p>
         </>
       )}
-      {!isWeather && <Sentences as="p" className="hp-ai-note">AI 답변은 참고용이에요. 접수번호·처리기한·담당 기관은 해당 화면에서 확인해 주세요.</Sentences>}
     </>
   )
 }

@@ -46,10 +46,10 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  min-width: 40px;
-  height: 40px;
-  min-height: 40px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
   padding: 0;
   border-radius: var(--r-full);
   background: none;
@@ -57,7 +57,8 @@
 }
 .bm.ac-root button.ac-new {
   flex: none;
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 var(--s-2);
   border-radius: var(--r-sm);
   background: none;
@@ -105,7 +106,24 @@
 .ac-ai-app { width: min(330px, 100%); gap: var(--s-2); }
 .ac-text { white-space: pre-line; }
 .ac-strong { color: var(--text-strong); font-weight: 700; }
-.ac-sub { color: var(--text-sub); }
+.ac-text > .ac-strong { display: block; }
+/* 답의 나머지 문장: 2줄까지만 보이고 「더 보기」로 펼친다 */
+.ac-rest { display: block; outline: none; }
+.ac-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.bm.ac-root button.ac-more {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-top: 2px;
+  padding: 0 var(--s-2);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ac-link);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.bm.ac-root button.ac-more:focus-visible { box-shadow: var(--focus-ring); }
 
 /* 찾는 중 줄 */
 .ac-steps { display: grid; gap: 10px; }
@@ -142,14 +160,14 @@
 .ac-ai-wait { width: min(262px, 100%); }
 
 /* 칩 */
-.ac-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.ac-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
 .bm.ac-root button.ac-chip {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--s-1);
   max-width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 14px;
   border: 0;
   border-radius: var(--r-full);
@@ -164,17 +182,17 @@
 .bm.ac-root button.ac-chip-line { box-shadow: none; border: 1px solid var(--grey-300); }
 .bm.ac-root button.ac-chip-pri { box-shadow: none; background: var(--primary-weak); color: var(--ac-link); }
 .bm.ac-root button.ac-chip-next { min-height: 36px; box-shadow: none; border: 1px solid var(--blue-100); background: var(--bg); color: var(--ac-link); }
-/* 36px 칩도 누르는 영역은 40px */
-.bm.ac-root button.ac-chip-next::after { content: ''; position: absolute; inset: -3px 0; }
+/* 36px 칩도 누르는 영역은 44px */
+.bm.ac-root button.ac-chip-next::after { content: ''; position: absolute; inset: -4px 0; }
 .bm.ac-root button.ac-chip:disabled { color: var(--grey-500); }
 .bm.ac-root button.ac-chip:focus-visible { box-shadow: var(--focus-ring); }
 
 /* 출처 카드 */
-.ac-src { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); width: min(330px, 100%); }
+.ac-src { display: grid; grid-template-columns: 1fr; gap: var(--s-2); width: 100%; }
 .ac-src li { min-width: 0; }
 .ac-src a {
-  display: grid;
-  gap: 2px;
+  display: flex;
+  align-items: center;
   height: 100%;
   min-height: var(--touch);
   padding: 10px var(--s-3);
@@ -185,8 +203,7 @@
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
-.ac-src-n { font-size: var(--fs-caption); font-weight: 600; line-height: 1.35; color: var(--text-strong); }
-.ac-src-d { font-size: var(--fs-caption); color: var(--text-sub); }
+.ac-src-n { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-caption); font-weight: 600; line-height: 1.35; color: var(--text-strong); }
 .bm.ac-root .ac-src a:focus-visible { box-shadow: var(--focus-ring); }
 
 /* 바로 하기 버튼 */
@@ -218,9 +235,9 @@
 .bm.ac-root a.ac-btn:active { transform: scale(0.97); }
 
 /* 첫 화면 인사 + 예시 질문 */
-.ac-hello { display: grid; gap: var(--s-3); margin: auto 0 0; }
+.ac-hello { display: grid; gap: var(--s-3); margin: auto 0 0; justify-items: center; text-align: center; }
 .ac-hello h3 { font-size: var(--fs-title); font-weight: 700; line-height: 1.35; color: var(--text-strong); }
-.ac-ex { display: grid; gap: var(--s-2); justify-items: end; }
+.ac-ex { display: grid; gap: var(--s-2); justify-items: center; }
 .bm.ac-root .ac-ex button {
   min-height: 44px;
   padding: 10px 14px;
@@ -244,7 +261,7 @@
   background: var(--bg);
   border-top: 1px solid var(--line);
 }
-.ac-next { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); }
+.ac-next { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
 .ac-inbar {
   display: flex;
   align-items: center;
@@ -294,7 +311,6 @@
 .bm.ac-root button.ac-send.off,
 .bm.ac-root button.ac-send:disabled { background: var(--grey-200); color: var(--grey-500); }
 .ac-hint { padding: 0 var(--s-2); color: var(--text); font-size: var(--fs-small); line-height: 1.5; }
-.ac-cap { font-size: var(--fs-caption); line-height: 1.5; color: var(--text-sub); text-align: center; }
 
 @media (hover: hover) and (pointer: fine) {
   .bm.ac-root button.ac-back:hover:not(:disabled),
@@ -316,3 +332,167 @@
   .bm.ac-root, .ac-caret, .ac-dot { animation: none; }
 }
 html[data-page-hidden] .ac-caret, html[data-page-hidden] .ac-dot { animation-play-state: paused; }
+
+/* ───── 지도 위 대화 시트(시안 C) ─────
+   홈 대화의 말풍선 조각을 그대로 쓰되, 시트 안에서는 면 없이 글로 보인다(.ac-sheet 아래에서만 덮어쓴다). */
+.bm.ac-root.ac-sheet {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 45; /* 지도 시트(20)·상세(38) 위, 위치 고르기(50) 아래 */
+  width: auto;
+  max-width: 480px;
+  height: auto;
+  max-height: min(74%, 620px);
+  margin: 0 auto;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  background: var(--bg);
+  box-shadow: var(--shadow-sheet);
+  animation: ms-up var(--t-sheet) var(--ease-drawer) backwards;
+}
+@keyframes ms-up { from { transform: translateY(24px); opacity: 0; } }
+
+.ms-head { position: relative; flex: none; display: flex; align-items: center; justify-content: flex-end; gap: var(--s-1); height: 44px; padding: 0 var(--s-2) 0 var(--s-4); }
+.bm.ac-root button.ms-grip {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  width: 96px;
+  min-width: 0;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: none;
+}
+.ms-grip span { width: 36px; height: 4px; border-radius: 2px; background: var(--grey-300); }
+.bm.ac-root button.ms-new {
+  position: relative;
+  z-index: 1;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--s-2);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ac-link);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.bm.ac-root button.ms-x {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: var(--r-full);
+  background: none;
+  color: var(--text-sub);
+}
+
+.ms-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: 0 var(--s-5) var(--s-3);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ms-turn { display: flex; flex-direction: column; gap: var(--s-3); }
+.ms-turn + .ms-turn { padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.ms-q { color: var(--text-sub); font-size: var(--fs-small); line-height: 1.5; }
+.ms-ex li { border-bottom: 1px solid var(--line); }
+.ms-ex li:last-child { border: 0; }
+.bm.ac-root .ms-ex button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-strong);
+  font-size: var(--fs-body);
+  font-weight: 500;
+  text-align: left;
+}
+.ms-ex button svg { flex: none; color: var(--text-sub); }
+.bm.ac-root .ms-ex button:disabled { color: var(--grey-500); }
+
+/* 답: 조각의 말풍선 면을 걷고 시트 폭을 다 쓴다 */
+.ac-sheet .ac-ai { align-self: stretch; max-width: none; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.ac-sheet .ac-ai-app, .ac-sheet .ac-ai-wait { width: auto; }
+.ac-sheet .ac-act, .ac-sheet .ac-src { width: 100%; }
+.ac-sheet .ac-text > .ac-strong { margin-bottom: 4px; font-size: 1.25rem; line-height: 1.4; }
+.ac-sheet .ac-chips { gap: var(--s-2); justify-content: center; }
+/* 시트 안의 글은 가운데 정렬: 질문·굵은 첫 문장·나머지·더 보기·출처·칩 */
+.ac-sheet .ms-q, .ac-sheet .ac-ai p, .ac-sheet .ac-text { text-align: center; }
+.ac-sheet .ac-src { grid-template-columns: 1fr; }
+.ac-sheet .ac-src a { justify-content: center; text-align: center; }
+.ac-sheet .ac-steps { justify-items: start; }
+.ac-sheet .ac-clamp { text-align: center; }
+.bm.ac-root.ac-sheet button.ac-chip { text-align: center; justify-content: center; }
+
+.ms-foot {
+  flex: none;
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-5) 12px;
+  border-top: 1px solid var(--line);
+}
+/* 이어 묻기 칩은 입력칸 바로 위 한 줄로 고정한다. 많으면 한 줄 안에서 가로로 밀어 보고, 입력칸을 밀어내지 않는다(양쪽 auto 여백이라 적을 때는 가운데) */
+.ms-foot .ac-next { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 4px 0; }
+.ms-foot .ac-next::-webkit-scrollbar { display: none; }
+.ms-foot .ac-next > li { flex: none; }
+.ms-foot .ac-next > li:first-child { margin-left: auto; }
+.ms-foot .ac-next > li:last-child { margin-right: auto; }
+
+/* 접은 시트: 아래 한 줄 */
+.bm.ac-root.ac-sheet.is-peek {
+  flex-direction: row;
+  align-items: center;
+  max-height: none;
+  height: 56px;
+  padding: 0 var(--s-2) 0 var(--s-4);
+  border-top: 1px solid var(--line);
+}
+.bm.ac-root button.ms-peek {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  min-height: 56px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-strong);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  text-align: left;
+}
+.ms-peek svg { flex: none; color: var(--text-sub); }
+.ms-peek-q { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 지도 검색 칸의 「물어보기」 줄 */
+.bm button.ps-ask { border-bottom: 1px solid var(--line); }
+.ps-ask-t { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ps-ask-t svg { flex: none; color: var(--ac-link, var(--blue-700)); }
+
+@media (hover: hover) and (pointer: fine) {
+  .bm.ac-root button.ms-new:hover:not(:disabled),
+  .bm.ac-root button.ms-x:hover:not(:disabled) { background-color: var(--grey-100); }
+  .bm.ac-root .ms-ex button:hover:not(:disabled) { color: var(--ac-link); }
+}
+@media (prefers-reduced-motion: reduce) { .bm.ac-root.ac-sheet { animation: none; } }
+@media all { html.motion-reduce .bm.ac-root.ac-sheet { animation: none; } }

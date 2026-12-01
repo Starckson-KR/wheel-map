@@ -1,5 +1,5 @@
 // 하단 탭(모바일)·위쪽 내비(PC)의 순서와 주소. 화면 전환 방향(TAB_ORDER)도 이 순서를 따른다.
-import { TO, type PageId } from './nav'
+import { parseHash, TO, type PageId } from './nav'
 
 export type TabItem = { page: PageId; to: string; label: string; icon: string; fab?: boolean }
 
@@ -25,4 +25,31 @@ export const FAN_ITEMS: readonly FanItem[] = [
 /** 부채꼴 항목을 골랐을 때 가는 주소: 유형을 이미 골랐으니 2단계(위치)부터 여는 제보 화면, 더보기는 유형 목록이 처음부터 보이는 제보 화면 */
 export function fanTarget(item: FanItem): string {
   return item.type ? `${TO.newReport}&type=${encodeURIComponent(item.type)}&step=where` : TO.newReport
+}
+
+/** 가운데 [제보+]를 눌렀을 때 가는 주소: 「제보하기」와 같은 작성 화면. 이미 그 주소(작성을 닫고 남은 주소)면 &r=를 붙여 지도를 새로 열어 작성이 다시 시작되게 한다. */
+export function reportFabTarget(currentHash: string): string {
+  return TO.newReport === currentHash ? `${TO.newReport}&r=${Date.now()}` : TO.newReport
+}
+
+/** [제보+]를 누르기 전 화면(홈·제보·혜택알림·내 정보)이면 그 주소, 동행지도에서 눌렀거나 알 수 없으면 null(그 자리에 머문다) */
+export function reportReturnFor(hash: string): string | null {
+  const page = parseHash(hash).page
+  return page === 'home' || page === 'report' || page === 'alerts' || page === 'me' ? (hash === '' ? TO.home : hash) : null
+}
+
+// [제보+]로 작성을 연 순간의 돌아갈 주소. to는 그때 이동한 주소(다른 화면으로 옮겨 가면 버린다).
+let back: { to: string; from: string } | null = null
+export const rememberReportReturn = (to: string, fromHash: string) => {
+  const from = reportReturnFor(fromHash)
+  back = from ? { to, from } : null
+}
+export const forgetReportReturn = (hash: string) => {
+  if (back && back.to !== hash) back = null
+}
+/** 작성을 취소·닫을 때 돌아갈 주소(한 번만). 없으면 null */
+export const takeReportReturn = (): string | null => {
+  const r = back
+  back = null
+  return r ? r.from : null
 }

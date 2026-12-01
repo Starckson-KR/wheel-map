@@ -2231,6 +2231,16 @@ html[data-text='large'] .ms .rf-actions button {
   box-shadow: none;
   color: var(--text-sub);
 }
+/* 대화 시트가 펼쳐진 동안은 위쪽 줄 전체를 감춘다(visibility라 탭 이동·화면 읽기에서도 빠진다) */
+.hm-top--ask {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-fast) var(--ease-out), visibility 0s linear var(--t-fast);
+}
+.hm-top--ask > * {
+  pointer-events: none;
+}
 /* 검색 중에는 시트·칩·범례 버튼 대신 결과 목록이 화면을 덮는다 */
 .hm-top--search {
   z-index: var(--z-detail);
@@ -2312,7 +2322,7 @@ html[data-text='large'] .ms .rf-actions button {
   display: flex;
   gap: var(--s-2);
   margin: 0 -8px;
-  padding: 2px 8px 8px;
+  padding: 3px 8px 7px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -2339,11 +2349,11 @@ html[data-text='large'] .ms .rf-actions button {
   font-weight: 600;
   white-space: nowrap;
 }
-/* 보이는 높이는 40px, 누르는 영역은 위아래로만 넓혀 44px(옆 칩과 겹치지 않고, 줄의 위아래 여백 안에 들어가 잘리지 않는다) */
+/* 보이는 높이는 40px, 누르는 영역은 위아래로만 넓혀 44px 이상(옆 칩과 겹치지 않고, 줄의 위아래 여백 안에 들어가 잘리지 않는다) */
 .bm button.sc-chip::before {
   content: '';
   position: absolute;
-  inset: -2px 0;
+  inset: -3px 0;
 }
 .bm button.sc-chip svg {
   flex: none;

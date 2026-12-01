@@ -342,7 +342,6 @@ export default function HomePage() {
           {needTrial && (
             <m.section key="trial" className="hp-trial" aria-labelledby="h-trial" exit={{ opacity: 0, scale: 0.97, transition: FADE_OUT }}>
               <h2 id="h-trial">처음이세요?</h2>
-              <Sentences as="p">체험 데이터를 채우면 지도와 랭킹이 채워져요. 모두 가상이고, 제보는 실제로 접수되지 않아요.</Sentences>
               <div className="hp-trial-act">
                 <button type="button" className="rf-primary" disabled={filling} onClick={fillTrial}>체험 데이터 채우기</button>
                 <button type="button" disabled={filling} onClick={() => setSkipTrial(true)}>그냥 둘러보기</button>

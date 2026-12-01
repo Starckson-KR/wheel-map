@@ -1,4 +1,5 @@
-import { useId, useMemo, useState } from 'react'
+import { Fragment, useId, useMemo, useState } from 'react'
+import { telParts, telUri } from '../lib/telLinks'
 import Icon from './Icon'
 import { RiseLi } from './motionKit'
 import { useRiseOnce } from '../lib/useRiseOnce'
@@ -18,12 +19,27 @@ const WHEEL: { id: WheelchairUse; label: string }[] = [
 ]
 
 
+// 전화번호는 눌러서 걸 수 있는 링크로, 나머지 글은 그대로 둔다.
+function WithTel({ text }: { text: string }) {
+  return (
+    <>
+      {telParts(text).map((p, i) =>
+        p.tel ? (
+          <a key={i} className="bn-tel" href={telUri(p.tel)} aria-label={`${p.text} 전화 걸기`}>{p.text}</a>
+        ) : (
+          <Fragment key={i}>{tidyBreaks(p.text)}</Fragment>
+        ),
+      )}
+    </>
+  )
+}
+
 // 긴 문의 글: " · "로 이어 붙인 항목은 줄을 나누고, 전화번호는 한 덩어리로 둔다(글은 그대로).
 function SplitLines({ text }: { text: string }) {
   const raw = text.split(' · ')
   const parts = raw.filter((p) => !raw.some((q) => q !== p && q.includes(p)))
-  if (parts.length < 2) return <>{tidyBreaks(text)}</>
-  return <>{parts.map((p, i) => <span key={i} className="sent">{tidyBreaks(p)}</span>)}</>
+  if (parts.length < 2) return <WithTel text={text} />
+  return <>{parts.map((p, i) => <span key={i} className="sent"><WithTel text={p} /></span>)}</>
 }
 
 // 대상 칸: 끝에 붙은 긴 괄호 설명(10자 넘음)은 "자세히"를 눌러야 펼친다. 짧은 괄호는 그대로 보인다.
@@ -130,7 +146,7 @@ export default function MyBenefits() {
 
       <section className="pg-card" id="pg-benefits" tabIndex={-1} aria-label="혜택·행사">
         <button type="button" className="bn-set" aria-expanded={open} aria-controls="bn-panel" onClick={() => setOpen((v) => !v)}>
-          <span>나에게 맞게 보기 <small>{hasPrefs(prefs) ? '설정했어요' : '선택 사항'}</small></span>
+          <span>나에게 맞게 보기{hasPrefs(prefs) && <small>설정했어요</small>}</span>
           <span className={'hp-nchev' + (open ? ' on' : '')}><Icon name="chev" size={16} /></span>
         </button>
 
@@ -211,8 +227,6 @@ export default function MyBenefits() {
             )}
           </>
         )}
-
-        {total > 0 && <Sentences as="p" className="bn-note" role="note">내용은 바뀔 수 있어요. 신청 전에 기관 누리집에서 확인해 주세요.</Sentences>}
       </section>
     </>
   )

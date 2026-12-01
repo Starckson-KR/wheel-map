@@ -1,3 +1,4 @@
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../Icon'
 import { FAIL_TEXT, splitLead } from '../../lib/aiSearch/chat'
 import type { Turn } from '../../lib/aiSearch/chatTypes'
@@ -29,7 +30,7 @@ export default function ChatTurnView({ turn, last, busy, onPick, onRetry, onHelp
   )
 }
 
-function Reply({ turn, last, busy, onPick, onRetry, onHelp }: Props) {
+export function Reply({ turn, last, busy, onPick, onRetry, onHelp }: Props) {
   if (turn.phase === 'working') {
     return (
       <>
@@ -76,8 +77,12 @@ function Reply({ turn, last, busy, onPick, onRetry, onHelp }: Props) {
       <div className="ac-ai">
         <p>
           <strong className="ac-strong">{f.title}</strong>
-          <br />
-          {f.sub}
+          {f.sub && (
+            <>
+              <br />
+              {f.sub}
+            </>
+          )}
         </p>
         {last && (
           <div className="ac-chips">
@@ -104,8 +109,6 @@ function Reply({ turn, last, busy, onPick, onRetry, onHelp }: Props) {
       <div className="ac-ai">
         <p>
           <strong className="ac-strong">{f.clarify.question}</strong>
-          <br />
-          알려 주시면 맞는 것만 찾아 드려요.
         </p>
         {f.clarify.options.length > 0 && (
           <div className="ac-chips">
@@ -125,8 +128,6 @@ function Reply({ turn, last, busy, onPick, onRetry, onHelp }: Props) {
       <div className="ac-ai">
         <p>
           <strong className="ac-strong">이건 제가 답하기 어려워요.</strong>
-          <br />
-          행정·복지·이동 같은 공공 분야만 찾아요.
         </p>
         {f.followups.length > 0 && (
           <div className="ac-chips">
@@ -148,8 +149,8 @@ function Reply({ turn, last, busy, onPick, onRetry, onHelp }: Props) {
       <>
         <div className="ac-ai">
           <p className="ac-text">
-            {bold ? <strong className="ac-strong">{lead}</strong> : whole}
-            {bold && rest}
+            {bold && <strong className="ac-strong">{lead}</strong>}
+            <Rest text={bold ? rest : whole} />
           </p>
         </div>
         <SourceCards sources={f.sources} />
@@ -164,11 +165,48 @@ function Reply({ turn, last, busy, onPick, onRetry, onHelp }: Props) {
       <div className="ac-ai">
         <p>
           <strong className="ac-strong">공공 사이트에서 답을 찾지 못했어요.</strong>
-          <br />
-          담당 기관에 물어보면 가장 정확해요.
         </p>
       </div>
       <ActionButtons actions={f.actions} />
+    </>
+  )
+}
+
+// 답의 나머지 문장: 기본 2줄까지만 보이고, 넘치면 「더 보기」로 펼친다(답이 다 끝난 뒤에만 쓰이므로 글자가 흘러나오는 중에는 닿지 않는다)
+function Rest({ text }: { text: string }) {
+  const body = text.replace(/^\s+/, '')
+  const [open, setOpen] = useState(false)
+  const [over, setOver] = useState(false)
+  const el = useRef<HTMLSpanElement>(null)
+  const id = useId()
+  useLayoutEffect(() => {
+    const n = el.current
+    if (!n || open) return
+    const measure = () => setOver(n.scrollHeight - n.clientHeight > 1)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(n)
+    return () => ro.disconnect()
+  }, [body, open])
+  if (!body) return null
+  return (
+    <>
+      <span id={id} ref={el} tabIndex={-1} className={'ac-rest' + (open ? '' : ' ac-clamp')}>{body}</span>
+      {over && !open && (
+        <button
+          type="button"
+          className="ac-more"
+          aria-expanded={false}
+          aria-controls={id}
+          onClick={() => {
+            setOpen(true)
+            requestAnimationFrame(() => el.current?.focus({ preventScroll: true }))
+          }}
+        >
+          더 보기
+        </button>
+      )}
     </>
   )
 }

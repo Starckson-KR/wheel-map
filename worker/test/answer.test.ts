@@ -5,7 +5,7 @@ import { fakeD1 } from './fakeD1.ts'
 import { kstDay } from '../src/answerCap.ts'
 import { createRateLimiter } from '../src/intents.ts'
 import { ALLOWED_DOMAINS, PUBLIC_SITES, siteOf } from '../src/answerSources.ts'
-import { ACTION_IDS, assembleAnswer, buildAnswerSystem, cleanActions, createSplitter, dropRepeats, joinBlocks, phoneDigitsIn } from '../src/answerCore.ts'
+import { ACTION_IDS, assembleAnswer, buildAnswerSystem, cleanActions, createSplitter, dropRepeats, fixLabelPhrases, joinBlocks, phoneDigitsIn } from '../src/answerCore.ts'
 
 const ORIGIN = 'http://localhost:5173'
 
@@ -455,6 +455,9 @@ test('cleanActions·phoneDigitsIn: 목록 밖·모양 틀린 것은 버린다', 
   assert.deepEqual(cleanActions([{ id: 'call', phone: '668-2222' }, { id: 'call' }, { id: 'call', phone: '1668-2222; rm' }], phones), [])
   assert.deepEqual(cleanActions([{ id: 'route', to: '<script>' }, { id: 'route', to: '북구청' }, { id: 'bus' }, 'x', null, { id: 'BUS' }], phones), [{ id: 'route' }, { id: 'bus' }])
   assert.deepEqual(cleanActions('아님', phones), [])
+  // 종류 이름뿐인 도착지(병원 등)는 길찾기 버튼을 만들지 않고, 뒤에 나온 구체적 장소는 살린다
+  assert.deepEqual(cleanActions([{ id: 'route', to: '병원' }, { id: 'bus' }], phones), [{ id: 'bus' }])
+  assert.deepEqual(cleanActions([{ id: 'route', to: '병 원' }, { id: 'route', to: '전남대병원' }], phones), [{ id: 'route', to: '전남대병원' }])
   assert.equal(assembleAnswer({ need: '', answerText: '답', tail: null, citations: [], searched: true }).kind, 'not_found')
 })
 
@@ -609,4 +612,93 @@ test('D1 상한: 분당 한도에 걸린 요청(429)은 세지 않는다', async
   assert.equal((await ask(env, f, Q, { limiter: lim })).res.status, 200)
   assert.equal((await ask(env, f, Q, { limiter: lim })).res.status, 429)
   assert.equal(dayCount(env as never, kstDay(1_000_000)), 1)
+})
+
+// ---- 못 찾음 자동 재시도(한 번, 하루 상한 1건 더) ----
+const NF: Block[] = [{ text: '@@need 필요' }, { search: 'q' }, { results: [] }, { text: '@@end {"kind":"not_found"}' }]
+const RQ = { question: '장애인 주차표지는 어디서 신청해요?' }
+const used = (env: object) => dayCount(env as never, kstDay(1_000_000))
+
+test('재시도: 첫 not_found면 한 번 더 묻고, 두 번째 답을 보내며 reset이 먼저 나가고 상한은 2건 센다', async () => {
+  const { env } = makeEnv()
+  const { f, sent } = fakeFetch((_s, n) => (n === 1 ? sse(NF) : sse(answerBlocks('{"kind":"answer"}'))))
+  const r = await ask(env, f, RQ)
+  assert.equal(sent.length, 2)
+  assert.equal(r.done.kind, 'answer')
+  assert.equal(r.events.filter((e) => e.type === 'done').length, 1)
+  const ri = r.events.findIndex((e) => e.type === 'reset')
+  assert.ok(ri >= 0)
+  assert.ok(r.events.slice(0, ri).every((e) => e.type !== 'done') && r.events.slice(ri).some((e) => e.type === 'delta'))
+  assert.equal(used(env), 2)
+})
+
+test('재시도: 두 번 다 not_found면 not_found, 호출은 정확히 2번', async () => {
+  const { env } = makeEnv()
+  const { f, sent } = fakeFetch(() => sse(NF))
+  const r = await ask(env, f, RQ)
+  assert.equal(sent.length, 2)
+  assert.equal(r.done.kind, 'not_found')
+  assert.equal(used(env), 2)
+})
+
+test('재시도: 상한이 1건뿐 남았으면 다시 묻지 않고 첫 not_found를 보낸다(reset 없음)', async () => {
+  const { env } = makeEnv({ ANSWER_DAILY_CAP: '100' })
+  const db = (env as unknown as { DB: ReturnType<typeof fakeD1> }).DB
+  db.raw.prepare('INSERT INTO answer_daily (day, n) VALUES (?, 99)').run(kstDay(1_000_000))
+  const { f, sent } = fakeFetch(() => sse(NF))
+  const r = await ask(env, f, RQ)
+  assert.equal(r.res.status, 200)
+  assert.equal(sent.length, 1)
+  assert.equal(r.done.kind, 'not_found')
+  assert.ok(!r.events.some((e) => e.type === 'reset'))
+})
+
+test('재시도: 정상 답·되묻기·범위 밖·오류는 다시 묻지 않는다', async () => {
+  const cases: Response[] = [
+    sse(answerBlocks('{"kind":"answer"}')),
+    sse([{ text: '@@need 필요\n@@end {"kind":"clarify","question":"어느 쪽이에요?","options":["저 본인이요","가족이요","그냥 찾아 주세요"]}' }]),
+    sse([{ text: '@@need 필요\n@@end {"kind":"out_of_scope"}' }]),
+    new Response('{"type":"error","error":{"type":"overloaded_error","message":"x"}}', { status: 529 }),
+  ]
+  for (const c of cases) {
+    const { env } = makeEnv()
+    const { f, sent } = fakeFetch(() => c.clone())
+    const r = await ask(env, f, RQ)
+    assert.equal(sent.length, 1)
+    assert.ok(!r.events.some((e) => e.type === 'reset'))
+    assert.equal(used(env), 1)
+  }
+})
+
+test('fixLabelPhrases: 표 항목 이름이 남은 「수수료 없음이고」를 문장으로 풀고, 그 밖의 문장은 건드리지 않는다', () => {
+  assert.equal(fixLabelPhrases('발급은 무료예요. 수수료 없음이고, 신청은 주민센터에서 해요.'), '발급은 무료예요. 수수료는 없고, 신청은 주민센터에서 해요.')
+  assert.equal(fixLabelPhrases('수수료 없음이에요.'), '수수료는 없어요.')
+  assert.equal(fixLabelPhrases('비용 없음이며 접수는 방문으로 해요.'), '비용은 없으며 접수는 방문으로 해요.') // 받침 있는 항목은 「은」
+  assert.equal(fixLabelPhrases('수수료는 수수료 없음이고 서류는 두 가지예요.'), '수수료는 없고 서류는 두 가지예요.') // 항목 이름을 되풀이한 꼴
+  // 오탐 방지: 이미 문장이 된 것·다른 낱말에 붙은 것·뜻이 달라질 수 있는 것은 그대로
+  assert.equal(fixLabelPhrases('수수료는 없어요.'), '수수료는 없어요.')
+  assert.equal(fixLabelPhrases('수수료 없음'), '수수료 없음') // 뒤에 말끝이 없으면 손대지 않는다
+  assert.equal(fixLabelPhrases('수수료 없음이라 비용은 들지 않아요.'), '수수료가 없어 비용은 들지 않아요.') // 이유를 나타내는 꼴이라 뜻이 같다
+  assert.equal(fixLabelPhrases('요금 없음이라서 걱정 없어요.'), '요금이 없어서 걱정 없어요.')
+  assert.equal(fixLabelPhrases('준비물 없음이라 가볍게 와요. 수수료 없음이라고 해요.'), '준비물 없음이라 가볍게 와요. 수수료 없음이라고 해요.') // 항목 목록 밖·인용(이라고)은 그대로
+  assert.equal(fixLabelPhrases('신청은 읍 · 면 · 동에서 해요.'), '신청은 읍·면·동에서 해요.')
+  assert.equal(fixLabelPhrases('A · B 구간은 100 · 200m예요.'), 'A · B 구간은 100 · 200m예요.') // 한글 사이가 아니면(영문·숫자) 그대로
+  assert.equal(fixLabelPhrases('가수수료 없음이고 그래요.'), '가수수료 없음이고 그래요.')
+  assert.equal(fixLabelPhrases('신청 수수료 1,000원이에요. 문의는 1668-2222로 하세요.'), '신청 수수료 1,000원이에요. 문의는 1668-2222로 하세요.')
+  assert.equal(fixLabelPhrases('준비물 없음이고 신분증만 가져가요.'), '준비물 없음이고 신분증만 가져가요.')
+  assert.equal(fixLabelPhrases('수수료는 없음이 원칙이에요.'), '수수료는 없음이 원칙이에요.')
+})
+
+test('assembleAnswer: 답 문장에 남은 「수수료 없음이고」가 다듬어져 나온다', () => {
+  const r = assembleAnswer({
+    need: '발급을 알아보시는군요',
+    answerText: '',
+    blocks: ['발급은 주민센터에서 해요. 수수료 없음이고', ' 바로 받을 수 있어요.'],
+    tail: '{"kind":"answer"}',
+    citations: [{ url: 'https://www.bukgu.gwangju.kr/a', title: '북구', citedText: '수수료: 없음' }],
+    searched: true,
+  })
+  assert.equal(r.kind, 'answer')
+  assert.equal(r.answer.includes('수수료는 없고'), true)
+  assert.equal(r.answer.includes('없음이고'), false)
 })

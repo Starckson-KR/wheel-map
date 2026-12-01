@@ -58,7 +58,6 @@ export default function MyRewards({ barriers, onOpenReport, onClose, embedded = 
         </div>
       </section>
       {role === 'officer' && <Sentences as="p" className="bm-meta">담당 공무원은 점수를 쌓지 않아요.</Sentences>}
-      {rw.grade === 0 && role !== 'officer' && <Sentences as="p" className="rw-lead">확인된 제보가 생기면 첫 칭호를 받아요</Sentences>}
 
       <div className="rf-seg" role="tablist" aria-label="내 기여 보기">
         {TABS.map((t) => (

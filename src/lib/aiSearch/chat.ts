@@ -65,6 +65,12 @@ export function historyOf(turns: Turn[]): { q: string; a: string }[] {
   return out.slice(-2)
 }
 
+// 목적지가 장소 이름이 아니라 종류 이름(병원·약국…)이면 길찾기 후보가 엉뚱한 곳(동물병원 등)으로 채워진다.
+// 그런 길찾기 버튼은 만들지 않는다(장소를 지어내지 않는다). worker/src/answerCore.ts에도 같은 걸러냄이 있다.
+export const GENERIC_PLACES: readonly string[] = ['병원', '종합병원', '큰병원', '의원', '약국', '학교', '은행', '마트', '시장', '관공서', '복지관', '편의점', '식당', '카페']
+export const isGenericPlace = (to: string | undefined): boolean => !!to && GENERIC_PLACES.includes(to.replace(/\s+/g, ''))
+export const shownActions = (actions: AnswerAction[]): AnswerAction[] => actions.filter((a) => !(a.id === 'route' && isGenericPlace(a.to)))
+
 // 버튼 글자·아이콘·이동은 앱이 정한다(서버가 준 글은 쓰지 않는다)
 export function actionTarget(a: AnswerAction): ActionTarget {
   switch (a.id) {
@@ -101,10 +107,10 @@ export function splitLead(text: string): [string, string] {
   return [text, '']
 }
 
-export const FAIL_TEXT: Record<AnswerFail, { title: string; sub: string }> = {
+export const FAIL_TEXT: Record<AnswerFail, { title: string; sub?: string }> = {
   timeout: { title: '답이 늦어지고 있어요.', sub: '잠시 뒤에 다시 물어봐 주세요.' },
   offline: { title: '인터넷이 끊겼어요.', sub: '연결을 확인하고 다시 물어봐 주세요.' },
   limit: { title: '지금은 질문이 많아 답하기 어려워요.', sub: '잠시 뒤에 다시 물어봐 주세요.' },
   busy: { title: '지금은 답하기 어려워요.', sub: '잠시 뒤에 다시 물어봐 주세요.' },
-  error: { title: '답을 가져오지 못했어요.', sub: '다시 물어봐 주세요.' },
+  error: { title: '답을 가져오지 못했어요.' },
 }

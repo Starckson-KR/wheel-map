@@ -2,7 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createSseParser, verifyEvent, streamAnswer } from '../src/lib/aiSearch/answerClient.ts'
-import { applyEvent, newTurn, historyOf, shouldUseEngine, actionTarget, splitLead, failTurn } from '../src/lib/aiSearch/chat.ts'
+import { applyEvent, newTurn, historyOf, shouldUseEngine, actionTarget, splitLead, failTurn, shownActions } from '../src/lib/aiSearch/chat.ts'
+import { leaveChat } from '../src/lib/aiSearch/leave.ts'
 import { createChat } from '../src/lib/aiSearch/chatStore.ts'
 import type { AnswerEvent, AnswerFinal, Turn } from '../src/lib/aiSearch/chatTypes.ts'
 import type { Understood } from '../src/lib/aiSearch/client.ts'
@@ -353,14 +354,55 @@ test('ask: chat에서 이동 의도 → app 턴', async () => {
   assert.equal(c.calls.stream, 0)
 })
 
-test('ask: chat 엔진 꺼짐이면 그 턴이 app 턴으로 바뀜, direct면 failed(error)', async () => {
+test('ask: chat 엔진 꺼짐이면 그 턴이 app 턴으로 바뀜, direct(칩·다시 묻기)면 분류를 한 번 돌려 app 턴', async () => {
   const c = mkChat({ stream: async () => ({ status: 'off' }) })
   await c.ask('질문', { from: 'chat' })
   assert.equal(c.useChat.getState().turns[0].app?.r.intent, 'ask')
   const d = mkChat({ stream: async () => ({ status: 'off' }) })
   await d.ask('질문', { from: 'chat', direct: true })
-  assert.deepEqual([d.useChat.getState().turns[0].phase, d.useChat.getState().turns[0].fail], ['failed', 'error'])
-  assert.equal(d.calls.understand, 0)
+  const t = d.useChat.getState().turns[0]
+  assert.deepEqual([t.phase, t.fail, t.app?.r.intent], ['done', undefined, 'ask'])
+  assert.equal(d.calls.understand, 1) // 막다른 길이던 곳: 엔진이 꺼져도 앱 자료 답으로 넘어간다
+  assert.equal(d.useChat.getState().busy, false)
+})
+
+test('ask: direct + 엔진 꺼짐 + 분류도 실패하면 그때만 실패 안내, 다시 묻기도 같은 길', async () => {
+  const bad = createChat({
+    understand: async () => {
+      throw new Error('down')
+    },
+    answerAsk: async () => null,
+    streamAnswer: async () => ({ status: 'off' }),
+    answerUrl: 'https://x.test',
+  })
+  await bad.ask('질문', { from: 'chat', direct: true })
+  assert.deepEqual([bad.useChat.getState().turns[0].phase, bad.useChat.getState().turns[0].fail], ['failed', 'error'])
+  assert.equal(bad.useChat.getState().busy, false)
+  // 실패 뒤 「다시 묻기」: 이번엔 분류가 되는 대화라면 앱 자료 답이 나온다
+  const c = mkChat({ stream: async () => ({ status: 'off' }) })
+  c.useChat.setState({ open: true, turns: [failTurn(newTurn(1, '다시 물을 질문'), 'error')] })
+  await c.retryLast()
+  const s = c.useChat.getState()
+  assert.deepEqual([s.turns.length, s.turns[0].phase, s.turns[0].q], [1, 'done', '다시 물을 질문'])
+  assert.ok(s.turns[0].app)
+})
+
+test('shownActions: 종류 이름뿐인 길찾기(병원)는 버튼을 만들지 않고, 구체적 장소·도착지 없는 길찾기는 남긴다', () => {
+  assert.deepEqual(shownActions([{ id: 'route', to: '병원' }, { id: 'bus' }]), [{ id: 'bus' }])
+  assert.deepEqual(shownActions([{ id: 'route', to: '병 원' }]), [])
+  assert.deepEqual(shownActions([{ id: 'route', to: '전남대병원' }, { id: 'route' }]), [{ id: 'route', to: '전남대병원' }, { id: 'route' }])
+  assert.deepEqual(shownActions([{ id: 'call', phone: '1668-2222' }]), [{ id: 'call', phone: '1668-2222' }])
+})
+
+test('leaveChat: 대화를 닫고 시트를 초기화한 뒤 이동한다(이동 전에 닫는다)', () => {
+  const log: string[] = []
+  leaveChat('#/report?section=agency', (h) => log.push('go ' + h), () => log.push('close'), () => log.push('reset'))
+  assert.deepEqual(log, ['close', 'reset', 'go #/report?section=agency'])
+  // 실제 저장소: 열려 있던 대화가 닫히고 기록이 비워진다
+  const c = mkChat()
+  c.useChat.setState({ open: true, turns: [newTurn(1, '질문')] })
+  leaveChat('#/x', () => {}, c.closeChat)
+  assert.deepEqual([c.useChat.getState().open, c.useChat.getState().turns.length], [false, 0])
 })
 
 test('ask: fail limit → home이면 열고 failed 턴', async () => {

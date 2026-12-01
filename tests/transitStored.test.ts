@@ -1,13 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { fetchTransit, hasStoredNoRoute, hasStoredTransit, storedTransitSummary } from '../src/lib/transit/provider.ts'
+import { fetchTransit, keepAnswer, hasStoredNoRoute, hasStoredTransit, storedTransitSummary } from '../src/lib/transit/provider.ts'
 
 // 시연 쌍 이름이 바뀌면 transit.json 키가 어긋나 배포판에서 저장본을 못 찾는다(11/20 전수점검 E-1). 그걸 바로 드러낸다.
 const read = (p: string) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), 'utf8'))
 const demo = read('../data/routes/demoPairs.json') as { pairs: { id: string }[] }
 const stored = read('../data/routes/transit.json') as { pairs: Record<string, { itineraries: unknown[]; noRoute?: string }> }
 const P = { lat: 35.18, lng: 126.9 }
+
+test('찾은 길과 「길이 없다」는 답만 기억하고, 잠깐의 실패·한도는 다시 찾을 수 있다', () => {
+  assert.equal(keepAnswer({ ok: true }), true)
+  assert.equal(keepAnswer({ ok: false, status: 422 }), true)
+  for (const status of [0, 400, 404, 429, 502, 503]) assert.equal(keepAnswer({ ok: false, status }), false)
+})
 
 test('demoPairs.json의 모든 쌍에 transit.json 저장본(경로 1개 이상 또는 noRoute)이 있다', () => {
   assert.ok(demo.pairs.length > 0)

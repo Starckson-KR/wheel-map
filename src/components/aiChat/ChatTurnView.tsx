@@ -1,7 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import Icon from '../Icon'
 import { FAIL_TEXT, splitLead } from '../../lib/aiSearch/chat'
-import type { Turn } from '../../lib/aiSearch/chatTypes'
+import type { AnswerAction, Turn } from '../../lib/aiSearch/chatTypes'
 import ActionButtons from './ActionButtons'
 import AppResultView from './AppResultView'
 import SourceCards from './SourceCards'
@@ -30,7 +31,8 @@ export default function ChatTurnView({ turn, last, busy, onPick, onRetry, onHelp
   )
 }
 
-export function Reply({ turn, last, busy, onPick, onRetry, onHelp }: Props) {
+/** renderActions·onRoute: 지도 시트에서 바로 하기 버튼을 다르게 놓고, 길찾기를 화면 이동 없이 이어 받는다 */
+export function Reply({ turn, last, busy, onPick, onRetry, onHelp, onRoute, renderActions = (a) => <ActionButtons actions={a} /> }: Props & { onRoute?: (to: string | null, from: string | null) => void; renderActions?: (actions: AnswerAction[]) => ReactNode }) {
   if (turn.phase === 'working') {
     return (
       <>
@@ -96,7 +98,7 @@ export function Reply({ turn, last, busy, onPick, onRetry, onHelp }: Props) {
   if (turn.app) {
     return (
       <div className="ac-ai ac-ai-app">
-        <AppResultView result={turn.app} onHelp={onHelp} />
+        <AppResultView result={turn.app} onHelp={onHelp} onRoute={onRoute} />
       </div>
     )
   }
@@ -154,7 +156,7 @@ export function Reply({ turn, last, busy, onPick, onRetry, onHelp }: Props) {
           </p>
         </div>
         <SourceCards sources={f.sources} />
-        <ActionButtons actions={f.actions} />
+        {renderActions(f.actions)}
       </>
     )
   }
@@ -167,7 +169,7 @@ export function Reply({ turn, last, busy, onPick, onRetry, onHelp }: Props) {
           <strong className="ac-strong">공공 사이트에서 답을 찾지 못했어요.</strong>
         </p>
       </div>
-      <ActionButtons actions={f.actions} />
+      {renderActions(f.actions)}
     </>
   )
 }

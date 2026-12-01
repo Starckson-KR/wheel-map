@@ -186,7 +186,8 @@ html.motion-reduce .xm-band { animation: none; }
 /* 소리 버튼: 크리스마스 모드 동안 왼쪽 아래 구석(첫 화면 연출 중에는 왼쪽 위) */
 /* 겹침 순서는 시트·확인 창(60~110)보다 아래: 창이 뜨면 그 뒤로 가려져 창의 버튼을 막지 않는다 */
 .xm-sound { position: fixed; z-index: 30; left: 8px; bottom: calc(var(--tabbar-h) + 8px); width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-full); background: var(--bg); color: var(--primary); box-shadow: var(--shadow-2), 0 0 0 1px var(--line); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.xm-sound.on-map { bottom: calc(var(--tabbar-h) + 84px); }
+.xm-sound.on-map { bottom: calc(var(--tabbar-h) + 264px); } /* 추천 경로·길 결과 시트 위 */
+body:has(.hm-top--full) .xm-sound { display: none; }
 .xm-sound.in-intro { z-index: 520; bottom: auto; top: calc(var(--safe-top) + 12px); background: rgb(255 255 255 / 0.16); color: #fff; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.28); }
 .xm-sound:active { transform: scale(0.94); }
 .xm-sound:focus-visible { outline: none; box-shadow: var(--focus-ring); }

@@ -1,7 +1,7 @@
 // 실행: node --import ./scripts/registerTs.mjs --test tests/genericPlaces.test.ts
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { GENERIC_PLACES, isGenericPlace, shownActions } from '../src/lib/aiSearch/chat.ts'
+import { GENERIC_PLACES, isGenericPlace, shownActions, sheetLayout } from '../src/lib/aiSearch/chat.ts'
 import { GENERIC_PLACES as WORKER_GENERIC_PLACES, cleanActions } from '../worker/src/answerCore.ts'
 
 test('일반 장소 목록: 앱과 Worker의 목록이 어긋나면 실패한다(배포 단위가 달라 복사해 둔 것)', () => {
@@ -25,4 +25,12 @@ test('shownActions·cleanActions: 같은 입력에서 앱과 Worker가 같은 �
     const workerHides = !cleanActions([{ id: 'route', to }], new Set()).some((a) => a.id === 'route' && a.to)
     assert.equal(appHides, workerHides, to)
   }
+})
+
+test('지도 시트 자리: 전화가 아닌 앞 두 개는 타일, 전화는 줄, 나머지는 그 아래 줄(종류 이름 길찾기는 뺀다)', () => {
+  const r = sheetLayout([{ id: 'call', phone: '1668-2222' }, { id: 'route', to: '병원' }, { id: 'bus' }, { id: 'facilities' }, { id: 'agency' }])
+  assert.deepEqual(r.tiles.map((a) => a.id), ['bus', 'facilities'])
+  assert.deepEqual(r.calls.map((a) => a.id), ['call'])
+  assert.deepEqual(r.rest.map((a) => a.id), ['agency'])
+  assert.deepEqual(sheetLayout([]), { tiles: [], calls: [], rest: [] })
 })

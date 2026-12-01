@@ -51,7 +51,7 @@ function ConfirmView({ req }: { req: Req }) {
   }, [present])
 
   return (
-    <div className="cs-root" inert={!present} aria-hidden={!present || undefined}>
+    <div className="cs-root" inert={!present}>
       <m.div className="cs-dim" onClick={() => closeConfirm(false)} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: FADE }} exit={{ opacity: 0, transition: FADE_OUT }} />
       <m.div
         ref={ref}

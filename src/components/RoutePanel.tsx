@@ -1,32 +1,29 @@
-import { obstacleName, stripId } from '../lib/display'
+import { obstacleName } from '../lib/display'
 import { bareName, detourLine, summarizeAvoid, summarizeNear } from '../lib/routing/guideNotes'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ROUTE_CFG, ROUTE_OFF_ROUTE_M, WALK_CFG } from '../lib/config'
-import { keywordSearch } from '../lib/kakao'
 import { ROLE_STYLE } from '../lib/routing/roleStyle.ts'
 import { isExpired } from '../lib/reportStore'
 import { alongM, distToRoute, searchRoute, type Hit, type Obstacle, type Pt, type RouteData, type SearchResult } from '../lib/routing/engine.ts'
 import { buildSteps, stepText, type Step, type Turn } from '../lib/routing/guide.ts'
 import { autoStep } from '../lib/routing/followNav.ts'
 import { searchOwn, type OwnSearch } from '../lib/routing/ownSearch.ts'
-import { searchDelay, showRecommended } from '../lib/routing/searchUi.ts'
-import { busCardState, cardOrder, initialCard, stepCard, type CardId } from '../lib/routing/cards.ts'
+import { busState as busStateOf, initialPick, stepPick, type PickId } from '../lib/routing/cards.ts'
 import { hasStoredNoRoute, hasStoredTransit, storedTransitSummary, TRANSIT_FREE_SEARCH } from '../lib/transit/provider.ts'
 import { getWalkGraph } from '../lib/routing/walkData.ts'
-import { nearWalkNet, type OwnRoute } from '../lib/routing/walkRoute.ts'
-import { demoStartOf, pickStart, resolveStart, startPlan, START_HINT } from '../lib/routing/startPlace.ts'
-import { hasGeo, locateOnce, readGeoPermission } from '../lib/routing/locateOnce.ts'
+import { type OwnRoute } from '../lib/routing/walkRoute.ts'
+import { makeAutoRun, pairIdOf, routeKey } from '../lib/routing/mapFlow.ts'
 import { crosswalksOnRoute, loadExtras, type Extras } from '../lib/routing/extras.ts'
 import { toiletAccessible } from '../lib/publicLayers'
 import { recordNoAlt } from '../lib/routing/noAlt.ts'
-import { buildObstacles } from '../lib/routing/obstacles.ts'
+import { buildObstacles, obstacleKey } from '../lib/routing/obstacles.ts'
 import type { RouteMarker, RouteOverlay } from '../lib/routing/overlay.ts'
-import { DEMO_PAIRS, DEV_TOOLS, makeFetcher, newStats, type DemoPair, type NetStats, type Place } from '../lib/routing/provider.ts'
+import { DEMO_PAIRS, DEV_TOOLS, makeFetcher, newStats, type NetStats, type Place } from '../lib/routing/provider.ts'
 import type { Barrier, Rating, Report, ReportStatus } from '../types'
 import { boardingNear } from '../lib/bus/boarding.ts'
 import BusArrivals from './BusArrivals'
 import SheetHandle from './SheetHandle'
-import TransitView from './TransitView'
+import TransitView, { type TransitInfo } from './TransitView'
 import { Sentences } from './Sentences'
 import { WeatherBand } from './WeatherBits'
 import { Badge, Tl, TlHit, TlStep, VerdictBadge } from './RouteUi'
@@ -42,24 +39,23 @@ import Icon from './Icon'
 const SHOWN_ON_MAP: ReportStatus[] = ['verified', 'filed', 'assigned', 'in_progress', 'resolved', 'rechecked']
 
 type Props = {
-  k: typeof kakao | null
   barriers: Barrier[]
   seedRatings: Map<string, Rating | undefined>
   reports: Report[]
-  picked: { which: 'from' | 'to'; place: Place; n: number } | null
-  picking: 'from' | 'to' | null
-  onPickRequest: (which: 'from' | 'to' | null) => void
+  /** 출발·도착: 둘 다 정해진 뒤에만 이 화면이 열린다. 바뀌면 스스로 한 번 다시 찾는다 */
+  from: Place
+  to: Place
+  /** 화면에서 잠시 감춘다(지도에서 고르는 중·검색 목록이 위에 떠 있는 중). 찾은 결과는 그대로 둔다 */
+  hidden: boolean
+  /** 길에서 벗어나 「여기서 다시 찾기」를 눌렀을 때의 새 출발 */
+  onFrom: (p: Place) => void
   onOverlay: (o: RouteOverlay | null) => void
   onOpenSeed: (id: string) => void
   onOpenReport: (id: string) => void
+  /** 저상버스로 들어온 첫 길인가: 한 번 물으면 꺼진다(그 뒤 길의 버스는 누를 때만 조회한다) */
+  takeBus: () => boolean
+  /** ×와 같은 동작(결과가 나오기 전 시트를 끌어 내릴 때) */
   onClose: () => void
-  initialMode?: 'walk' | 'bus'
-  presetFrom?: string | null
-  presetTo?: string | null
-  /** 위쪽 검색바에서 고른 도착지: 출발지는 '내 위치'로 정해 바로 경로를 구한다 */
-  startTo?: Place | null
-  /** 위쪽 검색바에서 고른 추천 경로(시연 경로) */
-  startPair?: DemoPair | null
   /** 내 위치 버튼(시트 위로 올려 둔다) */
   onLocate?: () => void
   locMode?: 'off' | 'follow' | 'free'
@@ -88,192 +84,21 @@ type Result = {
   wet: boolean // 이 결과를 구할 때 비·눈이었는가(침수 이력을 경로 계산에 넣었는가)
   start: Place
   end: Place
+  obsKey: string // 이 결과를 구할 때의 장애요소(달라지면 낡은 결과)
   fitKey: number
 }
 
 const fmtWalk = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(2)}km` : `${Math.round(m)}m`)
 
-function PlacePicker(props: {
-  label: string
-  value: Place | null
-  k: typeof kakao | null
-  allowCurrent: boolean
-  active: boolean
-  onChange: (p: Place) => void
-  onPickMap: () => void
-  /** 홈 AI 검색에서 가져온 말: 입력칸에 채우고 검색 결과 목록까지만 띄운다(장소는 사용자가 고른다) */
-  preset?: string
-  /** 입력칸 구분(화면 밖에서 도착 입력칸을 찾아 커서를 둘 때 쓴다) */
-  which: 'from' | 'to'
-  /** 입력한 말이 바뀔 때 알린다(비어 있는지에 따라 추천 경로를 보이거나 숨긴다) */
-  onQuery?: (q: string) => void
-  /** 값이 비어 있을 때 대신 보이는 이름(내 위치를 기다리는 중)과 곁글 */
-  pendingName?: string
-  pendingNote?: string
-  /** 값이 비어 있을 때 보이는 한 줄(없으면 줄을 두지 않는다) */
-  emptyText?: string
-  /** 한 줄로 접어 둔다(출발 칸) */
-  fold?: boolean
-}) {
-  const { label, value, k, allowCurrent, active, onChange, onPickMap, preset, which, onQuery, pendingName, pendingNote, emptyText, fold } = props
-  const emptyId = useId()
-  const [q, setQ] = useState(preset ?? '')
-  const first = useRef(!!preset) // 홈 검색에서 가져온 말만 기다리지 않고 바로 찾는다
-  const reqId = useRef(0)
-  const [items, setItems] = useState<kakao.maps.services.PlaceResult[]>([])
-  const [msg, setMsg] = useState('')
-  const [outside, setOutside] = useState(false)
-  const search = async (text = q) => {
-    if (!k || !text.trim()) return
-    const my = ++reqId.current
-    setMsg('찾고 있어요…')
-    const r = await keywordSearch(k, text.trim(), 5)
-    if (my !== reqId.current) return // 그 사이에 더 새로 입력했으면 옛 결과는 버린다
-    if (r.status === 'ok') {
-      setItems(r.items)
-      setOutside(r.outsideBukgu)
-      setMsg('')
-    } else {
-      setItems([])
-      setOutside(false)
-      setMsg(r.status === 'empty' ? '검색 결과가 없어요.' : '검색하지 못했어요. 잠시 뒤에 다시 해 주세요.')
-    }
-  }
-  // 입력하면 바로 찾는다(타이핑 사이에는 잠시 기다림). 홈 검색에서 가져온 말도 같은 길로 지도가 준비되면 목록을 띄운다.
-  useEffect(() => {
-    onQuery?.(q)
-    const delay = searchDelay(q, first.current)
-    if (delay === null) {
-      reqId.current++
-      setItems([])
-      setOutside(false)
-      setMsg('')
-      return
-    }
-    if (!k) {
-      // 지도 SDK가 아직 오는 중이면 찾는 중으로 두고, 10초가 지나도 없을 때만 실패로 알린다
-      setItems([])
-      setOutside(false)
-      setMsg('찾고 있어요…')
-      const w = setTimeout(() => setMsg('검색하지 못했어요. 잠시 뒤에 다시 해 주세요.'), 10000)
-      return () => clearTimeout(w)
-    }
-    first.current = false
-    const t = setTimeout(() => void search(q), delay)
-    return () => clearTimeout(t)
-    // search는 q·k만 읽는다
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, k])
-  const current = () => {
-    if (!navigator.geolocation) return setMsg('이 브라우저에서는 현재 위치를 쓸 수 없어요.')
-    setMsg('현재 위치를 찾고 있어요…')
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setMsg('')
-        onChange({ name: '현재 위치', lat: pos.coords.latitude, lng: pos.coords.longitude })
-      },
-      () => setMsg('현재 위치를 가져오지 못했어요. 위치 권한을 확인하거나 다른 방법으로 정해 주세요.'),
-      { enableHighAccuracy: true, timeout: 8000 },
-    )
-  }
-  // 접어 두는 칸(출발): 값이 있거나 내 위치를 기다리는 동안은 한 줄로만 보이고, 누르면 바꿀 수 있게 펼친다
-  const [unfolded, setUnfolded] = useState(false)
-  useEffect(() => {
-    if (value) setUnfolded(false)
-  }, [value])
-  if (fold && !unfolded && (value || (pendingName && !preset))) {
-    return (
-      <button type="button" className="rt-fold" aria-expanded={false} aria-label={`${label} ${value?.name ?? pendingName}, 바꾸기`} onClick={() => setUnfolded(true)}>
-        <span className="rt-fold-l">{label}</span>
-        <strong>{value?.name ?? pendingName}</strong>
-        {!value && pendingNote && <span className="bm-meta">{pendingNote}</span>}
-        <span className="lr-chev" aria-hidden="true" />
-      </button>
-    )
-  }
-  return (
-    <fieldset className="rt-place">
-      <legend>{label}</legend>
-      {(value || pendingName) && (
-        <p className="rt-val">{value ? <strong>{value.name}</strong> : <><strong>{pendingName}</strong>{pendingNote && <span className="bm-meta"> {pendingNote}</span>}</>}</p>
-      )}
-      {/* 비어 있다는 안내는 화면에 보이지 않고 화면 읽기로만 알린다 */}
-      {!value && !pendingName && emptyText && <span id={emptyId} className="sr-only">{emptyText}</span>}
-      <div className="rt-row">
-        <input
-          type="search"
-          data-place={which}
-          value={q}
-          placeholder="장소 이름 검색"
-          aria-label={`${label} 장소 검색어`}
-          aria-describedby={!value && !pendingName && emptyText ? emptyId : undefined}
-          enterKeyHint="search"
-          autoComplete="off"
-          autoCorrect="off"
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && search()}
-        />
-        <button type="button" onClick={onPickMap} aria-pressed={active} className={active ? 'on' : ''}>
-          {active ? '지도를 눌러 주세요…' : '지도에서 선택'}
-        </button>
-        {allowCurrent && (
-          <button type="button" onClick={current}>
-            현재 위치
-          </button>
-        )}
-      </div>
-      {msg && <Sentences as="p" className="bm-meta">{msg}</Sentences>}
-      {items.length > 0 && outside && <p className="bm-meta">광주 북구 밖의 결과예요.</p>}
-      {items.length > 0 && (
-        <ul className="rt-results">
-          {items.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  onChange({ name: p.place_name, lat: Number(p.y), lng: Number(p.x), address: p.road_address_name || p.address_name })
-                  setItems([])
-                  setQ('')
-                }}
-              >
-                <strong>{p.place_name}</strong>
-                <span className="bm-meta">{p.road_address_name || p.address_name}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </fieldset>
-  )
-}
-
 export default function RoutePanel(props: Props) {
-  const { k, barriers, seedRatings, reports, picked, picking, onPickRequest, onOverlay, onOpenSeed, onOpenReport, onClose } = props
-  const [from, setFrom] = useState<Place | null>(null)
-  const [to, setTo] = useState<Place | null>(props.startTo ?? null)
-  const [pairId, setPairId] = useState<string | null>(null)
-  // 출발지 '내 위치' 자동 채우기: pending=도착지를 고르는 순간에 위치를 묻는다 / asking=위치 확인 중 / failed=못 채움(비움)
-  const [autoFrom, setAutoFrom] = useState<'idle' | 'pending' | 'asking' | 'failed'>('idle')
-  const [noLoc, setNoLoc] = useState(false) // 현재 위치를 못 얻어 출발지를 전남대로 둔 경우에만 한 줄 안내
-  const autoId = useRef(0)
+  const { barriers, seedRatings, reports, from, to, hidden, onFrom, onOverlay, onOpenSeed, onOpenReport } = props
+  const pairId = pairIdOf(from, to, DEMO_PAIRS)
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
   const [error, setError] = useState('')
   const [result, setResult] = useState<Result | null>(null)
   const [active, setActive] = useState<'base' | 'detour'>('base')
   const [focus, setFocus] = useState<string | null>(null)
   const [fitN, setFitN] = useState(0)
-  const [pairsOpen, setPairsOpen] = useState(false)
-  // 결과가 나오면 입력 칸은 한 줄 요약으로 접는다(칸은 지우지 않고 숨기기만 해서 입력한 값은 그대로다)
-  const [formOpen, setFormOpen] = useState(!props.startTo)
-  const [boot, setBoot] = useState(!!props.startTo) // 검색에서 고른 도착지: 출발지(내 위치)를 정하는 동안
-  useEffect(() => {
-    if (result) setFormOpen(false)
-  }, [result])
-  const formHidden = !boot && !formOpen && !pairsOpen && !!from && !!to
-  const [destQ, setDestQ] = useState(props.presetTo ?? '') // 도착 입력칸에 쓴 말(비어 있을 때만 추천 경로를 보인다)
-  const typingOff = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(typingOff.current), [])
-  const [typing, setTyping] = useState(false) // 입력칸에 커서가 있는 동안: 휴대폰에서는 시트를 키워 키보드에 가려지지 않게 한다
   const topRef = useRef<HTMLDivElement>(null)
   // 결과 시트: false=낮은 시트(지도가 넓게 보인다), true=펼침
   const [open, setOpen] = useState(false)
@@ -284,6 +109,8 @@ export default function RoutePanel(props: Props) {
   const pickRef = useRef<HTMLDivElement>(null)
   const grabY = useRef(0)
   const [lowH, setLowH] = useState(0)
+  const [bus, setBus] = useState<TransitInfo | null>(null) // 버스 칸을 눌러 알게 된 것(시간·찾는 중·실패). 길이 바뀌면 지운다
+  const [busTry, setBusTry] = useState(0)
   const [mode, setMode] = useState<'walk' | 'bus'>('walk') // 고른 카드가 버스 타고이면 'bus'
   const [transitOv, setTransitOv] = useState<RouteOverlay | null>(null)
   const [openStop, setOpenStop] = useState<string | null>(null)
@@ -300,109 +127,22 @@ export default function RoutePanel(props: Props) {
     [barriers, seedRatings, reports],
   )
 
-  const autoFromRef = useRef(autoFrom)
-  autoFromRef.current = autoFrom
-  const myPosRef = useRef(props.myPos)
-  myPosRef.current = props.myPos
-  // 이용자가 출발지를 직접 만지면 자동 채우기를 멈춘다(직접 고른 값을 존중)
-  const cancelAuto = () => {
-    autoId.current++
-    setNoLoc(false)
-    if (autoFromRef.current !== 'idle') setAutoFrom('idle')
-  }
-  // 내 위치를 받아 시범 지역(보행망 150m) 안이면 출발지로 넣고, 아니면 비운 채 한 줄만 알린다
-  const fillFromHere = async () => {
-    const my = ++autoId.current
-    setAutoFrom('asking')
-    const pos = myPosRef.current ?? (await locateOnce(5000))
-    const wg = pos ? await getWalkGraph() : null
-    if (my !== autoId.current) return null
-    const r = resolveStart(pos, !!pos && !!wg && nearWalkNet(wg, [pos.lat, pos.lng], WALK_CFG.snapMaxM))
-    if (r.ok) {
-      setFrom((prev) => prev ?? r.place)
-      setAutoFrom('idle')
-      return r.place
-    }
-    setAutoFrom('failed')
-    return null
-  }
-  // 처음 열 때: 이미 허용돼 있으면 조용히 채우고(권한 창이 도착 칸 커서·키보드를 빼앗지 않는다), 아직 안 물었으면 '내 위치'만 보여 두었다가 도착지를 고를 때 묻는다
-  useEffect(() => {
-    if (props.startTo || props.startPair) return // 검색에서 온 경우는 아래 효과가 맡는다
-    let dead = false
-    void (async () => {
-      const perm = await readGeoPermission()
-      if (dead) return
-      const plan = startPlan(perm, { hasPreset: !!props.presetFrom, hasFrom: false, hasGeo: hasGeo() })
-      if (plan === 'silent') void fillFromHere()
-      else if (plan === 'onPick') setAutoFrom('pending')
-      else if (perm === 'denied' && !props.presetFrom) setAutoFrom('failed')
-    })()
-    return () => {
-      dead = true
-      autoId.current++
-    }
-    // 처음 한 번만
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const obsKey = useMemo(() => obstacleKey(obstaclesNow), [obstaclesNow])
 
-  // 위쪽 검색바에서 도착지를 골라 왔을 때: 출발지를 '내 위치'로 정해 바로 경로를 구한다.
-  // 허용돼 있으면 조용히, 아직 안 물었으면 지금(고른 순간) 묻고, 거부·시범 지역 밖·시간 초과면 출발지를 고르게 한다.
-  useEffect(() => {
-    const t = props.startTo
-    if (!t) return
-    let dead = false
-    void (async () => {
-      const perm = await readGeoPermission()
-      if (dead) return
-      const plan = startPlan(perm, { hasPreset: false, hasFrom: false, hasGeo: hasGeo() })
-      let f = plan === 'none' ? null : await fillFromHere()
-      if (dead) return
-      // 위치를 못 쓰거나 시범 지역 밖이면 패널을 띄우지 않고 전남대에서 바로 구하고, 그 사실을 한 줄로 알린다
-      if (!f) {
-        const d = pickStart(null, false, demoStartOf(DEMO_PAIRS))
-        if (d) {
-          f = d.place
-          setFrom(d.place)
-          setNoLoc(true)
-          setAutoFrom('idle')
-        }
-      }
-      setBoot(false)
-      if (f) void run(f, t, null, `${f.name} → ${t.name}`)
-      else {
-        setAutoFrom('failed')
-        setFormOpen(true)
-      }
-    })()
-    return () => {
-      dead = true
-      autoId.current++
-    }
-    // 처음 한 번만
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // 지도에서 고른 위치 반영
-  const lastPicked = useRef(0)
-  useEffect(() => {
-    if (!picked || picked.n === lastPicked.current) return
-    lastPicked.current = picked.n
-    setPairId(null)
-    if (picked.which === 'from') {
-      cancelAuto()
-      setFrom(picked.place)
-    } else {
-      setTo(picked.place)
-      if (autoFromRef.current === 'pending') void fillFromHere()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [picked])
+  // 길 안내가 켠 내 위치만 끈다(사용자가 먼저 켜 둔 것은 그대로)
+  const startedLoc = useRef(false)
+  const stopStartedLoc = () => {
+    if (startedLoc.current) props.onStopLocate?.()
+    startedLoc.current = false
+  }
+  const endRef = useRef(stopStartedLoc) // 화면이 닫힐 때(×)도 끈다
+  endRef.current = stopStartedLoc
 
   // keep: 같은 출발·도착을 날씨 때문에 다시 구할 때 — 화면은 그대로 두고 새 결과가 오면 바꿔 끼운다(깜빡임·카드 선택 초기화 방지)
   const run = async (f: Place, t: Place, pid: string | null, pairLabel: string, keep = false) => {
     const my = ++runId.current
     if (!keep) {
+      if (guide) stopStartedLoc() // 안내하던 길이 바뀌었다: 안내가 켠 내 위치도 끈다
       setStatus('loading')
       setError('')
       setResult(null)
@@ -412,11 +152,12 @@ export default function RoutePanel(props: Props) {
       setOpen(false)
       setWhyOpen(null)
       setNotesOpen(null)
+      setBus(null)
+      setMode('walk')
     }
     const stats = newStats()
     try {
-      const citizen = reports.filter((r) => !r.seedId && SHOWN_ON_MAP.includes(r.status) && !isExpired(r))
-      const obstacles = buildObstacles(barriers, seedRatings, citizen)
+      const obstacles = obstaclesNow
       // 1순위: 자체 보행망(키·서버 없이 브라우저 안에서 계산). 못 찾으면(보행망 밖·연결 끊김) 저장 경로 방식(개발 모드는 TMAP 중계)으로 넘어간다.
       let own: OwnSearch | null = null
       let pool: LayerPool | null = null
@@ -454,12 +195,12 @@ export default function RoutePanel(props: Props) {
         extrasError = true
       }
       if (my !== runId.current) return
-      setResult((prev) => ({ res, pair: pairLabel, extras, extrasError, stats, own, fallback: !own && engineMode === 'own', pool, wet, start: f, end: t, fitKey: keep && prev ? prev.fitKey : my }))
+      setResult((prev) => ({ res, pair: pairLabel, extras, extrasError, stats, own, fallback: !own && engineMode === 'own', pool, wet, start: f, end: t, obsKey: obstacleKey(obstacles), fitKey: keep && prev ? prev.fitKey : my }))
       if (keep) {
         setActive((a) => (a === 'detour' && !res.detour ? 'base' : a))
         return
       }
-      const pick = initialCard(!!res.detour, props.initialMode === 'bus', hasStoredNoRoute(pid) ? 'none' : busCardState(hasStoredTransit(pid), TRANSIT_FREE_SEARCH))
+      const pick = initialPick(!!res.detour, props.takeBus(), hasStoredNoRoute(pid) ? 'none' : busStateOf(hasStoredTransit(pid), TRANSIT_FREE_SEARCH))
       setMode(pick === 'bus' ? 'bus' : 'walk')
       setActive(pick === 'bus' ? (res.detour ? 'detour' : 'base') : pick)
       setFitN((n) => n + 1)
@@ -472,41 +213,49 @@ export default function RoutePanel(props: Props) {
     }
   }
 
+  const stale = status === 'done' && !!result && result.obsKey !== obsKey // 찾은 뒤 장애요소가 달라졌다
+  const find = () => void run(from, to, pairId, `${from.name} → ${to.name}`)
+  const again = () => {
+    document.querySelector<HTMLElement>('.mf-bar button')?.focus({ preventScroll: true }) // 누른 버튼이 사라져도 초점이 화면 밖으로 빠지지 않게
+    find()
+  }
+  // 출발·도착(개발 모드의 경로 방식 포함)이 바뀔 때 한 번만 찾는다. 앞서 찾던 것은 runId로 버린다
+  const key = routeKey(from, to)
+  const autoRun = useRef(makeAutoRun())
+  useEffect(() => {
+    if (autoRun.current(`${engineMode}|${key}`, status === 'error' || stale)) find()
+    // 같은 곳을 다시 골라도(from·to 객체가 바뀐다) 여기로 온다. 그때는 앞 결과가 실패했거나 낡았을 때만 다시 찾는다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [from, to, engineMode])
+  useEffect(
+    () => () => {
+      runId.current++ // 닫은 뒤에 온 결과는 버린다
+      endRef.current()
+      autoRun.current = makeAutoRun()
+    },
+    [],
+  )
+
   // 펼치거나 낮추면 남은 지도 영역에 맞춰 경로를 다시 맞춘다
   useEffect(() => {
     setFitN((n) => n + 1)
   }, [open])
 
   // 경로를 고르면 그 길이 지도에 그려지고 펼친 시트에 단계별 안내가 나온다
-  const pickCard = (id: CardId, focus = false) => {
+  const pickRoute = (id: PickId, focus = false) => {
     if (id === 'bus' && busState === 'none') return
-    if (id === 'bus') setMode('bus')
+    if (id === 'bus') {
+      setMode('bus')
+      if (bus?.status === 'error') setBusTry((n) => n + 1) // 못 찾았으면 다시 눌러 다시 찾는다
+    }
     else {
       setMode('walk')
       setActive(id)
     }
     setNotesOpen(null)
     setFitN((n) => n + 1)
-    if (focus) pickRef.current?.querySelector<HTMLElement>(`[data-card="${id}"]`)?.focus({ preventScroll: true })
+    if (focus) pickRef.current?.querySelector<HTMLElement>(`[data-mode="${id === 'bus' ? 'bus' : 'walk'}"]`)?.focus({ preventScroll: true })
   }
-
-  const choosePair = (p: DemoPair) => {
-    cancelAuto() // 추천 경로는 출발·도착을 둘 다 채운다(내 위치가 덮어쓰지 않는다)
-    setPairsOpen(false)
-    const f: Place = { id: p.from.stopId, name: p.fromName, lat: p.from.lat, lng: p.from.lng }
-    const t: Place = { id: p.to.stopId, name: p.toName, lat: p.to.lat, lng: p.to.lng }
-    setFrom(f)
-    setTo(t)
-    setPairId(p.id)
-    void run(f, t, p.id, `${p.fromName} → ${p.toName}`)
-  }
-
-  // 위쪽 검색바의 추천 경로로 열렸으면 그 경로를 바로 구한다
-  useEffect(() => {
-    if (props.startPair) choosePair(props.startPair)
-    // 처음 한 번만
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   const cards: Card[] = useMemo(() => {
     if (!result?.res.base) return []
@@ -552,7 +301,6 @@ export default function RoutePanel(props: Props) {
     })
   }, [props.myPos, gOn, gManual, activeCard, steps])
 
-  const startedLoc = useRef(false)
   const startGuide = () => {
     setGuide({ idx: 0, manual: false })
     setGMore(false)
@@ -567,8 +315,7 @@ export default function RoutePanel(props: Props) {
     setGuide(null)
     setOffRoute(null)
     setOpen(false)
-    if (startedLoc.current) props.onStopLocate?.()
-    startedLoc.current = false
+    stopStartedLoc()
   }
   const recenter = () => {
     setGuide((g) => g && { ...g, manual: false })
@@ -577,10 +324,9 @@ export default function RoutePanel(props: Props) {
   const reroute = () => {
     if (!offRoute || !result) return
     const f: Place = { name: '현재 위치', lat: offRoute[0], lng: offRoute[1] }
-    cancelAuto()
-    setFrom(f)
-    setPairId(null)
-    void run(f, result.end, null, `${f.name} → ${result.end.name}`)
+    setGuide(null)
+    setOffRoute(null)
+    onFrom(f)
   }
   const openObstacle = (o: Obstacle) => {
     setFocus(o.id)
@@ -676,20 +422,17 @@ export default function RoutePanel(props: Props) {
   }
 
   const passHits = activeCard ? activeCard.hits.filter((h) => h.role !== 'B' && h.role !== 'E') : []
-  const canRun = !!from && !!to && status !== 'loading'
 
   const inkOf = (st: { color: string }) => (st as { ink?: string }).ink ?? '#fff'
   const WHERE: Record<'route' | 'start' | 'end', string> = { route: '경로 위', start: '출발 근처', end: '도착 근처' }
 
-  const sel: CardId = mode === 'bus' ? 'bus' : active
-  const busState = hasStoredNoRoute(pairId) ? 'none' : busCardState(hasStoredTransit(pairId), TRANSIT_FREE_SEARCH)
-  // 한 줄 고르기에는 고를 수 있는 것만 둔다(버스 길을 볼 수 없는 경로면 버스는 뺀다)
-  const picks = cardOrder(!!result?.res.detour).filter((id) => id !== 'bus' || busState !== 'none')
-  const pickLabel = (id: CardId): string => {
-    if (id === 'bus') {
-      const sm = storedTransitSummary(pairId)
-      return sm ? `버스 ${fmtMin(sm.time)}` : '버스'
-    }
+  const busState = hasStoredNoRoute(pairId) ? 'none' : busStateOf(hasStoredTransit(pairId), TRANSIT_FREE_SEARCH)
+  // 두 칸: 걷기 · 버스(버스 길을 볼 수 없는 경로면 걷기만). 버스 시간은 저장된 값이거나 눌러서 알게 된 값
+  const tiles: ('walk' | 'bus')[] = busState === 'none' ? ['walk'] : ['walk', 'bus']
+  const storedBus = storedTransitSummary(pairId)
+  const busTime = mode === 'bus' && bus?.status === 'loading' && !storedBus ? '찾고 있어요…' : bus?.time != null ? fmtMin(bus.time) : storedBus ? fmtMin(storedBus.time) : ''
+  const walkIds: ('detour' | 'base')[] = result?.res.detour ? ['detour', 'base'] : ['base']
+  const walkLabel = (id: 'detour' | 'base'): string => {
     const c = cards.find((x) => x.id === id)
     const name = id === 'base' ? '짧은 길' : result?.own ? '피해 가는 길' : '돌아가는 길'
     return c ? `${name} ${fmtMin(c.route.time)}` : name
@@ -746,19 +489,15 @@ export default function RoutePanel(props: Props) {
 
   const hasResult = status === 'done' && !!result && !!activeCard
   // 낮은 시트: 결과가 나온 직후의 기본. 큰 화면은 왼쪽 패널이라 늘 펼쳐 둔다
-  const low = hasResult && !open && formHidden && !isDesktopLayout()
+  const low = !(hasResult && open) && !isDesktopLayout()
   const expand = () => setOpen(true)
-  const lower = () => {
-    setOpen(false)
-    setFormOpen(false)
-    setPairsOpen(false)
-  }
+  const lower = () => setOpen(false)
   const canGuide = mode === 'walk' && !!result?.own && steps.length > 0
 
   // 내 위치 버튼을 낮은 시트 바로 위에 두려고 시트 높이를 잰다
   useLayoutEffect(() => {
     setLowH(low && sheetRef.current ? sheetRef.current.offsetHeight : 0)
-  }, [low, result, active, mode, picking, guide])
+  }, [low, result, status, active, mode, bus, hidden, guide])
 
   const stopGroups = result?.extras
     ? (
@@ -857,12 +596,12 @@ export default function RoutePanel(props: Props) {
   const locBtn = props.onLocate && (
     <button
       type="button"
-      className={'hm-locate rt-locate' + (low ? ' rt-locate-low' : '') + (hasResult ? '' : ' rt-locate-in') + (props.locMode === 'follow' ? ' on' : props.locMode === 'free' ? ' free' : '')}
+      className={'hm-locate rt-locate' + (low ? ' rt-locate-low' : '') + (props.locMode === 'follow' ? ' on' : props.locMode === 'free' ? ' free' : '')}
       style={low && lowH > 0 ? { bottom: lowH + 12 } : undefined}
       onClick={props.onLocate}
       aria-pressed={props.locMode !== undefined && props.locMode !== 'off'}
       aria-label={props.locMode === 'follow' ? '내 위치 따라가기 끄기' : props.locMode === 'free' ? '내 위치로 돌아가 따라가기' : '내 위치로 이동'}
-      hidden={!!picking || !!guide}
+      hidden={hidden || !!guide}
     >
       내 위치
     </button>
@@ -953,25 +692,8 @@ export default function RoutePanel(props: Props) {
   return (
     <>
     {locBtn}
-    {guidePanel}
-    <div
-      ref={sheetRef}
-      className={'rp rt' + (picking ? ' rt-hidden' : '') + (typing ? ' rt-typing' : '') + (low ? ' rt-low' : '') + (hasResult ? '' : ' rt-input')}
-      data-sheet
-      role="dialog"
-      aria-label="길찾기"
-      hidden={!!picking || !!guide}
-      onFocus={(e) => {
-        if (!(e.target instanceof HTMLInputElement)) return
-        clearTimeout(typingOff.current)
-        setTyping(true)
-      }}
-      onBlur={(e) => {
-        if (!(e.target instanceof HTMLInputElement)) return
-        // 결과를 누르는 순간 시트가 줄어 눌린 자리가 어긋나지 않도록 잠시 뒤에 줄인다
-        typingOff.current = setTimeout(() => setTyping(false), 250)
-      }}
-    >
+    {!hidden && guidePanel}
+    <div ref={sheetRef} className={'rp rt' + (low ? ' rt-low' : '')} data-sheet role="dialog" aria-label="길찾기" hidden={hidden || !!guide}>
       {hasResult ? (
         // 손잡이: 끌어도 되고 눌러도 된다(끈 뒤에 따라오는 클릭은 누르기로 보지 않는다)
         <div
@@ -986,46 +708,42 @@ export default function RoutePanel(props: Props) {
           <SheetHandle exit={false} onUp={low ? expand : undefined} onDown={low ? undefined : lower} expanded={!low} onToggle={low ? expand : lower} />
         </div>
       ) : (
-        <SheetHandle onDown={onClose} />
-      )}
-      {!hasResult && (
-        <div className="rf-head">
-          <h2>길찾기</h2>
-          <button type="button" className="bm-close" onClick={onClose}>
-            닫기
-          </button>
-        </div>
+        <SheetHandle onDown={props.onClose} />
       )}
 
       {hasResult && result && activeCard && (
         <>
-          <div className="rt-sum" aria-live="polite">
-            <p className="rt-sum-main">
-              {mode === 'bus' ? (
-                <strong>{pickLabel('bus')}</strong>
-              ) : (
-                <>
-                  <strong>{fmtMin(activeCard.route.time)}</strong>
-                  <span className="rt-sum-dist">· {fmtWalk(activeCard.route.distance)}</span>
-                  <VerdictBadge v={result.res.summary[activeCard.id]?.verdict ?? 'pass'} />
-                </>
-              )}
-            </p>
-            {canGuide && (
-              <button type="button" className="rf-primary rt-g-start" onClick={startGuide}>
-                길 안내 시작
+          <div
+            ref={pickRef}
+            className={'mf-tiles' + (tiles.length === 1 ? ' mf-tiles-1' : '')}
+            role="group"
+            aria-label="가는 방법"
+            onKeyDown={(e) => {
+              const nx = stepPick(tiles, mode, e.key)
+              if (!nx) return
+              e.preventDefault()
+              if (nx !== mode) pickRoute(nx === 'bus' ? 'bus' : active, true)
+            }}
+          >
+            {tiles.map((id) => (
+              <button key={id} type="button" data-mode={id} aria-pressed={mode === id} className={'mf-tile' + (mode === id ? ' on' : '')} onClick={() => pickRoute(id === 'bus' ? 'bus' : active)}>
+                <span className="mf-tile-l">
+                  <Icon name={id} size={20} />
+                  {id === 'walk' ? '걷기' : '버스'}
+                </span>
+                {id === 'walk' ? <strong>{fmtMin(activeCard.route.time)}</strong> : busTime && <strong className={busTime.endsWith('분') ? undefined : 'mf-tile-wait'}>{busTime}</strong>}
               </button>
-            )}
-            {mode === 'bus' && low && (
-              <button type="button" className="rt-g-start" onClick={expand}>
-                자세히
-              </button>
-            )}
-            <button type="button" className="bm-close" onClick={onClose}>
-              닫기
-            </button>
+            ))}
           </div>
-          {(whys.length > 0 || picks.length > 1) && (
+          {mode === 'walk' ? (
+            <p className="rt-meta" aria-live="polite">
+              <span>{fmtWalk(activeCard.route.distance)}</span>
+              <VerdictBadge v={result.res.summary[activeCard.id]?.verdict ?? 'pass'} />
+            </p>
+          ) : (
+            low && bus?.status === 'error' && <Sentences as="p" className="rt-meta" role="alert">{bus.message}</Sentences>
+          )}
+          {whys.length > 0 && (
           <div className="rt-head">
           {(low ? whys.slice(0, 1) : whys).map((w) => {
             const on = !low && whyOpen === w.key
@@ -1062,102 +780,61 @@ export default function RoutePanel(props: Props) {
               </div>
             )
           })}
-          {picks.length > 1 && (
+          </div>
+          )}
+          {!low && mode === 'walk' && walkIds.length > 1 && (
             <div
-              ref={pickRef}
               className="rt-pick"
               role="group"
-              aria-label="경로 고르기"
+              aria-label="걷는 길 고르기"
               onKeyDown={(e) => {
-                const nx = stepCard(picks, sel, e.key)
+                const nx = stepPick(walkIds, active, e.key)
                 if (!nx) return
                 e.preventDefault()
-                if (nx !== sel) pickCard(nx, true)
+                if (nx === active) return
+                pickRoute(nx)
+                e.currentTarget.querySelector<HTMLElement>(`[data-walk="${nx}"]`)?.focus({ preventScroll: true })
               }}
             >
-              {picks.map((id) => (
-                <button key={id} type="button" data-card={id} aria-pressed={sel === id} className={sel === id ? 'on' : ''} onClick={() => pickCard(id)}>
-                  {pickLabel(id)}
+              {walkIds.map((id) => (
+                <button key={id} type="button" data-walk={id} aria-pressed={active === id} className={active === id ? 'on' : ''} onClick={() => pickRoute(id)}>
+                  {walkLabel(id)}
                 </button>
               ))}
             </div>
           )}
-          </div>
+          {stale && (
+            <button type="button" className="mf-line" onClick={again}>
+              다시 찾기
+            </button>
+          )}
+          {canGuide && (
+            <button type="button" className="rf-primary rt-g-start" onClick={startGuide}>
+              길 안내 시작
+            </button>
+          )}
+          {mode === 'bus' && low && bus?.status !== 'error' && (
+            <button type="button" className="rf-primary rt-g-start" onClick={expand}>
+              자세히
+            </button>
           )}
         </>
       )}
 
-      {boot && <p className="rf-notice" role="status">내 위치를 찾고 있어요…</p>}
-      {formHidden && !pairId && from && to && (
-        <div className="rt-pair-sum" hidden={low}>
-          <span className="rt-pair-name">
-            {from.name} → {to.name}
-            {noLoc && <span className="bm-meta rt-noloc" role="status">현재 위치를 못 찾았어요</span>}
-          </span>
-          <button type="button" onClick={() => setFormOpen(true)}>
-            바꾸기
-          </button>
-        </div>
-      )}
-      <section className="rf-card rt-sec rt-search" hidden={formHidden || boot}>
-        {DEV_TOOLS && <div className="tr-tabs" role="group" aria-label="경로 방식">
-          {(
-            [
-              ['own', '자체 보행망'],
-              ['tmap', 'TMAP 비교'],
-            ] as const
-          ).map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={engineMode === id} className={'tr-tab' + (engineMode === id ? ' on' : '')} onClick={() => setEngineMode(id)}>
-              {label}
-            </button>
-          ))}
-        </div>}
-        <PlacePicker which="from" label="출발" fold value={from} k={k} allowCurrent active={picking === 'from'} onChange={(p) => (setPairId(null), cancelAuto(), setFrom(p))} onPickMap={() => (cancelAuto(), onPickRequest(picking === 'from' ? null : 'from'))} preset={props.presetFrom ?? undefined} pendingName={autoFrom === 'pending' || autoFrom === 'asking' ? '내 위치' : undefined} pendingNote={autoFrom === 'asking' ? '찾는 중…' : undefined} emptyText={autoFrom === 'failed' ? START_HINT : undefined} />
-        {noLoc && <p className="bm-meta rt-noloc" role="status">현재 위치를 못 찾았어요</p>}
-        <PlacePicker which="to" label="도착" fold value={to} k={k} allowCurrent={false} active={picking === 'to'} onChange={(p) => (setPairId(null), setTo(p), autoFromRef.current === 'pending' && void fillFromHere())} onPickMap={() => onPickRequest(picking === 'to' ? null : 'to')} preset={props.presetTo ?? undefined} onQuery={setDestQ} />
-        <button type="button" className="rf-primary" disabled={!canRun} onClick={() => from && to && run(from, to, pairId, `${from.name} → ${to.name}`)}>
-          {status === 'loading' ? '찾고 있어요…' : '길찾기'}
-        </button>
-      </section>
-
-      {pairId && !pairsOpen && from && to ? (
-        <div className="rt-pair-sum" hidden={low}>
-          <span className="rt-pair-name">
-            {from.name} → {to.name}
-          </span>
-          <button type="button" onClick={() => (setPairsOpen(true), setFormOpen(true))}>
-            경로 바꾸기
-          </button>
-        </div>
-      ) : (
-        showRecommended(destQ) && !boot && (formOpen || (!result && status !== 'loading')) && (
-          <section className="rt-sec rt-recommend">
-            <h3>추천 경로</h3>
-            <ul className="rt-pairs">
-              {DEMO_PAIRS.map((p) => (
-                <li key={p.id}>
-                  <button type="button" className={'lr rt-pair' + (pairId === p.id ? ' on' : '')} aria-pressed={pairId === p.id} onClick={() => choosePair(p)} disabled={status === 'loading'}>
-                    <span className="lr-main">
-                      <span className="lr-title rt-wrap">{stripId(p.fromName)} → {stripId(p.toName)}</span>
-                    </span>
-                    <span className="lr-chev" aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )
-      )}
-
       {status === 'loading' && (
-        <p className="rf-notice" role="status">
+        <p className="rf-notice rt-wait" role="status">
           경로를 찾고 장애요소를 살펴보고 있어요…
         </p>
       )}
       {status === 'error' && (
-        <Sentences as="p" className="rf-warn" role="alert">
-          {error}
-        </Sentences>
+        <>
+          <Sentences as="p" className="rf-warn rt-wait" role="alert">
+            {error}
+          </Sentences>
+          <button type="button" className="mf-line" onClick={again}>
+            다시 찾기
+          </button>
+        </>
       )}
 
       {hasResult && result && activeCard && (
@@ -1165,7 +842,7 @@ export default function RoutePanel(props: Props) {
           <WeatherBand floodCount={result.wet && wet ? (baseFacts?.flood.length ?? 0) : 0} />
           {chips}
 
-          {mode === 'bus' && <TransitView fitSeed={fitN} from={from} to={to} pairId={pairId} obstacles={obstaclesNow} onOverlay={setTransitOv} onOpenHit={openHit} />}
+          {mode === 'bus' && <TransitView key={busTry} fitSeed={fitN} onInfo={setBus} from={result.start} to={result.end} pairId={pairIdOf(result.start, result.end, DEMO_PAIRS)} obstacles={obstaclesNow} onOverlay={setTransitOv} onOpenHit={openHit} />}
 
           {mode === 'walk' && <>
           {result.fallback && <Sentences as="p" className="rf-warn">이 구간은 길 자료가 부족해서 다른 방식으로 찾았어요. 장애요소를 다 피하지 못할 수 있어요.</Sentences>}
@@ -1259,6 +936,20 @@ export default function RoutePanel(props: Props) {
                 </div>
               </details>
           </>}
+        </div>
+      )}
+      {DEV_TOOLS && !low && (
+        <div className="tr-tabs" role="group" aria-label="경로 방식">
+          {(
+            [
+              ['own', '자체 보행망'],
+              ['tmap', 'TMAP 비교'],
+            ] as const
+          ).map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={engineMode === id} className={'tr-tab' + (engineMode === id ? ' on' : '')} onClick={() => setEngineMode(id)}>
+              {label}
+            </button>
+          ))}
         </div>
       )}
     </div>

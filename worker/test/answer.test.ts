@@ -5,7 +5,7 @@ import { fakeD1 } from './fakeD1.ts'
 import { kstDay } from '../src/answerCap.ts'
 import { createRateLimiter } from '../src/intents.ts'
 import { ALLOWED_DOMAINS, PUBLIC_SITES, siteOf } from '../src/answerSources.ts'
-import { ACTION_IDS, assembleAnswer, buildAnswerSystem, cleanActions, createSplitter, dropRepeats, fixLabelPhrases, joinBlocks, phoneDigitsIn } from '../src/answerCore.ts'
+import { dropHollow, ACTION_IDS, assembleAnswer, buildAnswerSystem, cleanActions, createSplitter, dropRepeats, fixLabelPhrases, joinBlocks, phoneDigitsIn } from '../src/answerCore.ts'
 
 const ORIGIN = 'http://localhost:5173'
 
@@ -701,4 +701,20 @@ test('assembleAnswer: 답 문장에 남은 「수수료 없음이고」가 다�
   assert.equal(r.kind, 'answer')
   assert.equal(r.answer.includes('수수료는 없고'), true)
   assert.equal(r.answer.includes('없음이고'), false)
+})
+
+test('dropRepeats: 괄호 안 설명을 빼면 「접수는 이에요」처럼 낱말이 빠지는 경우는 괄호를 그대로 둔다(새빛콜 답 재현)', () => {
+  const cited = ['접수 : 전화 또는 앱으로 24시간 접수 가능 06~23시는 즉시전화']
+  assert.equal(dropRepeats('접수는 (전화 또는 앱으로 24시간 접수 가능)이에요. 문의는 해요.', cited), '접수는 (전화 또는 앱으로 24시간 접수 가능)이에요. 문의는 해요.')
+  // 오탐 방지: 괄호 뒤가 띄어 있거나 문장 부호면 예전처럼 괄호째 뺀다
+  assert.equal(dropRepeats('접수는 전화로 해요 (전화 또는 앱으로 24시간 접수 가능). 문의는 해요.', cited), '접수는 전화로 해요. 문의는 해요.')
+  assert.equal(dropRepeats('접수는 24시간이에요. 접수는 24시간이에요.', []), '접수는 24시간이에요.')
+  assert.equal(dropRepeats('접수는 (24시간)이에요. 문의는 해요.', cited), '접수는 (24시간)이에요. 문의는 해요.')
+})
+
+test('dropHollow: 값 없이 「접수는 이에요.」로 끝난 문장만 걷어 내고, 정상 문장·전부 빈 경우는 그대로 둔다', () => {
+  assert.equal(dropHollow('전화로 접수해요. 접수는 이에요. 문의는 1668-2222로 하세요.'), '전화로 접수해요. 문의는 1668-2222로 하세요.')
+  assert.equal(dropHollow('접수는 이에요.'), '접수는 이에요.') // 하나도 안 남으면 원문 유지
+  assert.equal(dropHollow('접수는 24시간이에요. 요금은 660원이에요.'), '접수는 24시간이에요. 요금은 660원이에요.')
+  assert.equal(dropHollow('이에요 같은 말은 없어요. 06~23시는 즉시전화로 접수해요.'), '이에요 같은 말은 없어요. 06~23시는 즉시전화로 접수해요.')
 })

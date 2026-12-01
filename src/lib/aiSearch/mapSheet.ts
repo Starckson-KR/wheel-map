@@ -42,9 +42,18 @@ export function sheetShown(p: { chatOpen: boolean; asking: boolean; active: bool
   return p.active && !p.suspended && (p.chatOpen || p.asking)
 }
 
-type MapSheetState = { engine: Engine; asking: boolean; mode: SheetMode }
+// 홈이 대화 화면으로 덮이는 조건: 홈에서 연 대화만. 지도에서 이어 간 대화(홈에서 「길찾기 열기」로 온 것도)는 지도 시트에만 남는다
+export const homeChatShown = (p: { chatOpen: boolean; onMap: boolean }): boolean => p.chatOpen && !p.onMap
 
-export const useMapSheet = create<MapSheetState>(() => ({ engine: 'unknown', asking: false, mode: 'full' }))
+type MapSheetState = {
+  engine: Engine
+  asking: boolean
+  mode: SheetMode
+  /** 지금 대화가 지도 시트의 것인가(지도 탭에서 한 번이라도 보였다) */
+  onMap: boolean
+}
+
+export const useMapSheet = create<MapSheetState>(() => ({ engine: 'unknown', asking: false, mode: 'full', onMap: false }))
 
 let probing: Promise<void> | null = null
 let probedAt = 0
@@ -68,6 +77,8 @@ export const sheetActions = {
   openAsk: () => useMapSheet.setState({ asking: true, mode: 'full' }),
   expand: () => useMapSheet.setState({ mode: 'full' }),
   peek: () => useMapSheet.setState({ mode: 'peek' }),
+  /** 대화가 지도로 넘어왔다: 홈으로 나가도 홈을 덮지 않는다 */
+  own: () => useMapSheet.setState({ onMap: true }),
   /** 대화를 끝내며 시트도 닫는다(대화 기록은 부른 쪽이 closeChat으로 지운다) */
-  reset: () => useMapSheet.setState({ asking: false, mode: 'full' }),
+  reset: () => useMapSheet.setState({ asking: false, mode: 'full', onMap: false }),
 }

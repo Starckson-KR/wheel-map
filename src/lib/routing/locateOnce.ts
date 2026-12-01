@@ -14,7 +14,7 @@ export async function readGeoPermission(): Promise<PermState> {
 }
 
 /** 시간 제한 안에 위치를 못 받으면 null. 2분 안의 최근 위치는 다시 쓴다 */
-export function locateOnce(timeoutMs = 5000): Promise<StartPos | null> {
+export function locateOnce(timeoutMs = 5000, precise = false): Promise<StartPos | null> {
   return new Promise((resolve) => {
     if (!hasGeo()) return resolve(null)
     const timer = setTimeout(() => resolve(null), timeoutMs + 500)
@@ -27,7 +27,7 @@ export function locateOnce(timeoutMs = 5000): Promise<StartPos | null> {
         clearTimeout(timer)
         resolve(null)
       },
-      { enableHighAccuracy: false, timeout: timeoutMs, maximumAge: 120_000 },
+      { enableHighAccuracy: precise, timeout: timeoutMs, maximumAge: precise ? 0 : 120_000 },
     )
   })
 }

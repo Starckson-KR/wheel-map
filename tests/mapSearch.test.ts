@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { searchView, makeLatest } from '../src/lib/routing/searchState.ts'
-import { cardOrder, stepCard, busCardState, initialCard } from '../src/lib/routing/cards.ts'
+import { stepPick, busState, initialPick } from '../src/lib/routing/cards.ts'
 
 test('검색 화면 상태', () => {
   assert.equal(searchView('', 'idle', 0), 'recommend')
@@ -16,12 +16,11 @@ test('옛 응답 버리기', () => {
   const b = g.next()
   assert.ok(!g.isCurrent(a) && g.isCurrent(b))
 })
-test('경로 카드', () => {
-  assert.deepEqual(cardOrder(true), ['detour', 'base', 'bus'])
-  assert.equal(stepCard(cardOrder(true), 'detour', 'ArrowRight'), 'base')
-  assert.equal(stepCard(cardOrder(true), 'bus', 'ArrowRight'), 'bus')
-  assert.equal(stepCard(cardOrder(false), 'base', 'a'), null)
-  assert.equal(busCardState(false, false), 'none')
-  assert.equal(initialCard(true, true, 'none'), 'detour')
-  assert.equal(initialCard(false, true, 'ready'), 'bus')
+test('가는 방법 고르기', () => {
+  assert.equal(stepPick(['walk', 'bus'], 'walk', 'ArrowRight'), 'bus')
+  assert.equal(stepPick(['walk', 'bus'], 'bus', 'ArrowRight'), 'bus')
+  assert.equal(stepPick(['walk'], 'walk', 'a'), null)
+  assert.equal(busState(false, false), 'none')
+  assert.equal(initialPick(true, true, 'none'), 'detour')
+  assert.equal(initialPick(false, true, 'ready'), 'bus')
 })

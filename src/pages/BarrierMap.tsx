@@ -1,11 +1,11 @@
 import { fmtDay } from '../lib/format'
 import { facilityLabel, groupFacilities } from '../lib/facilityGroups'
 import { clusterByScreen } from '../lib/routing/markerCluster'
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { pickNearestTotal } from '../lib/pubDraw'
 import { CENTER_ADDRESS_CANDIDATES, geocode, loadKakao } from '../lib/kakao'
 import { loadBarriers } from '../lib/seed'
-import { NAV_STEP_NEAR_M, NAV_Z } from '../lib/config'
+import { NAV_STEP_NEAR_M, NAV_Z, WALK_CFG } from '../lib/config'
 import { confirmSheet, toast } from '../lib/uiStore'
 import type { Barrier, Geometry, LatLng, Rating } from '../types'
 import { lineLabel } from '../lib/bus/types'
@@ -25,7 +25,7 @@ import DemoTools, { MockStrip } from '../components/DemoTools'
 import { useSheetSnap, type Snap } from '../components/useSheetSnap'
 import { placeFromQuery, typeFromQuery } from '../lib/aiSearch/handoff'
 import { DEFAULT_FILTER, showCitizen, type MapFilter } from '../lib/mapFilter'
-import { dropReportGo, go } from '../lib/nav'
+import { dropReportGo, dropRouteGo, go } from '../lib/nav'
 import { takeReportReturn } from '../lib/tabs'
 import ReportFlow, { type Loc } from '../components/ReportFlow'
 import ReportsPanel from '../components/ReportsPanel'
@@ -33,14 +33,21 @@ import MyRewards from '../components/MyRewards'
 import LayerPanel from '../components/LayerPanel'
 import PubCard from '../components/PubCard'
 import RoutePanel from '../components/RoutePanel'
+import RecommendList from '../components/RecommendList'
+import MapFlowSheet, { AskBar, FlowBar } from '../components/MapFlowSheet'
 import PlaceSearchPanel from '../components/PlaceSearchPanel'
 import MapChatSheet from '../components/aiChat/MapChatSheet'
-import { ask as askChat, useChat } from '../lib/aiSearch/chatStore'
+import { ask as askChat, closeChat, useChat } from '../lib/aiSearch/chatStore'
 import { holdBack } from '../lib/aiSearch/mapHold'
 import { sheetActions, sheetShown, useMapSheet } from '../lib/aiSearch/mapSheet'
 import { ROLE_STYLE } from '../lib/routing/roleStyle.ts'
 import type { RouteMarker, RouteOverlay } from '../lib/routing/overlay.ts'
-import type { DemoPair, Place } from '../lib/routing/provider.ts'
+import type { Place } from '../lib/routing/provider.ts'
+import * as mf from '../lib/routing/mapFlow.ts'
+import { hasGeo, locateOnce, readGeoPermission } from '../lib/routing/locateOnce.ts'
+import { resolveStart, startPlan } from '../lib/routing/startPlace.ts'
+import { getWalkGraph } from '../lib/routing/walkData.ts'
+import { nearWalkNet } from '../lib/routing/walkRoute.ts'
 import { busColor } from '../lib/routing/busColor.ts'
 import { arrowSpots, makeNearRoute } from '../lib/routing/near.ts'
 import ProgressPanel from '../components/ProgressPanel'
@@ -159,13 +166,13 @@ const PUB_ICON_STROKE = 2.4 // 작은 핀에서는 선을 조금 굵게(13px에�
 
 const SHOWN_ON_MAP: ReportStatus[] = ['verified', 'filed', 'assigned', 'in_progress', 'resolved', 'rechecked']
 
-// 아래 시트 단계(0 최소 · 1 기본 · 2 펼침). 처음엔 지도가 가장 잘 보이는 최소로 시작하고, 사용자가 고른 단계(최소·기본)는 기억한다.
-const SNAP_KEY = 'wheelmap.sheetSnap2' // 11/18: 접힌 단계가 한 줄로 바뀌어 이전 저장값(칩이 보이던 단계)은 이어 쓰지 않는다
+// 아래 시트 단계(0 손잡이만 · 1 추천 경로 · 2 장애요소 목록까지). 처음엔 추천 경로가 보이게 시작하고, 사용자가 고른 단계(0·1)는 기억한다.
+const SNAP_KEY = 'wheelmap.sheetSnap3' // 12/2: 기본 단계가 추천 경로로 바뀌어 이전 저장값은 이어 쓰지 않는다
 function loadSnap(): Snap {
   try {
-    return localStorage.getItem(SNAP_KEY) === '1' ? 1 : 0
+    return localStorage.getItem(SNAP_KEY) === '0' ? 0 : 1
   } catch {
-    return 0
+    return 1
   }
 }
 function saveSnap(s: Snap) {
@@ -175,9 +182,9 @@ function saveSnap(s: Snap) {
     /* 저장하지 못해도 화면은 그대로 쓴다 */
   }
 }
-// 손잡이 버튼 이름(누르면 다음 단계로: 최소 → 기본 → 펼침 → 최소, 순서는 useSheetSnap)
+// 손잡이 버튼 이름(누르면 다음 단계로, 순서는 useSheetSnap)
 const SNAP_BTN: Record<Snap, { label: string }> = {
-  0: { label: '장애요소 목록 보기' },
+  0: { label: '추천 경로 보기' },
   1: { label: '장애요소 목록 보기' },
   2: { label: '지도 넓게 보기' },
 }
@@ -271,10 +278,26 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
   const [view, setView] = useState<{ level: number; b: [number, number, number, number] } | null>(null)
   const [pubSel, setPubSel] = useState<{ layer: PubLayerId; item: PubItem } | null>(null)
   const [kObj, setKObj] = useState<typeof kakao | null>(null)
-  const [routeOpen, setRouteOpen] = useState(start.go === 'route')
-  // 위쪽 검색바가 입력칸이다: 누르면 그 자리에서 키보드가 뜨고, 아래에 장소 검색 결과가 나온다
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [searchQ, setSearchQ] = useState('')
+  // 화면 흐름(처음 · 검색 목록 · 장소 · 출발 모름 · 길 결과): 위 막대와 아래 시트가 이것 하나를 따른다
+  const [flow, setFlow] = useState<mf.Flow>(() => (start.go === 'route' ? mf.routeFlow(mf.homeFlow(), start.to, start.from) : mf.homeFlow()))
+  const view0 = flow.view
+  const [routePick, setRoutePick] = useState(false) // 출발·도착을 지도에서 고르는 중(검색 목록은 잠시 감춘다)
+  const searchOpen = view0.screen === 'search' && !routePick
+  const routeOpen = view0.screen === 'route'
+  const route = mf.routeView(flow)
+  const [homeQ, setHomeQ] = useState('') // 처음 화면 검색창에 남은 글자
+  const [here, setHere] = useState({ busy: false, msg: '' }) // 지금 있는 곳 찾기
+  const hereRun = useRef(0)
+  // 찾던 위치를 버린다(늦게 와도 쓰지 않는다)
+  const cancelHere = () => {
+    hereRun.current++
+    setHere({ busy: false, msg: '' })
+  }
+  const [busOnce] = useState(() => mf.makeOnce(start.mode === 'bus')) // 저상버스로 들어온 첫 길 한 번
+  const dropRoute = () => {
+    dropRouteGo()
+    busOnce.drop()
+  }
   // 크리스마스 「메리 크리스마스」: 검색창에 입력하면 한 번 터지고(merryBurst), 핀 모자·줄무늬 경로·강조색(merryLook)으로 바뀐다
   const xmas = useXmas()
   const [merry, setMerry] = useState(merryKept)
@@ -283,10 +306,8 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
   const [merryBurst, setMerryBurst] = useState<{ x: number; y: number } | null>(null)
   const merryTimer = useRef(0)
   const searchInput = useRef<HTMLInputElement>(null)
-  // 검색에서 고른 도착지(또는 추천 경로)로 길찾기를 연다. n이 바뀌면 길찾기 화면을 새로 연다
-  const [routeLaunch, setRouteLaunch] = useState<{ to?: Place; pair?: DemoPair; n: number } | null>(null)
-  const launchN = useRef(0)
   const [locMsg, setLocMsg] = useState('')
+  const [locBad, setLocBad] = useState(false) // locMsg가 실패·거부 안내인가
   const meRef = useRef<kakao.maps.CustomOverlay | null>(null)
   const accRef = useRef<kakao.maps.Circle | null>(null)
   const watchRef = useRef<number | null>(null)
@@ -295,6 +316,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
   const firstFixRef = useRef(false)
   const lastPosRef = useRef<kakao.maps.LatLng | null>(null)
   const followOffRef = useRef<() => void>(() => {})
+  const myPosRef = useRef<{ lat: number; lng: number } | null>(null)
   const [myPos, setMyPos] = useState<{ lat: number; lng: number } | null>(null) // 길 안내가 단계를 넘길 때 쓰는 내 위치(화면 계산에만 쓰고 저장·전송하지 않는다)
   const meElRef = useRef<HTMLElement | null>(null)
   const gstepElRef = useRef<HTMLElement | null>(null) // 지금 단계의 주황 화살표 원(내 위치가 가까우면 작고 흐리게)
@@ -303,8 +325,6 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
   const moveRaf = useRef(0)
   const [locMode, setLocMode] = useState<'off' | 'follow' | 'free'>('off')
   const sheetRef = useRef<HTMLElement>(null)
-  const [routePick, setRoutePick] = useState<'from' | 'to' | null>(null)
-  const [routePicked, setRoutePicked] = useState<{ which: 'from' | 'to'; place: Place; n: number } | null>(null)
   const [overlay, setOverlay] = useState<RouteOverlay | null>(null)
   const [glFailed, setGlFailed] = useState(false) // 새 지도를 못 열었으면 카카오 지도로 계속한다
   const glPath = useMemo(() => {
@@ -316,9 +336,9 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
   useEffect(() => {
     if (glOn && !webglOk()) setGlFailed(true)
   }, [glOn])
-  const routePickRef = useRef<'from' | 'to' | null>(null)
-  const pickN = useRef(0)
+  const routePickRef = useRef(false)
   const lastFit = useRef(0)
+  const seenOverlay = useRef<RouteOverlay | null>(null)
   const pickingRef = useRef(false)
   const draftRef = useRef<Loc | null>(null)
   const keepRef = useRef<{ lat: number; lng: number; level: number } | null>(null)
@@ -371,10 +391,9 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
   const openReportRef = useRef<(id: string) => void>(() => {})
   const openSeedRef = useRef<(id: string) => void>(() => {})
   const pickRoutePlace = (lat: number, lng: number, name: string) => {
-    const which = routePickRef.current
-    if (!which) return false
-    setRoutePicked({ which, place: { name, lat, lng }, n: ++pickN.current })
-    setRoutePick(null)
+    if (!routePickRef.current) return false
+    chooseFrom({ name, lat, lng })
+    setRoutePick(false)
     return true
   }
   const reports = useReports((s) => s.reports)
@@ -405,6 +424,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
     })
   }, [reports, plans, period, offsetDays])
   const pgShown = useMemo(() => progress.items.filter((i) => pgStages.includes(i.stage)), [progress, pgStages])
+  myPosRef.current = myPos
   const ready = state.status === 'ready'
 
   useEffect(() => {
@@ -451,7 +471,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
         k.maps.event.addListener(map, 'dragstart', () => followOffRef.current())
         container.current.addEventListener('wheel', markMoved, { passive: true })
         k.maps.event.addListener(map, 'click', (e) => {
-          if (routePickRef.current) pickRoutePlace(e.latLng.getLat(), e.latLng.getLng(), `지도에서 고른 위치 (${e.latLng.getLat().toFixed(5)}, ${e.latLng.getLng().toFixed(5)})`)
+          if (routePickRef.current) pickRoutePlace(e.latLng.getLat(), e.latLng.getLng(), '지도에서 고른 위치')
           else if (pickingRef.current) setDraftPos({ lat: e.latLng.getLat(), lng: e.latLng.getLng() })
         })
         kRef.current = k
@@ -597,7 +617,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
         setSelectedReportId(null)
       }
       const pickOrSelect = (e: kakao.maps.event.MapMouseEvent) => {
-        if (routePickRef.current && e?.latLng) pickRoutePlace(e.latLng.getLat(), e.latLng.getLng(), `지도에서 고른 위치 (${e.latLng.getLat().toFixed(5)}, ${e.latLng.getLng().toFixed(5)})`)
+        if (routePickRef.current && e?.latLng) pickRoutePlace(e.latLng.getLat(), e.latLng.getLng(), '지도에서 고른 위치')
         else if (pickingRef.current && e?.latLng) setDraftPos({ lat: e.latLng.getLat(), lng: e.latLng.getLng() })
         else select()
       }
@@ -1181,7 +1201,10 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
   useEffect(() => {
     const k = kRef.current
     const map = mapRef.current
-    if (!ready || !k || !map || !overlay) return
+    if (!overlay) lastFit.current = 0 // 길을 닫았다 새로 열면 다시 맞춘다
+    if (!ready || !k || !map || !overlay || !active) return // 다른 탭에 있는 동안 온 길은 돌아왔을 때 맞춘다
+    const fresh = overlay !== seenOverlay.current
+    seenOverlay.current = overlay
     if (overlay.fitKey !== lastFit.current) {
       lastFit.current = overlay.fitKey
       if (overlay.guide) return // 안내 모드에서는 지금 단계로 맞춘다(아래 효과)
@@ -1193,6 +1216,10 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
       let cover = -1
       let at: kakao.maps.LatLng | null = null
       setTimeout(() => {
+        if (!container.current?.clientHeight) {
+          lastFit.current = 0 // 그 사이 탭을 떠났다: 돌아오면 다시 맞춘다
+          return
+        }
         map.relayout()
         cover = coverOf(container.current)
         fit()
@@ -1204,11 +1231,11 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
         if (lastFit.current !== key || !at || c.getLat() !== at.getLat() || c.getLng() !== at.getLng()) return
         if (Math.abs(coverOf(container.current) - cover) >= 8) fit()
       }, 450)
-    } else if (overlay.focus) {
+    } else if (overlay.focus && fresh) {
       const h = overlay.hits.find((x) => x.o.id === overlay.focus)
       if (h) map.panTo(new k.maps.LatLng(h.anchor[0], h.anchor[1]))
     }
-  }, [ready, overlay])
+  }, [ready, overlay, active])
 
   // 안내 모드: 지금 단계의 경로선을 굵게 강조하고 꺾는 곳에 표시를 놓고, 이 단계와 다음 단계가 보이게 맞춘다
   const guideN = overlay?.guide?.n ?? -1
@@ -1379,11 +1406,126 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
     setProgressMode(false)
     setProgressOpen(false)
   }
-  const closeSearch = () => {
-    setSearchOpen(false)
-    setSearchQ('')
-    searchInput.current?.blur()
+  // ×: 바로 앞 상태로. 처음으로 돌아왔는데 대화가 남아 있으면(답에서 길찾기를 눌러 온 때) 답을 다시 펼친다
+  const back = () => {
+    const next = mf.goBack(flow)
+    triedHere.current.add(next.view) // 되돌아온 화면에서는 위치를 다시 묻지 않는다
+    setFlow(next)
+    setRoutePick(false)
+    cancelHere()
+    if (next.view.screen === 'home') {
+      dropRoute()
+      setHomeQ('')
+      if (useChat.getState().open) sheetActions.expand()
+    }
   }
+  const chooseFrom = (p: Place, auto = false) => {
+    cancelHere()
+    setFlow((f) => (f.view.screen === 'search' ? mf.pickPlace(f, p) : mf.setFrom(f, p, auto)))
+  }
+  const choosePlace = (p: Place) => {
+    cancelHere()
+    setRoutePick(false)
+    setFlow((f) => mf.pickPlace(f, p))
+  }
+  const openList = (want: mf.Want, q = '') => {
+    leaveProgress()
+    setPanelOpen(false)
+    setRewardsOpen(false)
+    cancelHere()
+    setRoutePick(false)
+    setFlow((f) => mf.openSearch(f, want, { q }))
+  }
+  const pickOnMap = () => {
+    cancelHere()
+    searchInput.current?.blur()
+    setRoutePick(true)
+  }
+  // 지금 있는 곳: 눌러서 정할 때. 시범 지역 밖이어도 그대로 두고 길찾기가 알린다
+  const locateHere = async () => {
+    if (!hasGeo()) return setHere({ busy: false, msg: '이 브라우저에서는 현재 위치를 쓸 수 없어요.' })
+    const at = flowRef.current.view
+    const my = ++hereRun.current
+    setHere({ busy: true, msg: '' })
+    const pos = await locateOnce(8000, true)
+    if (my !== hereRun.current) return
+    const now = flowRef.current.view
+    if (now.screen !== at.screen || now.want !== at.want || now.to !== at.to) return
+    if (pos) chooseFrom({ name: '현재 위치', ...pos })
+    else setHere({ busy: false, msg: '현재 위치를 가져오지 못했어요. 위치 권한을 확인하거나 다른 방법으로 정해 주세요.' })
+  }
+  const flowRef = useRef(flow)
+  flowRef.current = flow
+  // 도착을 막 정했을 때: 위치를 쓸 수 있고 시범 지역 안이면 출발을 스스로 채운다. 못 채우면 조용히 그대로 둔다(되돌아온 화면에서는 다시 묻지 않는다)
+  const triedHere = useRef(new WeakSet<mf.View>())
+  useEffect(() => {
+    if (view0.screen !== 'start' || triedHere.current.has(view0)) return
+    triedHere.current.add(view0)
+    const my = ++hereRun.current
+    void (async () => {
+      const plan = startPlan(await readGeoPermission(), { hasPreset: false, hasFrom: false, hasGeo: hasGeo() })
+      if (plan === 'none' || my !== hereRun.current || flowRef.current.view !== view0) return
+      setHere({ busy: true, msg: '' })
+      const pos = myPosRef.current ?? (await locateOnce(5000))
+      const wg = pos ? await getWalkGraph() : null
+      if (my !== hereRun.current || flowRef.current.view !== view0) return
+      const r = resolveStart(pos, !!pos && !!wg && nearWalkNet(wg, [pos.lat, pos.lng], WALK_CFG.snapMaxM))
+      if (r.ok) chooseFrom(r.place, true)
+      else setHere({ busy: false, msg: '' })
+    })()
+    // 화면이 바뀔 때만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view0])
+  // 고른 장소(도착) 핀: 장소 시트·출발 고르기 동안 보인다
+  const pinAt = view0.screen === 'place' ? view0.place : view0.screen === 'start' ? view0.to : null
+  useEffect(() => {
+    const k = kRef.current
+    const map = mapRef.current
+    if (!ready || !k || !map || !pinAt) return
+    const at = new k.maps.LatLng(pinAt.lat, pinAt.lng)
+    const el = document.createElement('div')
+    el.className = 'mf-pin'
+    el.setAttribute('role', 'img')
+    el.setAttribute('aria-label', pinAt.name)
+    el.innerHTML = '<svg width="36" height="44" viewBox="0 0 36 44" aria-hidden="true" focusable="false"><path d="M18 43C18 43 34 28 34 17A16 16 0 0 0 2 17C2 28 18 43 18 43Z" fill="#d0342c" stroke="#fff" stroke-width="2"/><circle cx="18" cy="17" r="6" fill="#fff"/></svg>'
+    const pin = new k.maps.CustomOverlay({ position: at, content: el, map, xAnchor: 0.5, yAnchor: 1, zIndex: 12, clickable: false })
+    if (map.getLevel() > 4) map.setLevel(4)
+    map.setCenter(at)
+    const t = setTimeout(() => centerOnMe(at), 350) // 시트가 올라온 뒤 보이는 자리 가운데로
+    return () => {
+      clearTimeout(t)
+      pin.setMap(null)
+    }
+    // 좌표가 바뀔 때만 다시 그린다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, pinAt?.lat, pinAt?.lng])
+  // 검색 목록은 전체 화면이라 탭을 떠나거나 뒤로 가면 닫는다(돌아왔을 때 목록이 지도를 덮고 있지 않게)
+  useEffect(() => {
+    const leaveList = () => {
+      setRoutePick(false)
+      if (flowRef.current.view.screen !== 'search') return
+      cancelHere()
+      const next = mf.goBack(flowRef.current)
+      triedHere.current.add(next.view)
+      setFlow(next)
+      if (next.view.screen === 'home') dropRoute()
+    }
+    if (!active) return leaveList()
+    const onHash = (e: HashChangeEvent) => {
+      if (e.oldURL.includes('go=route') && !location.hash.includes('?')) leaveList()
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+    // 탭이 바뀔 때만 다시 건다(지금 상태는 flowRef로 읽는다)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active])
+  const fromPick = useRef(false) // 「지도에서 선택」을 닫고 돌아온 목록: 자판이 올라오지 않게 커서를 두지 않는다
+  // 다른 화면에서 이어 온 검색 목록은 입력칸에 커서를 둔다(이름을 들고 와 스스로 고르는 중이면 두지 않는다)
+  useLayoutEffect(() => {
+    if (searchOpen && active && !view0.auto && !fromPick.current) searchInput.current?.focus({ preventScroll: true })
+    fromPick.current = false
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchOpen])
   const stopMerry = () => {
     window.clearTimeout(merryTimer.current)
     merryKept = false
@@ -1397,7 +1539,9 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
     merryKept = true
     merryFromStart.current = false
     setMerry(true)
-    setSearchOpen(false) // 검색어는 남기고 결과 창만 닫아 지도가 보이게 한다
+    setHomeQ(text) // 검색어는 남기고 결과 창만 닫아 지도가 보이게 한다
+    setFlow(mf.homeFlow())
+    dropRoute()
     const r = searchInput.current?.getBoundingClientRect()
     searchInput.current?.blur()
     if (prefersCalm()) return setMerryLook(true)
@@ -1412,9 +1556,16 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
   useEffect(() => {
     if (merry && !xmas.on) stopMerry()
   }, [merry, xmas.on])
+  // 목록의 ×: 글자가 있으면 글자만 지우고(이어서 쓸 수 있게 커서를 둔다), 비어 있으면 닫는다
+  const clearQuery = () => {
+    setFlow((f) => mf.setQuery(f, ''))
+    searchInput.current?.focus({ preventScroll: true })
+  }
   const closeSearchByUser = () => {
     stopMerry()
-    closeSearch()
+    if (searchOpen) back()
+    else setHomeQ('')
+    searchInput.current?.blur()
   }
   useEffect(() => {
     if (!merryLook) return
@@ -1429,29 +1580,22 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
   }, [merryLook])
   useEffect(() => () => window.clearTimeout(merryTimer.current), [])
   const openSearch = () => {
-    if (searchOpen) return
-    leaveProgress()
-    setSearchOpen(true)
-    if (routeOpen) {
-      setRouteOpen(false)
-      setRoutePick(null)
-      setOverlay(null)
-      setRouteLaunch(null)
-    }
-    setPanelOpen(false)
-    setRewardsOpen(false)
+    if (!searchOpen) openList('place', homeQ)
   }
-  // 검색 칸의 「물어보기」: 검색을 닫고 대화 시트를 연다(글자가 있으면 그 글을 바로 묻는다)
+  // 검색 칸의 「물어보기」: 검색을 닫고 대화 시트를 연다
   const askFromSearch = (q: string) => {
-    closeSearch()
+    searchInput.current?.blur()
+    setFlow(mf.homeFlow())
+    dropRoute()
+    setHomeQ('')
     sheetActions.openAsk()
-    if (q) void askChat(q, { from: 'chat' })
+    void askChat(q, { from: 'chat' })
   }
-  const launchRoute = (l: { to?: Place; pair?: DemoPair }) => {
-    closeSearch()
-    setRoutePick(null)
-    setRouteLaunch({ ...l, n: ++launchN.current })
-    setRouteOpen(true)
+  // 질문의 답에서 길찾기: 같은 시트가 이어 받는다(대화는 남아 ×로 돌아온다)
+  const routeFromChat = (to: string | null, from: string | null) => setFlow(mf.routeFlow(mf.homeFlow(), to, from))
+  const closeAsk = () => {
+    closeChat()
+    sheetActions.reset()
   }
   const openReport = (id: string) => {
     setProgressOpen(false)
@@ -1509,7 +1653,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
   const selected = selectedId ? (BY_ID.get(selectedId) ?? null) : null
 
   // 지금 지도에 보이는 곳의 장애요소 요약(아래 시트)
-  const here = useMemo(() => {
+  const hereRows = useMemo(() => {
     const rows: HomeRow[] = []
     const mockIds = new Set(reports.filter(isMockReport).map((r) => r.id))
     if (!view || !layers.team) return rows
@@ -1528,7 +1672,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
     const order: Record<string, number> = { X: 0, TRIANGLE: 1, none: 2, O: 3 }
     return realFirst(rows.sort((a, b) => order[a.rating] - order[b.rating]), (row) => row.kind === 'report' && mockIds.has(row.id)) // 실제 제보가 모의·체험 제보보다 먼저
   }, [view, layers.team, reports, seedOverride])
-  const hereCount = (c: Category) => here.filter((r) => r.cat === c).length
+  const hereCount = (c: Category) => hereRows.filter((r) => r.cat === c).length
   // 핵심 3칸(어려운 곳·버스 불편·주의=지날 때 주의+주의 구역)에 이미 나온 분류는 펼침 목록에서 뺀다: 같은 숫자가 두 번 나오지 않게
   const restCats = CATEGORY_ORDER.filter((c) => c !== 'hard' && c !== 'boarding' && c !== 'caution' && c !== 'zone' && hereCount(c) > 0)
   // 상황 칩: 지금 켜진 레이어가 어떤 칩의 묶음과 같으면 그 칩이 골라진 것으로 보인다. 날씨가 비·눈이면 「비 오는 날」이 맨 앞.
@@ -1564,22 +1708,53 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
     return chipSummary(picked, counts)
   }, [picked, chips, view, pubData, pubVisible, myPos, routeOn])
 
-  const overlayOpen = flowOpen || panelOpen || routeOpen || picking || !!routePick || progressMode
+  const overlayOpen = flowOpen || panelOpen || picking || routePick || progressMode || view0.screen === 'place' || view0.screen === 'start' || routeOpen
   const behind = !!(selectedId || selectedReportId || pubSel)
-  // 대화 시트가 펼쳐진 동안 지도 위쪽 검색·칩 줄을 숨긴다(입력칸이 하나만 보이게). 접거나 닫으면 다시 보인다.
+  // 대화 시트가 있는 동안 위 막대는 물은 말 한 줄로 바뀐다(입력칸이 하나만 보이게)
   const chatSheetOpen = useChat((s) => s.open)
   const chatSheetAsking = useMapSheet((s) => s.asking)
   const chatSheetMode = useMapSheet((s) => s.mode)
-  const chatSheetFull = chatSheetMode === 'full' && sheetShown({ chatOpen: chatSheetOpen, asking: chatSheetAsking, active, suspended: overlayOpen || behind || searchOpen || !!clusterList })
+  const chatSuspended = overlayOpen || behind || searchOpen || !!clusterList
+  const chatShown = sheetShown({ chatOpen: chatSheetOpen, asking: chatSheetAsking, active, suspended: chatSuspended })
+  const chatSheetFull = chatShown && chatSheetMode === 'full'
+  const chatQ = useChat((s) => s.turns[s.turns.length - 1]?.q)
+  const guiding = !!overlay?.guide
+  // 위 막대가 검색창이 아닌 상태(장소·길찾기·질문): 칩·범례는 접는다
+  const barState = chatShown || view0.screen === 'place' || view0.screen === 'start' || routeOpen
+  // 장소·길 화면으로 넘어가면 「직접 고르기」 패널은 닫는다
+  useEffect(() => {
+    if (view0.screen !== 'home') setLayerOpen(false)
+    setLocBad(false) // 내 위치 실패 안내는 누른 화면에서만
+  }, [view0.screen])
+  // 화면이 바뀌어 누른 버튼이 사라졌으면 초점을 새 막대·시트로 옮긴다(입력칸에는 두지 않아 자판이 올라오지 않는다)
+  const focusSpot = routePick ? '.rf-pick button' : guiding ? '.rt-guide .rt-g-btns button' : chatShown ? (chatSheetFull ? '.ac-sheet .ms-grip' : '.ac-sheet .ms-peek') : searchOpen ? '.ps button, .hm-search-x' : view0.screen === 'place' || view0.screen === 'start' ? '.mf-sheet .mf-title' : routeOpen ? '.mf-bar button' : '.hm-grip-btn, .hm-sheet .ps-row'
+  const focusSeen = useRef(false)
+  useEffect(() => {
+    if (!focusSeen.current) {
+      focusSeen.current = true // 처음 열릴 때는 건드리지 않는다
+      return
+    }
+    if (!active) return
+    // 새 화면이 그려지고 뒤로 물러난 것이 정리된 다음 프레임에
+    const t = window.setTimeout(() => {
+      const at = document.activeElement
+      const lost = !at || at === document.body || at.getClientRects().length === 0 || !!at.closest('[inert]')
+      if (!lost) return
+      const el = [...document.querySelectorAll<HTMLElement>('.bm ' + focusSpot.split(', ').join(', .bm '))].find((x) => x.getClientRects().length > 0 && !x.closest('[inert]') && !(x as HTMLButtonElement).disabled)
+      el?.focus({ preventScroll: true })
+    }, 60)
+    return () => window.clearTimeout(t)
+  }, [focusSpot, view0, active])
   // 대화 시트가 펼쳐진 동안: 뒤 지도의 점·요약 시트가 Tab과 화면 읽기에 잡히지 않게 한다(지도 끌기·확대는 그대로 둔다). 접거나 닫으면 원래대로 돌린다.
   useEffect(() => {
     if (!chatSheetFull) return
     const root = container.current
     const back = sheetRef.current
-    const release = root ? holdBack(root) : undefined
-    back?.setAttribute('inert', '')
+    // 초점을 먼저 옮긴 뒤 감춘다(초점이 있는 것을 화면 읽기에서 빼지 않게)
     const at = document.activeElement
     if (at && (root?.contains(at) || back?.contains(at))) document.querySelector<HTMLElement>('.ac-sheet .ms-grip')?.focus({ preventScroll: true })
+    const release = root ? holdBack(root) : undefined
+    back?.setAttribute('inert', '')
     return () => {
       release?.()
       back?.removeAttribute('inert')
@@ -1718,6 +1893,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
           centerOnMe(at)
         }
         firstFixRef.current = false
+        setLocBad(false)
         setLocMsg(followRef.current ? `내 위치를 따라가고 있어요 (오차 약 ${Math.round(acc / 10) * 10}m)` : `내 위치예요 (오차 약 ${Math.round(acc / 10) * 10}m)`)
       },
       (err) => {
@@ -1725,6 +1901,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
           wantLocRef.current = false
           haltWatch()
           setFollow(false)
+          setLocBad(true)
           setLocMsg('위치를 가져오지 못했어요. 브라우저에서 위치를 허용해 주세요.')
         } else setLocMsg('내 위치를 찾고 있어요…')
       },
@@ -1736,12 +1913,14 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
     haltWatch()
     stopCompass()
     setFollow(false)
+    setLocBad(false)
     setLocMsg('')
   }
   const locateMe = () => {
     const map = mapRef.current
     if (!kRef.current || !map) return
     if (!('geolocation' in navigator)) {
+      setLocBad(true)
       setLocMsg('이 기기에서는 현재 위치를 쓸 수 없어요.')
       return
     }
@@ -1760,6 +1939,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
     wantLocRef.current = true
     firstFixRef.current = true
     setFollow(true)
+    setLocBad(false)
     setLocMsg('내 위치를 찾고 있어요…')
     beginWatch()
   }
@@ -1804,15 +1984,17 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
     ro.observe(mid)
     return () => ro.disconnect()
   }, [overlayOpen])
-  const { gripProps } = useSheetSnap(sheetRef, snap, setSnap, overlayOpen, revealSelected)
+  const sheetSnap: Snap = chatShown ? 0 : snap // 대화를 접어 둔 동안에는 아래를 비운다
+  const { gripProps } = useSheetSnap(sheetRef, sheetSnap, setSnap, overlayOpen, revealSelected, chatShown)
   // 보이지 않는 단계의 버튼은 키보드로 닿지 않게 한다
   useEffect(() => {
     const sheet = sheetRef.current
     if (!sheet) return
     const apply = () => {
       const sheetLike = getComputedStyle(sheet).transform !== 'none' // 큰 화면의 왼쪽 패널은 모두 보인다
-      sheet.querySelector('.hm-s-mid')?.toggleAttribute('inert', sheetLike && snap === 0)
-      sheet.querySelector('.hm-more')?.toggleAttribute('inert', sheetLike && snap !== 2)
+      sheet.querySelector('.hm-grip')?.toggleAttribute('inert', sheetLike && chatShown) // 대화가 떠 있는 동안 단계는 고정(「내 위치」만 남는다)
+      sheet.querySelector('.hm-s-mid')?.toggleAttribute('inert', sheetLike && (chatShown || sheetSnap === 0))
+      sheet.querySelector('.hm-more')?.toggleAttribute('inert', sheetLike && (chatShown || sheetSnap !== 2))
     }
     apply()
     window.addEventListener('resize', apply)
@@ -1821,7 +2003,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
       window.removeEventListener('resize', apply)
       window.removeEventListener('wheelmap:viewchange', apply)
     }
-  }, [snap, overlayOpen])
+  }, [sheetSnap, overlayOpen, chatShown])
 
   useEffect(() => {
     openReportRef.current = openReport
@@ -1835,6 +2017,18 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
     if (k && map) map.setCenter(new k.maps.LatLng(it.lat, it.lng))
   }
   const pickRow = (r: HomeRow) => (r.kind === 'seed' ? openSeed(r.id) : openReport(r.id))
+
+  const locateBtn = (
+    <button
+      type="button"
+      className={'hm-locate' + (locMode === 'follow' ? ' on' : locMode === 'free' ? ' free' : '')}
+      onClick={locateMe}
+      aria-pressed={locMode !== 'off'}
+      aria-label={locMode === 'follow' ? '내 위치 따라가기 끄기' : locMode === 'free' ? '내 위치로 돌아가 따라가기' : '내 위치로 이동'}
+    >
+      내 위치
+    </button>
+  )
 
   return (
     <div className="bm">
@@ -1874,7 +2068,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
         )}
 
         <div className="hm-panel">
-        <header className={'hm-top' + (routeOpen || behind ? ' hm-top--route' : '') + (searchOpen ? ' hm-top--search' : '') + (progressMode ? '' : ' hm-top--chips') + (picking ? ' hm-top--pick' : '') + (chatSheetFull ? ' hm-top--ask' : '')}>
+        <header className={'hm-top' + (behind || guiding ? ' hm-top--route' : '') + (searchOpen ? ' hm-top--search' : '') + (searchOpen && active ? ' hm-top--full' : '') + (progressMode ? '' : ' hm-top--chips') + (picking || routePick ? ' hm-top--pick' : '') + (routePick ? ' hm-top--rpick' : '') + (barState ? ' hm-top--bar' : '')}>
           <div className="hm-card">
             <div className="hm-bar hm-bar--desk">
               <h1 className="hm-brand">
@@ -1884,45 +2078,67 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
               </h1>
             </div>
             <div className="hm-searchrow">
+              {barState ? (
+                chatShown ? <AskBar q={chatQ} onClose={closeAsk} /> : <FlowBar view={view0} onEdit={(w) => openList(w, w === 'place' ? (view0.place?.name ?? '') : '')} onSwap={() => setFlow(mf.swapEnds)} onBack={back} />
+              ) : (
               <div className={'hm-search' + (searchOpen ? ' on' : '')}>
                 <input
                   ref={searchInput}
                   type="search"
                   className="hm-search-input"
-                  value={searchQ}
-                  placeholder="어디로 가세요?"
-                  aria-label="장소 검색"
+                  value={searchOpen ? view0.q : homeQ}
+                  placeholder={view0.want === 'from' ? '어디서 출발하세요?' : '어디로 갈까요?'}
+                  aria-label={view0.want === 'from' ? '출발 검색' : view0.want === 'to' ? '도착 검색' : '장소 검색'}
                   aria-controls="map-search-results"
                   aria-expanded={searchOpen}
                   enterKeyHint="search"
                   autoComplete="off"
                   autoCorrect="off"
                   onFocus={openSearch}
+                  onClick={openSearch}
                   onChange={(e) => {
-                    setSearchQ(e.target.value)
-                    tryMerry(e.target.value, (e.nativeEvent as InputEvent).isComposing === true)
+                    const v = e.target.value
+                    if (searchOpen) setFlow((f) => mf.setQuery(f, v))
+                    else openList('place', v) // 목록이 닫힌 뒤에도 커서가 남아 있으면 다시 연다
+                    tryMerry(v, (e.nativeEvent as InputEvent).isComposing === true)
                   }}
                   onCompositionEnd={(e) => tryMerry(e.currentTarget.value, false)}
                   onKeyDown={(e) => e.key === 'Escape' && closeSearchByUser()}
                 />
                 {searchOpen && (
-                  <button type="button" className="hm-search-x" aria-label="검색 닫기" onClick={closeSearchByUser}>
+                  <button type="button" className="hm-search-x" aria-label={view0.q ? '글자 지우기' : '검색 닫기'} onClick={view0.q ? clearQuery : closeSearchByUser}>
                     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                       <path d="m4 4 10 10M14 4 4 14" />
                     </svg>
                   </button>
                 )}
               </div>
-              <button type="button" className="hm-iconbtn" onClick={() => setLayerOpen((v) => !v)} aria-expanded={layerOpen} aria-label="지도에 보여 줄 것 직접 고르기" title="직접 고르기">
+              )}
+              {!barState && !searchOpen && <button type="button" className="hm-iconbtn" onClick={() => setLayerOpen((v) => !v)} aria-expanded={layerOpen} aria-label="지도에 보여 줄 것 직접 고르기" title="직접 고르기">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M11 3 2.5 7.5 11 12l8.5-4.5L11 3Z" />
                   <path d="m2.5 11.5 8.5 4.5 8.5-4.5M2.5 15.5 11 20l8.5-4.5" />
                 </svg>
-              </button>
+              </button>}
             </div>
           </div>
-          {searchOpen && <PlaceSearchPanel k={kObj} query={searchQ} onPlace={(p) => launchRoute({ to: p })} onPair={(p) => launchRoute({ pair: p })} onAsk={askFromSearch} />}
-          {merryLook && !searchOpen && !routeOpen && (
+          {searchOpen && (
+            <PlaceSearchPanel
+              key={view0.want}
+              k={kObj}
+              query={view0.q}
+              want={view0.want}
+              auto={view0.auto}
+              onNoMatch={() => setFlow(mf.stopAuto)}
+              onPlace={choosePlace}
+              onPair={view0.want !== 'from' && !view0.from && !view0.to ? (p) => setFlow((f) => mf.pickPair(f, p)) : undefined}
+              here={here}
+              onHere={() => void locateHere()}
+              onPickMap={pickOnMap}
+              onAsk={view0.want === 'place' ? askFromSearch : undefined}
+            />
+          )}
+          {merryLook && view0.screen === 'home' && !chatShown && (
             <div className="xm-band" role="status">
               <b>메리 크리스마스!</b>
               <button type="button" onClick={closeSearchByUser}>되돌리기</button>
@@ -1999,35 +2215,26 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
           )}
         </header>
         {!overlayOpen && (
-          <section ref={sheetRef} className={'hm-sheet' + (behind ? ' is-behind' : '')} data-sheet data-snap={snap} aria-label="이 지역 요약">
+          <section ref={sheetRef} className={'hm-sheet' + (behind ? ' is-behind' : '')} data-sheet data-snap={sheetSnap} aria-label="추천 경로와 이 지역 장애요소">
             <div className="hm-grip" {...gripProps}>
-              <button type="button" className="hm-grip-btn" data-grip aria-expanded={snap > 0} aria-label={SNAP_BTN[snap].label} title={SNAP_BTN[snap].label}>
+              <button type="button" className="hm-grip-btn" data-grip aria-expanded={sheetSnap > 0} aria-label={SNAP_BTN[sheetSnap].label} title={SNAP_BTN[sheetSnap].label}>
                 <span className="hm-grip-bar" aria-hidden="true" />
               </button>
-              <div className="hm-s-head">
-                <h2 className="hm-title">
-                  {!view ? '지도를 불러오고 있어요' : here.length > 0 ? `장애요소 ${here.length}곳` : '여기에는 등록된 장애요소가 없어요'}
-                </h2>
-              </div>
             </div>
-            <button
-              type="button"
-              className={'hm-locate' + (locMode === 'follow' ? ' on' : locMode === 'free' ? ' free' : '')}
-              onClick={locateMe}
-              aria-pressed={locMode !== 'off'}
-              aria-label={locMode === 'follow' ? '내 위치 따라가기 끄기' : locMode === 'free' ? '내 위치로 돌아가 따라가기' : '내 위치로 이동'}
-            >
-              내 위치
-            </button>
+            {locateBtn}
             <div className="hm-s-mid">
               {locMsg && (
                 <Sentences as="p" className="hm-eyebrow" role="status">
                   {locMsg}
                 </Sentences>
               )}
+              <RecommendList onPair={(p) => setFlow((f) => mf.pickPair(f, p))} />
             </div>
             <div className="hm-more">
-              {here.length > 0 && restCats.length > 0 && (
+              <h3 className="hm-title">
+                {!view ? '지도를 불러오고 있어요' : hereRows.length > 0 ? `장애요소 ${hereRows.length}곳` : '여기에는 등록된 장애요소가 없어요'}
+              </h3>
+              {hereRows.length > 0 && restCats.length > 0 && (
                 <>
                   <ul className="hm-counts" aria-label="종류별 개수">
                     {restCats.map((c) => (
@@ -2044,12 +2251,11 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
                   {t}
                 </p>
               ))}
-              <h3>이 지역 장애요소</h3>
-              {here.length === 0 ? (
+              {hereRows.length === 0 ? (
                 <p className="lr-empty">지도를 움직이거나 확대해 보세요.</p>
               ) : (
                 <ul className="lr-list">
-                  {here.slice(0, 40).map((r) => (
+                  {hereRows.slice(0, 40).map((r) => (
                     <HomeListRow key={r.key} r={r} onPick={pickRow} />
                   ))}
                 </ul>
@@ -2179,41 +2385,49 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
           </a>
         )}
 
-        {routeOpen && (
+        <MapFlowSheet
+          view={view0}
+          hidden={routePick || flowOpen || picking}
+          here={here}
+          locFail={locBad ? locMsg : ''}
+          onBack={back}
+          onRole={(r) => setFlow((f) => mf.chooseRole(f, r))}
+          onHere={() => void locateHere()}
+          onPickMap={pickOnMap}
+          onType={() => openList('from')}
+          locate={locateBtn}
+        />
+        {route?.from && route.to && (
           <RoutePanel
-            key={routeLaunch?.n ?? 0}
-            startTo={routeLaunch?.to ?? null}
-            startPair={routeLaunch?.pair ?? null}
+            from={route.from}
+            to={route.to}
+            hidden={!routeOpen || routePick}
+            onFrom={(p) => setFlow((f) => mf.setFrom(f, p))}
             onLocate={locateMe}
             onStopLocate={stopLocate}
             myPos={myPos}
             locMode={locMode}
-            initialMode={start.mode}
-            presetFrom={start.from}
-            presetTo={start.to}
-            k={kObj}
+            takeBus={busOnce.take}
+            onClose={back}
             barriers={BARRIERS}
             seedRatings={seedOverride}
             reports={reports}
-            picked={routePicked}
-            picking={routePick}
-            onPickRequest={setRoutePick}
             onOverlay={setOverlay}
             onOpenSeed={openSeed}
             onOpenReport={openReport}
-            onClose={() => {
-              setRouteOpen(false)
-              setRoutePick(null)
-              setOverlay(null)
-              setRouteLaunch(null)
-            }}
           />
         )}
 
         {routePick && (
           <div className="rf-pick" role="status">
-            <Sentences as="span">{`${routePick === 'from' ? '출발' : '도착'} 위치를 지도에서 눌러 주세요. 핀을 눌러도 돼요.`}</Sentences>
-            <button type="button" onClick={() => setRoutePick(null)}>
+            <Sentences as="span">{`${view0.screen !== 'search' || view0.want === 'from' ? '출발 ' : view0.want === 'to' ? '도착 ' : ''}위치를 지도에서 눌러 주세요. 핀을 눌러도 돼요.`}</Sentences>
+            <button
+              type="button"
+              onClick={() => {
+                fromPick.current = view0.screen === 'search'
+                setRoutePick(false)
+              }}
+            >
               닫기
             </button>
           </div>
@@ -2301,7 +2515,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
           />
         )}
       </div>
-      <MapChatSheet active={active} suspended={overlayOpen || behind || searchOpen || !!clusterList} />
+      <MapChatSheet active={active} suspended={chatSuspended} onRoute={routeFromChat} />
     </div>
   )
 }

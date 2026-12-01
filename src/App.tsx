@@ -103,7 +103,7 @@ export default function App() {
             <m.div
               className="app-keep"
               hidden={!onMap}
-              aria-hidden={!onMap}
+              inert={!onMap}
               initial={false}
               variants={{ on: { opacity: [0, 1], x: [nav.dir * PAGE_SHIFT, 0], transition: pageTr }, off: { opacity: 0, transition: { duration: 0 } } }}
               animate={onMap ? 'on' : 'off'}

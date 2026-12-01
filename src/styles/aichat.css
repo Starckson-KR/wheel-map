@@ -379,21 +379,6 @@ html[data-page-hidden] .ac-caret, html[data-page-hidden] .ac-dot { animation-pla
   font-size: var(--fs-small);
   font-weight: 600;
 }
-.bm.ac-root button.ms-x {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 0;
-  border-radius: var(--r-full);
-  background: none;
-  color: var(--text-sub);
-}
 
 .ms-body {
   flex: 1 1 auto;
@@ -465,33 +450,8 @@ html[data-page-hidden] .ac-caret, html[data-page-hidden] .ac-dot { animation-pla
   padding: 0 var(--s-2) 0 var(--s-4);
   border-top: 1px solid var(--line);
 }
-.bm.ac-root button.ms-peek {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 56px;
-  min-height: 56px;
-  padding: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--text-strong);
-  font-size: var(--fs-body);
-  font-weight: 600;
-  text-align: left;
-}
-.ms-peek svg { flex: none; color: var(--text-sub); }
-.ms-peek-q { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-/* 지도 검색 칸의 「물어보기」 줄 */
-.bm button.ps-ask { border-bottom: 1px solid var(--line); }
-.ps-ask-t { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.ps-ask-t svg { flex: none; color: var(--ac-link, var(--blue-700)); }
-
 @media (hover: hover) and (pointer: fine) {
-  .bm.ac-root button.ms-new:hover:not(:disabled),
-  .bm.ac-root button.ms-x:hover:not(:disabled) { background-color: var(--grey-100); }
+  .bm.ac-root button.ms-new:hover:not(:disabled) { background-color: var(--grey-100); }
   .bm.ac-root .ms-ex button:hover:not(:disabled) { color: var(--ac-link); }
 }
 @media (prefers-reduced-motion: reduce) { .bm.ac-root.ac-sheet { animation: none; } }

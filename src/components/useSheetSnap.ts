@@ -14,7 +14,7 @@ type Nodes = { el: HTMLElement; mid: HTMLElement | null; more: HTMLElement | nul
 const px = (el: HTMLElement, name: string) => parseFloat(getComputedStyle(el).getPropertyValue(name)) || 0
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
 /** 눌렀을 때 다음 단계 */
-const NEXT_SNAP: Record<Snap, Snap> = { 0: 2, 1: 2, 2: 0 } // 11/18: 접힌 단계에 칩이 없어져 최소와 기본은 같은 높이다. 눌러서는 바로 펼친다
+const NEXT_SNAP: Record<Snap, Snap> = { 0: 1, 1: 2, 2: 0 }
 /** 내용이 나타날 때 올라오는 거리(px) */
 const RISE_MID = 8
 const RISE_MORE = 10
@@ -25,7 +25,7 @@ function stops(el: HTMLElement): [number, number, number] {
   return [Math.max(0, h - px(el, '--vis-min')), Math.max(0, h - px(el, '--vis-mid')), 0]
 }
 
-export function useSheetSnap(sheetRef: React.RefObject<HTMLElement | null>, snap: Snap, setSnap: (s: Snap) => void, mountKey: unknown, onSettled?: () => void) {
+export function useSheetSnap(sheetRef: React.RefObject<HTMLElement | null>, snap: Snap, setSnap: (s: Snap) => void, mountKey: unknown, onSettled?: () => void, locked = false) {
   const ctl = useRef<Ctl | null>(null)
   const run = useRef<SpringRun | null>(null)
   const nodes = useRef<Nodes | null>(null)
@@ -35,6 +35,8 @@ export function useSheetSnap(sheetRef: React.RefObject<HTMLElement | null>, snap
   const prev = useRef<{ el: HTMLElement | null; snap: Snap }>({ el: null, snap })
   const snapRef = useRef(snap)
   snapRef.current = snap
+  const lockedRef = useRef(locked) // 대화가 떠 있는 동안: 단계가 고정이라 끌기·누르기를 받지 않는다
+  lockedRef.current = locked
   const settledRef = useRef(onSettled)
   settledRef.current = onSettled
 
@@ -91,7 +93,7 @@ export function useSheetSnap(sheetRef: React.RefObject<HTMLElement | null>, snap
 
   const begin = (id: number, y: number): boolean => {
     const el = sheetRef.current
-    if (!el || getComputedStyle(el).transform === 'none') return false // 큰 화면의 왼쪽 패널은 끌지 않는다
+    if (!el || lockedRef.current || getComputedStyle(el).transform === 'none') return false // 큰 화면의 왼쪽 패널은 끌지 않는다
     const base = run.current ? run.current.cancel().y : new DOMMatrix(getComputedStyle(el).transform).m42
     run.current = null
     const st = (cache.current = stops(el))
@@ -141,6 +143,13 @@ export function useSheetSnap(sheetRef: React.RefObject<HTMLElement | null>, snap
     if (!el) return
     const was = prev.current
     prev.current = { el, snap }
+    if (locked) {
+      // 끄는 중에 고정됐으면 놓는다(정해 둔 단계가 반영될 일이 없어 그대로 두면 풀리지 않는다)
+      const held = ctl.current !== null || pending.current !== null
+      ctl.current = null
+      pending.current = null
+      if (held && was.snap === snap && !run.current) settle(el)
+    }
     if (pending.current !== null) {
       pending.current = null
       if (!run.current && !ctl.current) settle(el)
@@ -155,7 +164,7 @@ export function useSheetSnap(sheetRef: React.RefObject<HTMLElement | null>, snap
     const st = stops(el)
     const from = run.current ? run.current.cancel().y : st[was.snap]
     animateTo(el, from, st[snap], 0)
-  }, [snap, mountKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [snap, mountKey, locked]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 목록 위에서의 끌기(터치): 펼침 상태에서는 목록 맨 위에서 아래로 당길 때만 시트가 내려가고, 그 밖에는 목록이 스크롤된다.
   // 접힌 상태에서는 목록 영역을 눌러 끌어도 시트가 움직인다.
@@ -226,7 +235,7 @@ export function useSheetSnap(sheetRef: React.RefObject<HTMLElement | null>, snap
     // 손잡이·제목 줄을 누르거나(키보드는 손잡이 버튼) 하면 다음 단계로: 최소 → 기본 → 펼침 → 최소. 끌기 뒤의 클릭, 안의 다른 버튼 클릭은 건너뛴다.
     onClick: (e: React.MouseEvent<HTMLElement>) => {
       if ((e.target as HTMLElement).closest('button:not([data-grip])')) return
-      if (performance.now() - draggedAt.current < 400) return
+      if (lockedRef.current || performance.now() - draggedAt.current < 400) return
       const el = sheetRef.current
       if (!el || getComputedStyle(el).transform === 'none') return // 큰 화면의 왼쪽 패널
       setSnap(NEXT_SNAP[snapRef.current])

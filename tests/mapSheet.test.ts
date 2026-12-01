@@ -1,7 +1,7 @@
 // 실행: node --import ./scripts/registerTs.mjs --test tests/mapSheet.test.ts
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { engineFromStatus, probeEngine, sheetShown, sheetTurns, ensureEngineProbe, useMapSheet, sheetActions } from '../src/lib/aiSearch/mapSheet.ts'
+import { engineFromStatus, homeChatShown, probeEngine, sheetShown, sheetTurns, ensureEngineProbe, useMapSheet, sheetActions } from '../src/lib/aiSearch/mapSheet.ts'
 import { newTurn } from '../src/lib/aiSearch/chat.ts'
 
 test('엔진 켜짐 판별: 400·413·429는 켜짐, 404·405·503·403은 꺼짐, 그 밖은 모름', () => {
@@ -51,6 +51,19 @@ test('시트가 보이는 조건: 지도 탭이 보이고, 앞에 다른 화면�
   assert.equal(sheetShown({ ...base, asking: true }), true)
   assert.equal(sheetShown({ ...base, chatOpen: true, active: false }), false, '다른 탭이면 안 보임')
   assert.equal(sheetShown({ ...base, chatOpen: true, suspended: true }), false, '길찾기·상세가 앞에 있으면 안 보임')
+})
+
+test('홈을 덮는 대화: 홈에서 연 것만. 지도에서 이어 간 대화는 홈으로 나가도 덮지 않고 시트를 닫으면 풀린다', () => {
+  assert.equal(homeChatShown({ chatOpen: true, onMap: false }), true)
+  assert.equal(homeChatShown({ chatOpen: true, onMap: true }), false)
+  assert.equal(homeChatShown({ chatOpen: false, onMap: false }), false)
+  sheetActions.own()
+  sheetActions.peek()
+  sheetActions.expand()
+  sheetActions.openAsk()
+  assert.equal(useMapSheet.getState().onMap, true)
+  sheetActions.reset()
+  assert.equal(useMapSheet.getState().onMap, false)
 })
 
 test('시트 동작: 열기·접기·펼치기·닫기', () => {

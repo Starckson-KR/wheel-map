@@ -20,10 +20,12 @@ const TOPIC_LABEL: Record<Topic, string> = {
   howto: '제보·이용 방법',
 }
 
-export default function AppResultView({ result, onHelp }: { result: AppResult; onHelp: () => void }) {
+/** onRoute: 길찾기를 화면 이동 없이 이어 받을 때(지도 시트) */
+export default function AppResultView({ result, onHelp, onRoute }: { result: AppResult; onHelp: () => void; onRoute?: (to: string | null, from: string | null) => void }) {
   const { r, ans } = result
 
   const open = (intent: MovableIntent, question: string, slots?: Slots) => {
+    if (intent === 'route' && onRoute) return onRoute(slots?.to ?? null, slots?.from ?? null)
     const t = targetFor(intent, question, slots)
     if (t.hash === null) onHelp()
     else leaveChat(t.hash)

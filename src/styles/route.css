@@ -7,11 +7,11 @@
   display: none;
 }
 
-/* 모바일: 펼친 시트는 화면의 아래쪽 52%. 결과가 나온 직후의 낮은 시트(.rt-low)는 맨 아래 규칙 */
+/* 모바일: 펼친 시트는 화면의 아래쪽 60%. 결과가 나온 직후의 낮은 시트(.rt-low)는 맨 아래 규칙 */
 @media (max-width: 767px) {
   :root:not([data-view='desktop']) .rp.rt {
     inset: auto 0 0 0;
-    height: 52%;
+    height: 60%;
     padding-top: 0;
     border-radius: var(--r-xl) var(--r-xl) 0 0;
     box-shadow: var(--shadow-sheet);
@@ -34,7 +34,7 @@
 /*  data-view="mobile" 강제 보기용(위 미디어쿼리와 같은 규칙)  */
 :root[data-view='mobile'] .rp.rt {
     inset: auto 0 0 0;
-    height: 52%;
+    height: 60%;
     padding-top: 0;
     border-radius: var(--r-xl) var(--r-xl) 0 0;
     box-shadow: var(--shadow-sheet);
@@ -77,9 +77,7 @@
   margin: 0;
 }
 
-.rt-pairs,
 .rt-hits,
-.rt-results,
 .rt-plain {
   display: grid;
   margin: 0;
@@ -92,201 +90,7 @@
   font-size: var(--fs-small);
 }
 
-.rt-wrap {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-}
-
-.bm button.rt-pair {
-  border-bottom: 1px solid var(--grey-100);
-}
-
-.bm button.rt-pair.on .lr-title {
-  color: var(--blue-700);
-}
-
-.bm button.rt-pair.on .lr-chev {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 14 14' fill='none' stroke='%231b64da' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7.5l2.8 2.8L11 4.8'/%3E%3C/svg%3E");
-}
-
-/* 입력 상태(결과 없음): 입력칸과 「길찾기」 버튼이 처음부터 다 보이도록 안쪽 간격을 줄인다 */
-.rp.rt.rt-input {
-  gap: var(--s-2);
-}
-.rt-input .rf-card {
-  gap: 6px;
-  padding: var(--s-3);
-}
-.rt-input .tr-tabs {
-  padding: 2px;
-}
-.rt-input .rt-place {
-  gap: 4px;
-  padding: 8px var(--s-3) var(--s-3);
-}
-/* 도착 칸처럼 버튼이 하나뿐이면 입력칸 옆에 한 줄로(두 개면 아래 줄로 내려간다) */
-.bm .rt-input .rt-row input[type='search'] {
-  flex-basis: 120px;
-  min-width: 0;
-}
-.rt-input .rt-place legend {
-  margin-bottom: 2px;
-}
-/* 입력 상태 시트는 내용 높이에 맞추되 화면의 60%까지만(지도가 40% 이상 보이게) 키운다. 「길찾기」 버튼은 도착 칸 바로 아래 제자리에 두어(붙박이 아님) 입력칸을 가리지 않는다. 내용이 더 길면(추천 경로 등) 버튼 아래만 스크롤된다 */
-@media (max-width: 767px) {
-  :root:not([data-view='desktop']) .rp.rt.rt-input {
-    height: auto;
-    max-height: 60%;
-    padding-bottom: 32px; /* 「길찾기」 버튼 아래 끝이 가운데 [제보] 원 위 끝보다 8px 이상 위에 오게 */
-  }
-}
-:root[data-view='mobile'] .rp.rt.rt-input {
-  height: auto;
-  max-height: 60%;
-  padding-bottom: 32px;
-}
-
-/* 입력칸에 커서가 있는 동안 휴대폰에서는 시트를 위쪽까지 키워, 도착 입력칸과 결과가 키보드에 가려지지 않게 한다 */
-@media (max-width: 767px) {
-  :root:not([data-view='desktop']) .rp.rt.rt-typing {
-    height: calc(100% - var(--safe-top) - 8px);
-    max-height: none;
-  }
-}
-:root[data-view='mobile'] .rp.rt.rt-typing {
-  height: calc(100% - var(--safe-top) - 8px);
-  max-height: none;
-}
-
-/* 개발 서버에만 있는 「경로 방식」 탭이 붙으면(48px) 버튼이 잘리지 않게 그만큼 더 키운다. 배포본에는 탭이 없다 */
-@media (max-width: 767px) {
-  :root:not([data-view='desktop']) .rp.rt.rt-input:not(.rt-typing):has(.tr-tabs) {
-    max-height: 66%;
-  }
-}
-:root[data-view='mobile'] .rp.rt.rt-input:not(.rt-typing):has(.tr-tabs) {
-  max-height: 66%;
-}
-
-/* 검색 카드: 출발 → 도착 순서. 추천 경로는 입력이 비어 있을 때만 그 아래에 작게 */
-.rt-search {
-  gap: var(--s-2);
-  padding: 0;
-  border: 0;
-  background: none;
-}
-.rt-search[hidden] {
-  display: none;
-}
-.rt-recommend h3 {
-  color: var(--text-sub);
-  font-size: var(--fs-small);
-}
-.rt-recommend .rt-pair .lr-title {
-  font-size: var(--fs-small);
-}
-
-/* 직접 검색 */
-.rt-place {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: var(--s-3) var(--s-4) var(--s-4);
-  border: 0;
-  border-radius: var(--r-lg);
-  background: var(--grey-100);
-}
-
-/* legend는 기본 모양이면 테두리 위에 걸쳐 그려진다. 일반 줄처럼 안쪽 맨 위에 둔다 */
-.rt-place legend {
-  float: left;
-  width: 100%;
-  margin: 0 0 var(--s-1);
-  padding: 0;
-  color: var(--text-sub);
-  font-size: var(--fs-small);
-  font-weight: 600;
-}
-.rt-place legend + * {
-  clear: both;
-}
-
-.rt-val {
-  margin: 0;
-}
-
-/* 출발 칸을 접어 둔 한 줄: 「출발 내 위치 ›」. 누르면 바꾸는 칸이 펼쳐진다 */
-.bm button.rt-fold {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  width: 100%;
-  min-height: 48px;
-  padding: 0 var(--s-4);
-  border-radius: var(--r-lg);
-  background: var(--grey-100);
-  text-align: left;
-}
-.rt-fold-l {
-  flex: none;
-  color: var(--text-sub);
-  font-size: var(--fs-small);
-  font-weight: 600;
-}
-.rt-fold strong {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rt-fold .lr-chev {
-  margin-left: auto;
-}
-
-.rt-row {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.bm .rt-row input[type="search"] {
-  flex: 1 1 140px;
-  width: auto;
-  background: var(--bg);
-}
-.bm .rt-place .rt-row button:not(.on) {
-  background: var(--bg);
-}
-
-.bm .rt-row button.on {
-  background: var(--blue-50);
-  color: var(--blue-700);
-}
-
-.bm .rt-results button {
-  display: grid;
-  gap: 2px;
-  width: 100%;
-  text-align: left;
-  padding: var(--s-2) var(--s-3);
-}
-
 /* 결과 */
-.rt-alert,
-.rt-warn {
-  padding: var(--s-3) var(--s-4);
-  border-radius: var(--r-md);
-  background: var(--r-x-soft);
-  color: var(--r-x-text);
-  font-size: var(--fs-small);
-}
-
-.rt-warn {
-  background: var(--amber-50);
-  color: var(--amber-700);
-}
-
 .rt-noalt {
   color: var(--r-x-text);
 }
@@ -567,36 +371,6 @@
   background: var(--primary-weak);
 }
 
-.rt-pair-sum {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-2);
-  padding: var(--s-1) 0;
-}
-
-.rt-pair-name {
-  min-width: 0;
-  color: var(--text-strong);
-  font-size: var(--fs-sub);
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-/* 위치를 못 얻어 전남대에서 출발했을 때만 보이는 한 줄 */
-.rt-pair-name .rt-noloc {
-  display: block;
-  font-weight: 400;
-}
-
-.bm .rt-pair-sum button {
-  flex: none;
-  min-height: var(--touch);
-  padding: 0 var(--s-3);
-  border-radius: var(--r-full);
-  font-size: var(--fs-small);
-}
-
 /* 세로 타임라인: 점에서 아래로 이어지는 선 색이 그 단계의 색(도보 파랑, 버스 노선 종류 색) */
 .tl {
   margin: var(--s-2) 0 0;
@@ -799,12 +573,8 @@ details.rt-more > summary {
   position: absolute;
   top: auto;
   right: var(--s-4);
-  bottom: calc(52% + var(--s-3));
+  bottom: calc(60% + var(--s-3));
   z-index: 39;
-}
-
-.bm button.hm-locate.rt-locate.rt-locate-in {
-  bottom: calc(54% + var(--s-3));
 }
 
 .bm button.hm-locate.rt-locate[hidden] {
@@ -1058,12 +828,6 @@ details.rt-more > summary {
   animation: rise var(--t-sheet) var(--ease-drawer) backwards;
 }
 
-.bm button.rf-recenter {
-  background: var(--primary-weak);
-  color: var(--primary);
-  font-weight: 500;
-}
-
 @media all {
   html.motion-reduce .rt-g-main,
   html.motion-reduce .rt-guide {
@@ -1202,7 +966,7 @@ details.rt-more > summary {
 }
 
 /* ───── 결과 시트: 낮은 시트(기본)와 펼친 시트 ─────
-   낮은 시트는 손잡이 + 요약 한 줄(시간·거리·배지·길 안내 시작) + 돌아가는 까닭 한 줄 + 경로 한 줄 고르기만 보인다.
+   낮은 시트는 손잡이 + 걷기·버스 두 칸 + 거리·배지 + 돌아가는 까닭 한 줄 + 길 안내 시작만 보인다.
    상세 시트(z 38)보다 아래에 두어, 장애요소 상세를 열면 그 밑에 남았다가 닫으면 바로 다시 보인다. */
 @media (max-width: 767px) {
   :root:not([data-view='desktop']) .rp.rt.rt-low {
@@ -1212,13 +976,6 @@ details.rt-more > summary {
     padding-bottom: 20px; /* 시트는 탭 바 위(.bm-main)에서 끝난다 */
     overflow-y: hidden;
   }
-
-  :root:not([data-view='desktop']) .rt > .rt-sum {
-    top: 28px;
-  }
-}
-:root[data-view='mobile'] .rt > .rt-sum {
-  top: 28px;
 }
 :root[data-view='mobile'] .rp.rt.rt-low {
   height: auto;
@@ -1231,8 +988,7 @@ details.rt-more > summary {
   z-index: 37;
 }
 
-.rt-top[hidden],
-.rt-pair-sum[hidden] {
+.rt-top[hidden] {
   display: none;
 }
 
@@ -1267,47 +1023,6 @@ details.rt-more > summary {
   flex-direction: column;
   gap: 6px;
   margin-top: -10px;
-}
-
-/* 첫 줄: 11분 · 866m [주의] [길 안내 시작] [닫기] */
-.rt-sum {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  min-height: 40px;
-  background: var(--bg);
-}
-
-.rt-sum-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  white-space: nowrap;
-}
-
-.rt-sum-main > .tds-badge {
-  flex: none;
-}
-
-.rt-sum-main strong {
-  flex: none;
-  color: var(--text-strong);
-  font-size: 1.375rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.rt-sum-dist {
-  overflow: hidden;
-  color: var(--text-sub);
-  font-size: var(--fs-small);
-  text-overflow: ellipsis;
 }
 
 .bm button.rt-g-start {
@@ -1458,8 +1173,6 @@ details.rt-more > summary {
 .bm .rt-pick button::before { inset: -4px 0; }
 /* 큰 화면: 손잡이가 없어 결과 머리줄이 위 메뉴에 붙던 것, 내 위치 버튼이 범례를 덮던 것 */
 @media (min-width: 768px) {
-  :root:not([data-view='mobile']) .rp.rt > .rt-sum { padding-top: var(--s-3); }
   :root:not([data-view='mobile']) .bm button.hm-locate.rt-locate { top: 40px; bottom: auto; }
 }
-:root[data-view='desktop'] .rp.rt > .rt-sum { padding-top: var(--s-3); }
 :root[data-view='desktop'] .bm button.hm-locate.rt-locate { top: 40px; bottom: auto; }

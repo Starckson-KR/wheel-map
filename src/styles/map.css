@@ -728,15 +728,6 @@
   margin-top: -8px;
 }
 
-.hm-s-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-2);
-  min-height: 48px;
-  padding-top: 12px; /* 손잡이 막대 자리 */
-}
-
 .hm-s-mid {
   flex: none;
   display: flex;
@@ -1334,23 +1325,6 @@ html.motion-reduce .bm-detail {
 
 /* 레이어 카드 */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 .lp-check {
   display: flex;
   align-items: center;
@@ -1453,10 +1427,6 @@ html.motion-reduce .bm-detail {
     height: 40px;
   }
 
-  :root:not([data-view='mobile']) .hm-sheet .hm-s-head {
-    padding-right: 52px;
-  }
-
   :root:not([data-view='mobile']) .bm-detail {
     left: auto;
     right: var(--s-4);
@@ -1546,9 +1516,6 @@ html.motion-reduce .bm-detail {
     right: var(--s-4);
     width: 40px;
     height: 40px;
-  }
-:root[data-view='desktop'] .hm-sheet .hm-s-head {
-    padding-right: 52px;
   }
 :root[data-view='desktop'] .bm-detail {
     left: auto;
@@ -1747,14 +1714,6 @@ html[data-text='large'] .ms .rf-actions button {
   font-size: 0.8125rem;
   font-style: normal;
 }
-
-
-
-
-
-
-
-
 
 /* 시민 화면의 개선계획 표시(금액·사업명은 넣지 않는다) */
 .bm-plan {
@@ -2073,12 +2032,6 @@ html[data-text='large'] .ms .rf-actions button {
   :root:not([data-view='mobile']) .hm-grip {
     cursor: auto;
   }
-
-  :root:not([data-view='mobile']) .hm-s-head {
-    min-height: 0;
-    padding-top: 0;
-    margin-bottom: var(--s-2);
-  }
 }
 :root[data-view='desktop'] .hm-bar--desk {
   position: static;
@@ -2095,11 +2048,6 @@ html[data-text='large'] .ms .rf-actions button {
 }
 :root[data-view='desktop'] .hm-grip {
   cursor: auto;
-}
-:root[data-view='desktop'] .hm-s-head {
-  min-height: 0;
-  padding-top: 0;
-  margin-bottom: var(--s-2);
 }
 
 /* 레이어 메뉴 안의 시민 제보 표시 규칙·설정 버튼 */
@@ -2231,16 +2179,6 @@ html[data-text='large'] .ms .rf-actions button {
   box-shadow: none;
   color: var(--text-sub);
 }
-/* 대화 시트가 펼쳐진 동안은 위쪽 줄 전체를 감춘다(visibility라 탭 이동·화면 읽기에서도 빠진다) */
-.hm-top--ask {
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--t-fast) var(--ease-out), visibility 0s linear var(--t-fast);
-}
-.hm-top--ask > * {
-  pointer-events: none;
-}
 /* 검색 중에는 시트·칩·범례 버튼 대신 결과 목록이 화면을 덮는다 */
 .hm-top--search {
   z-index: var(--z-detail);
@@ -2260,13 +2198,6 @@ html[data-text='large'] .ms .rf-actions button {
   background: var(--card-bg);
   box-shadow: var(--shadow-2), 0 0 0 1px rgb(25 31 40 / 0.06);
   padding: var(--s-2) 0;
-}
-.ps-h {
-  margin: 0;
-  padding: var(--s-2) var(--s-4);
-  color: var(--text-sub);
-  font-size: var(--fs-small);
-  font-weight: 600;
 }
 .ps-list {
   margin: 0;

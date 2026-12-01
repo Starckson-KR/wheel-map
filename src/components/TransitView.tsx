@@ -9,7 +9,7 @@ import { summarizeNear } from '../lib/routing/guideNotes.ts'
 import type { RouteOverlay } from '../lib/routing/overlay.ts'
 import { makeFetcher, newStats, type Place } from '../lib/routing/provider.ts'
 import type { TItinerary, TLeg } from '../lib/transit/parse.ts'
-import { fetchTransit, hasStoredTransit, TRANSIT_FREE_SEARCH } from '../lib/transit/provider.ts'
+import { fetchTransit, hasStoredTransit } from '../lib/transit/provider.ts'
 import BusArrivals from './BusArrivals'
 import { busColor } from '../lib/routing/busColor.ts'
 import { Sentences } from './Sentences'
@@ -34,14 +34,18 @@ type AItin = { raw: TItinerary; legs: ALeg[]; verdict: Verdict; reasons: string[
 
 const RANK: Record<Verdict, number> = { pass: 0, caution: 1, blocked: 2 }
 
+/** 버스 칸에 보일 것: 찾는 중 · 걸리는 시간(초) · 못 찾은 까닭 */
+export type TransitInfo = { status: 'loading' | 'done' | 'error'; time?: number; message?: string }
+
 type Props = {
-  from: Place | null
-  to: Place | null
+  from: Place
+  to: Place
   pairId: string | null
   obstacles: Obstacle[]
   onOverlay: (o: RouteOverlay | null) => void
   fitSeed?: number // 시트를 접거나 열 때 지도를 다시 맞추려는 값
   onOpenHit: (h: Hit) => void
+  onInfo: (i: TransitInfo) => void
 }
 
 const stopInfo = (s: { name: string; lat: number; lng: number }, next: string | undefined, bis: BisStop[], obstacles: Obstacle[]): StopInfo => {
@@ -130,8 +134,8 @@ async function analyzeItin(it: TItinerary, obstacles: Obstacle[], bis: BisStop[]
 
 const ratingLabel = (r: Obstacle['rating'] | undefined) => (r === 'O' ? '○ 괜찮음' : r === 'TRIANGLE' ? '△ 주의' : r === 'X' ? 'X 어려움' : '평가 없음')
 
-export default function TransitView({ from, to, pairId, obstacles, onOverlay, onOpenHit, fitSeed = 0 }: Props) {
-  const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
+export default function TransitView({ from, to, pairId, obstacles, onOverlay, onOpenHit, onInfo, fitSeed = 0 }: Props) {
+  const [status, setStatus] = useState<'loading' | 'done' | 'error'>('loading')
   const [message, setMessage] = useState('')
   const [items, setItems] = useState<AItin[]>([])
   const [sel, setSel] = useState<number | null>(null) // 고른 경로(없으면 목록)
@@ -144,7 +148,6 @@ export default function TransitView({ from, to, pairId, obstacles, onOverlay, on
   obsRef.current = obstacles
 
   const load = async (allowRelay: boolean) => {
-    if (!from || !to) return
     const my = ++run.current
     setStatus('loading')
     setMessage('')
@@ -174,16 +177,22 @@ export default function TransitView({ from, to, pairId, obstacles, onOverlay, on
     }
   }
 
-  // 시연 쌍을 고르면 저장된 버스 경로를 바로 보여 준다
+  // 이 화면은 버스 칸을 눌렀을 때만 열린다: 저장된 경로는 그대로, 아니면 지금 한 번 조회한다(하루 조회 한도가 있어 미리 부르지 않는다)
   useEffect(() => {
-    run.current++
     setItems([])
-    setStatus('idle')
-    setMessage('')
-    if (from && to && hasStoredTransit(pairId)) void load(false)
-    // 쌍이 바뀔 때만 다시 읽는다
+    void load(!hasStoredTransit(pairId))
+    return () => void run.current++
+    // 출발·도착이 바뀔 때만 다시 읽는다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pairId, from?.lat, from?.lng, to?.lat, to?.lng])
+  }, [pairId, from.lat, from.lng, to.lat, to.lng])
+
+  // 버스 칸에 시간을 알린다: 고른 경로가 있으면 그 경로, 없으면 가장 빠른 것
+  useEffect(() => {
+    if (status === 'done') onInfo({ status, time: sel !== null && items[sel] ? items[sel].raw.time : Math.min(...items.map((i) => i.raw.time)) })
+    else onInfo({ status, message })
+    // onInfo는 부모의 setState라 의존성에서 뺀다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, message, sel, items])
 
   const [more, setMore] = useState<number | null>(null) // 설명을 펼친 카드
   const cur = items[sel ?? 0]
@@ -195,7 +204,7 @@ export default function TransitView({ from, to, pairId, obstacles, onOverlay, on
 
   // 지도에 그릴 정보
   useEffect(() => {
-    if (!from || !to || !cur) {
+    if (!cur) {
       onOverlay(null)
       return
     }
@@ -242,21 +251,8 @@ export default function TransitView({ from, to, pairId, obstacles, onOverlay, on
     [bis, obstacles],
   )
 
-  if (!from || !to) return <Sentences as="p" className="bm-meta">출발과 도착을 먼저 정해 주세요.</Sentences>
-
   return (
     <div className="rt-sec" aria-live="polite">
-      {status === 'idle' &&
-        (TRANSIT_FREE_SEARCH ? (
-          <>
-            <Sentences as="p" className="bm-meta">출발·도착을 정했으면 버스 경로를 찾아 보세요.</Sentences>
-            <button type="button" className="rf-primary" onClick={() => void load(true)}>
-              버스 경로 찾기
-            </button>
-          </>
-        ) : (
-          <Sentences as="p" className="bm-meta">위에서 시연 경로를 골라 주세요.</Sentences>
-        ))}
       {status === 'loading' && <p className="rf-notice">버스 경로를 찾고 있어요…</p>}
       {status === 'error' && (
         <Sentences as="p" className="rf-warn" role="alert">

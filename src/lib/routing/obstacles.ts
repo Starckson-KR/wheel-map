@@ -2,6 +2,13 @@ import type { Barrier, Rating, Report } from '../../types'
 import type { Impact, ObRating, Obstacle } from './engine.ts'
 import { impactOfReport } from './impact.ts'
 
+/** 장애요소가 바뀌었는지 알아보는 이름표(순서는 상관없다): 길을 찾은 뒤 달라졌으면 그 결과는 낡은 것 */
+export const obstacleKey = (list: Obstacle[]): string =>
+  list
+    .map((o) => `${o.id}:${o.rating}:${o.impact}`)
+    .sort()
+    .join('|')
+
 // 경로 검사 대상(장애요소) 만들기. 팀 조사 지점(점·선·영역, 하위 점) + 검증된 시민 제보.
 // 평가는 현재 상태 반영: 민원 흐름이 있으면 그 평가(재확인 통과 시 ○)가 자료의 평가를 덮어쓴다(seedRatings).
 // 하위 점에 평가가 없으면 상위 항목의 평가를 따른다.

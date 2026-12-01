@@ -34,6 +34,9 @@ export function storedTransitSummary(pairId: string | null): { time: number; cou
 
 type Relay = { ok: true; itineraries: TItinerary[]; cached: boolean } | { ok: false; status: number; message: string }
 
+const NO_ROUTE = 422 // 「이 두 곳을 잇는 버스가 없다」는 답(중계·Worker 공통)
+/** 이 화면에서 기억해 두고 다시 조회하지 않을 답: 찾은 길과 「길이 없다」 */
+export const keepAnswer = (r: { ok: boolean; status?: number }): boolean => r.ok || r.status === NO_ROUTE
 const FAIL = '지금은 버스 경로를 찾지 못했어요.'
 const messageOf = (status: number, body: { error?: string }): string =>
   status === 429 ? body.error || '오늘 버스 경로 조회 한도에 닿았어요.' : status === 404 || status === 405 ? FAIL : body.error || FAIL
@@ -69,15 +72,22 @@ async function viaWorker(from: Place, to: Place): Promise<Relay> {
   }
 }
 
+// 이번에 이미 조회했거나 조회 중인 길, 길이 없다고 답한 길(걷기·버스를 오가도 하루 한도를 또 쓰지 않는다)
+const seen = new Map<string, Promise<Relay>>()
+
 export async function fetchTransit(pairId: string | null, from: Place, to: Place, allowRelay: boolean): Promise<TransitFetch> {
   const s = pairId ? STORED[pairId] : undefined
   if (s?.noRoute) return { ok: false, message: s.noRoute } // 저장된 '길 없음'(가까운 거리 등): 개발 서버 중계의 422와 같은 결과
   if (s) return { ok: true, itineraries: s.itineraries, source: 'stored', provider: 'odsay', fetchedAt: s.fetchedAt }
   if (!allowRelay) return { ok: false, message: '시연 경로를 고르면 버스 경로를 볼 수 있어요.' }
-  if (!import.meta.env.DEV) {
-    const w = await viaWorker(from, to)
-    return w.ok ? { ok: true, itineraries: w.itineraries, source: 'relay', provider: 'odsay', cached: w.cached } : { ok: false, message: w.message }
+  const key = `${from.lat},${from.lng}|${to.lat},${to.lng}`
+  const ask = seen.get(key) ?? (import.meta.env.DEV ? viaDevRelay('/wheel-map/__odsay/transit', from, to) : viaWorker(from, to))
+  seen.set(key, ask)
+  const r = await ask
+  if (!r.ok) {
+    if (!keepAnswer(r)) seen.delete(key) // 길이 없다는 답은 기억하고, 잠깐의 실패·한도는 기억하지 않는다(다시 누르면 다시 찾는다)
+    return { ok: false, message: r.message }
   }
-  const o = await viaDevRelay('/wheel-map/__odsay/transit', from, to)
-  return o.ok ? { ok: true, itineraries: o.itineraries, source: 'relay', provider: 'odsay', cached: o.cached } : { ok: false, message: o.message }
+  if (r.itineraries.length === 0) return { ok: false, message: FAIL }
+  return { ok: true, itineraries: r.itineraries, source: 'relay', provider: 'odsay', cached: r.cached }
 }

@@ -9,22 +9,26 @@ export function parseHash(hash: string): Route {
   return { page, query: q }
 }
 
-// 제보 작성을 닫은 뒤 주소에 남은 go=report(와 r)를 지운 주소. 지울 게 없으면 null(주소를 건드리지 않는다)
-export function withoutReportGo(hash: string): string | null {
+function withoutGo(hash: string, go: string, keys: string[]): string | null {
   const [path, q = ''] = hash.split('?')
   const params = new URLSearchParams(q)
-  if (params.get('go') !== 'report') return null
-  params.delete('go')
-  params.delete('r')
+  if (params.get('go') !== go) return null
+  for (const k of ['go', ...keys]) params.delete(k)
   const rest = params.toString()
   return rest ? `${path}?${rest}` : path
 }
 
+// 제보 작성을 닫은 뒤 주소에 남은 go=report(와 r)를 지운 주소. 지울 게 없으면 null(주소를 건드리지 않는다)
+export const withoutReportGo = (hash: string): string | null => withoutGo(hash, 'report', ['r'])
+// 길찾기를 닫고 처음으로 돌아온 뒤 주소에 남은 go=route와 장소 말. 새로고침해도 닫은 길찾기가 다시 열리지 않고, 같은 길찾기를 또 눌러도 열린다
+export const withoutRouteGo = (hash: string): string | null => withoutGo(hash, 'route', ['to', 'from', 'mode'])
+
 /** 주소만 바꾸고 기록은 늘리지 않는다(뒤로 가기가 어긋나지 않게 replace) */
-export function dropReportGo() {
-  const next = withoutReportGo(location.hash)
+const swapHash = (next: string | null) => {
   if (next !== null) history.replaceState(history.state, '', location.pathname + location.search + next)
 }
+export const dropReportGo = () => swapHash(withoutReportGo(location.hash))
+export const dropRouteGo = () => swapHash(withoutRouteGo(location.hash))
 
 export const go = (to: string) => {
   location.hash = to

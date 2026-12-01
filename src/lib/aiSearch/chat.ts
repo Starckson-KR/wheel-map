@@ -71,6 +71,13 @@ export const GENERIC_PLACES: readonly string[] = ['병원', '종합병원', '큰
 export const isGenericPlace = (to: string | undefined): boolean => !!to && GENERIC_PLACES.includes(to.replace(/\s+/g, ''))
 export const shownActions = (actions: AnswerAction[]): AnswerAction[] => actions.filter((a) => !(a.id === 'route' && isGenericPlace(a.to)))
 
+// 지도 시트의 자리 나누기: 전화가 아닌 앞 두 개는 두 칸 타일, 전화는 줄, 나머지는 그 아래 줄
+export function sheetLayout(all: AnswerAction[]): { tiles: AnswerAction[]; calls: AnswerAction[]; rest: AnswerAction[] } {
+  const shown = shownActions(all)
+  const others = shown.filter((a) => a.id !== 'call')
+  return { tiles: others.slice(0, 2), calls: shown.filter((a) => a.id === 'call'), rest: others.slice(2) }
+}
+
 // 버튼 글자·아이콘·이동은 앱이 정한다(서버가 준 글은 쓰지 않는다)
 export function actionTarget(a: AnswerAction): ActionTarget {
   switch (a.id) {

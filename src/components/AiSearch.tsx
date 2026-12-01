@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import Icon from './Icon'
 import { AI_PREF_EVENT, getAiEnabled } from '../lib/aiSearch/aiPref'
 import type { FallbackReason } from '../lib/aiSearch/client'
-import { ask, useChat } from '../lib/aiSearch/chatStore'
+import { ask, closeChat, useChat } from '../lib/aiSearch/chatStore'
+import { homeChatShown, sheetActions, useMapSheet } from '../lib/aiSearch/mapSheet'
 import type { AppResult } from '../lib/aiSearch/chatTypes'
 import { MAX_QUESTION_CHARS, cleanQuestion, hasPersonalInfo } from '../lib/aiSearch/validate'
 import { Sentences } from './Sentences'
@@ -27,7 +28,9 @@ export default function AiSearch({ onHelp }: { onHelp: () => void; home?: boolea
   const [q, setQ] = useState('')
   const [st, setSt] = useState<State>({ kind: 'idle' })
   const [aiOn, setAiOn] = useState(getAiEnabled)
-  const chatOpen = useChat((s) => s.open)
+  const anyChat = useChat((s) => s.open)
+  const onMap = useMapSheet((s) => s.onMap)
+  const chatOpen = homeChatShown({ chatOpen: anyChat, onMap })
   const seq = useRef(0)
   const input = useRef<HTMLInputElement>(null)
   const inputId = useId()
@@ -53,6 +56,10 @@ export default function AiSearch({ onHelp }: { onHelp: () => void; home?: boolea
     const clean = cleanQuestion(text)
     if (!clean) return
     if (clean !== text.trim()) setQ(clean) // 가려진 글을 그대로 보여 준다
+    if (useMapSheet.getState().onMap) {
+      closeChat() // 지도에 남은 대화에 이어 붙이지 않고 새로 묻는다
+      sheetActions.reset()
+    }
     const id = ++seq.current
     setSt({ kind: 'loading' })
     let out: Awaited<ReturnType<typeof ask>>

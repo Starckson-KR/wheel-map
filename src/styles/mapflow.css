@@ -1,0 +1,219 @@
+/* 동행지도의 한 흐름: 위 막대 하나 + 아래 시트 하나(장소·출발·길 결과·질문의 답이 같은 손잡이·타일·버튼을 쓴다).
+   색·간격·모서리는 tokens.css 값만 쓴다. */
+
+/* ───── 위 막대(검색창과 같은 자리·같은 높이, 입력칸이 아님) ───── */
+.bm .mf-bar { padding-right: 6px; gap: 4px; }
+.bm :is(.mf-bar-route, .mf-bar-ask)::before { display: none; }
+.bm .mf-bar .hm-search-x { margin-right: 0; }
+.bm .mf-bar button.mf-bar-t,
+.mf-bar p.mf-bar-t {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 0 4px;
+  overflow: hidden;
+  background: none;
+  color: var(--text-strong);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bm .mf-bar button.mf-bar-t { min-height: 48px; border-radius: 0; }
+.mf-bar-ends { flex: 1; min-width: 0; display: flex; align-items: center; }
+.mf-bar-ends i { flex: none; color: var(--text-sub); font-style: normal; }
+.bm button.mf-bar-end {
+  flex: 0 1 auto;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 0 4px;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text);
+  font-size: var(--fs-body);
+  font-weight: 500;
+}
+.bm button.mf-bar-to { color: var(--text-strong); font-weight: 600; }
+.mf-bar-end span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bm .mf-bar button:focus-visible { box-shadow: inset var(--focus-ring); }
+
+/* 지도에서 고르는 동안: 큰 화면에서도 위 막대·목록을 감춰 안내와 겹치지 않게 */
+.bm.bm .hm-panel .hm-top--rpick > :not(.hm-legend) { display: none; }
+
+/* 막대가 검색창이 아닌 동안은 칩·안내를 접는다 */
+.hm-top--bar :is(.hm-chips, .hm-focus),
+.hm-top--bar > .sc,
+.bm .hm-top--bar button.hm-legend-toggle { display: none; }
+@media (max-width: 767px) {
+  :root:not([data-view='desktop']) .hm-top--bar .hm-legend { display: none; }
+}
+:root[data-view='mobile'] .hm-top--bar .hm-legend { display: none; }
+
+/* 검색창 안의 입력칸은 테두리·면 없이(공통 입력칸 모양이 이기던 것) */
+.bm .hm-search input.hm-search-input,
+.bm .hm-search input.hm-search-input:focus { padding: 0; border: 0; background: transparent; box-shadow: none; }
+
+/* ───── 검색 목록: 전체 화면(탭 바와 [제보]도 감춘다). 큰 화면은 왼쪽 패널 안 ───── */
+.bm button.ps-row.ps-ic { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--s-3); min-height: 60px; }
+.ps-ic > i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--grey-100); color: var(--text); }
+.ps-two { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ps-ic > .lr-chev { flex: none; }
+.ps-sep { border-bottom: 1px solid var(--line); }
+.bm button.ps-row.ps-ask { border-top: 8px solid var(--bg-page); border-bottom: 1px solid var(--line); min-height: 72px; color: var(--blue-700); }
+.ps-ask > i { background: var(--primary-weak); color: var(--blue-700); }
+.ps-ask .ps-name { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+@media (max-width: 767px) {
+  :root:not([data-view='desktop']) .hm-top--full { bottom: 0; background: var(--bg); gap: 0; }
+  :root:not([data-view='desktop']) .hm-top--full .ps { flex: 1; min-height: 0; max-height: none; margin: 8px -8px 0; padding-bottom: calc(var(--s-4) + var(--safe-bottom)); border-radius: 0; box-shadow: none; }
+  :root:not([data-view='desktop']) body:has(.hm-top--full) .tabbar { display: none; }
+}
+:root[data-view='mobile'] .hm-top--full { bottom: 0; background: var(--bg); gap: 0; }
+:root[data-view='mobile'] .hm-top--full .ps { flex: 1; min-height: 0; max-height: none; margin: 8px -8px 0; padding-bottom: calc(var(--s-4) + var(--safe-bottom)); border-radius: 0; box-shadow: none; }
+:root[data-view='mobile'] body:has(.hm-top--full) .tabbar { display: none; }
+
+/* ───── 처음 시트: 손잡이 + 추천 경로 3줄(끌어 올리면 장애요소 목록) ───── */
+.hm-grip { min-height: 52px; }
+.hm-sheet[data-snap='1'] .hm-grip,
+.hm-sheet[data-snap='2'] .hm-grip { min-height: 44px; }
+.bm button.hm-grip-btn { height: 44px; min-height: 44px; }
+.bm button.hm-grip-btn .hm-grip-bar { margin-top: -16px; }
+.bm button.hm-grip-btn::after { inset: 0; }
+.hm-s-mid { padding-bottom: 20px; gap: 4px; }
+.hm-s-mid .hm-eyebrow { text-align: center; }
+.hm-s-mid .ps-list { margin: 0 calc(var(--s-4) * -1); }
+.hm-more .hm-title { margin-bottom: var(--s-2); }
+
+/* ───── 장소·출발 시트 ───── */
+.mf-sheet {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 37; /* 상세 시트(38) 아래 */
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  box-sizing: border-box;
+  padding: 0 var(--gutter) 28px; /* 탭 바 위로 솟은 [제보] 원을 피한다 */
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  background: var(--bg);
+  box-shadow: var(--shadow-sheet);
+  animation: sheet-up var(--t-sheet) var(--ease-drawer) backwards;
+}
+.mf-sheet[hidden] { display: none; }
+.mf-title { margin: 0 0 var(--s-2); color: var(--text-strong); font-size: var(--fs-head); font-weight: 700; line-height: 1.35; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+.mf-title:focus { outline: none; box-shadow: none; } /* 읽기 순서를 잇기 위한 초점(누르는 것이 아님) */
+.mf-msg { margin: 0; color: var(--text); font-size: var(--fs-small); text-align: center; word-break: keep-all; }
+
+/* 두 칸 타일(같은 너비). 고른 쪽·주된 쪽이 진한 파랑 */
+.mf-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.mf-tiles-1 { grid-template-columns: 1fr; }
+.bm button.mf-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 64px;
+  padding: var(--s-2);
+  border-radius: var(--r-lg);
+  background: var(--primary-weak);
+  color: var(--blue-700);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.bm button.mf-tile.on,
+.bm button.mf-tile.on:hover:not(:disabled) { background: var(--blue-600); color: #fff; }
+.bm button.mf-tile:disabled { opacity: 1; }
+.bm button.mf-tile-row { flex-direction: row; gap: var(--s-2); }
+.mf-tile svg { flex: none; }
+.mf-tile-l { display: flex; align-items: center; gap: 6px; }
+.mf-tile strong { font-size: 1.25rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.mf-tile strong.mf-tile-wait { font-size: var(--fs-small); font-weight: 600; }
+/* 타일 아래 회색 한 줄(직접 적기·전화) */
+.bm .mf-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-lg);
+  background: var(--grey-100);
+  color: var(--text-strong);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  text-decoration: none;
+}
+.mf-pin { width: 36px; height: 44px; filter: drop-shadow(0 3px 5px rgb(25 31 40 / 0.35)); pointer-events: none; }
+.mf-pin svg { display: block; }
+
+/* ───── 길 결과 시트 ───── */
+.rp.rt { gap: var(--s-3); }
+.rt-grab { margin-bottom: calc(var(--s-3) * -1); }
+.rt-meta { display: flex; align-items: center; justify-content: center; gap: var(--s-2); margin: 0; color: var(--text); font-size: var(--fs-small); text-align: center; }
+.rt > .rt-head { margin-top: 0; }
+.rt-why,
+.bm button.rt-why { justify-content: center; text-align: center; }
+.rt-wait { margin: 0; text-align: center; }
+.bm button.rt-g-start { width: 100%; min-height: 52px; border-radius: var(--r-lg); font-size: var(--fs-sub); }
+.rt > .tr-tabs { flex: none; }
+@media (max-width: 767px) {
+  :root:not([data-view='desktop']) .rp.rt { padding-bottom: 28px; }
+  :root:not([data-view='desktop']) .rp.rt.rt-low { padding-bottom: 28px; }
+  :root:not([data-view='desktop']) .rt-osm-corner { top: calc(var(--safe-top) + 64px); right: 8px; }
+}
+:root[data-view='mobile'] .rp.rt { padding-bottom: 28px; }
+:root[data-view='mobile'] .rp.rt.rt-low { padding-bottom: 28px; }
+:root[data-view='mobile'] .rt-osm-corner { top: calc(var(--safe-top) + 64px); right: 8px; }
+
+/* ───── 질문의 답 시트: 다른 상태와 같은 손잡이·타일 ───── */
+.ms-act { display: grid; gap: var(--s-2); }
+.bm.ac-root.ac-sheet:not(.is-peek) { max-height: min(84%, 640px); }
+.ms-body { scrollbar-width: none; }
+.bm.ac-root.ac-sheet.is-peek { height: 68px; }
+.bm.ac-root button.ms-peek {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 68px;
+  min-height: 56px;
+  padding: 0 0 18px;
+  border-radius: 0;
+  background: none;
+  color: var(--text-strong);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  text-align: center;
+}
+.bm.ac-root button.ms-peek:focus-visible { box-shadow: inset var(--focus-ring); }
+.ms-peek-bar { width: 36px; height: 4px; border-radius: 2px; background: var(--grey-300); }
+.ms-foot { padding-bottom: 24px; } /* 탭 바 위로 솟은 [제보] 원을 피한다 */
+
+/* ───── 큰 화면: 왼쪽 패널 ───── */
+@media (min-width: 768px) {
+  :root:not([data-view='mobile']) .mf-sheet { left: var(--s-4); right: auto; bottom: var(--s-4); width: 392px; padding: var(--s-5); border-radius: var(--r-xl); box-shadow: var(--shadow-2); }
+  :root:not([data-view='mobile']) .mf-sheet .sheet-handle { display: none; }
+  :root:not([data-view='mobile']) .rp.rt { left: var(--s-4); top: 160px; bottom: var(--s-4); width: 392px; padding: var(--s-5); border: 0; border-radius: var(--r-xl); }
+  :root:not([data-view='mobile']) .hm-sheet .hm-grip { min-height: 44px; }
+  :root:not([data-view='mobile']) .ms-foot { padding-bottom: 12px; }
+}
+:root[data-view='desktop'] .mf-sheet { left: var(--s-4); right: auto; bottom: var(--s-4); width: 392px; padding: var(--s-5); border-radius: var(--r-xl); box-shadow: var(--shadow-2); }
+:root[data-view='desktop'] .mf-sheet .sheet-handle { display: none; }
+:root[data-view='desktop'] .rp.rt { left: var(--s-4); top: 160px; bottom: var(--s-4); width: 392px; padding: var(--s-5); border: 0; border-radius: var(--r-xl); }
+:root[data-view='desktop'] .hm-sheet .hm-grip { min-height: 44px; }
+:root[data-view='desktop'] .ms-foot { padding-bottom: 12px; }
+
+@media all { html.motion-reduce .mf-sheet { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mf-sheet { animation: none; } }

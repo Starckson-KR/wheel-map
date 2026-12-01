@@ -15,6 +15,8 @@ const P: Record<string, string> = {
   chev: 'M9 6l6 6-6 6',
   chevL: 'M15 6l-6 6 6 6',
   up: 'M6 14l6-6 6 6',
+  swap: 'M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5',
+  target: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v3M12 18v3M3 12h3M18 12h3',
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
   plus: 'M12 5v14M5 12h14',
   menu: 'M4 7h16M4 12h16M4 17h16',

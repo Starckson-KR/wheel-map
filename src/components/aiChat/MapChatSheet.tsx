@@ -1,8 +1,8 @@
-// 지도 탭 위 대화 시트(시안 C). 홈 대화와 같은 저장소(useChat)·조각을 쓰고, 틀만 지도 위 시트로 새로 만든다.
+// 지도 탭 위 대화 시트. 홈 대화와 같은 저장소(useChat)·조각을 쓰고, 틀만 지도 위 시트로 만든다. 물은 말과 닫기는 지도 위 막대(BarrierMap의 AskBar)에 있다.
 // 펼친 시트(full)는 지도 아래쪽을 덮고, 접은 시트(peek)는 아래 한 줄만 남겨 지도를 쓸 수 있게 한다.
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import Icon from '../Icon'
-import { ask, closeChat, newChat, retryLast, useChat } from '../../lib/aiSearch/chatStore'
+import { ask, newChat, retryLast, useChat } from '../../lib/aiSearch/chatStore'
 import { AI_ANSWER_URL } from '../../lib/config'
 import { ensureEngineProbe, sheetActions, sheetShown, sheetTurns, useMapSheet } from '../../lib/aiSearch/mapSheet'
 import { openGuide } from '../../lib/usageGuide'
@@ -10,10 +10,11 @@ import ChatInput from './ChatInput'
 import { Reply } from './ChatTurnView'
 import FollowChips from './FollowChips'
 import LiveStatus from './LiveStatus'
+import MapActions from './MapActions'
 
 const EXAMPLES = ['휠체어로 병원 갈 때 차를 부를 수 있나요?', '장애인 주차표지는 어디서 신청해요?', '경사로가 막혔는데 어디에 알려요?']
 
-export default function MapChatSheet({ active, suspended }: { active: boolean; suspended: boolean }) {
+export default function MapChatSheet({ active, suspended, onRoute }: { active: boolean; suspended: boolean; onRoute: (to: string | null, from: string | null) => void }) {
   const chatOpen = useChat((s) => s.open)
   const turns = useChat((s) => s.turns)
   const busy = useChat((s) => s.busy)
@@ -28,6 +29,11 @@ export default function MapChatSheet({ active, suspended }: { active: boolean; s
   useEffect(() => {
     if (active) void ensureEngineProbe(AI_ANSWER_URL)
   }, [active])
+
+  // 지도 탭에서 보인 대화는 지도 시트의 것이 된다(홈 탭을 눌러도 홈을 덮지 않고, 지도로 돌아오면 시트에 남아 있다)
+  useLayoutEffect(() => {
+    if (active && chatOpen) sheetActions.own()
+  }, [active, chatOpen])
 
   // 다른 화면에서 대화가 열린 채 지도로 오면(예: 홈 대화의 「길찾기 열기」) 지도를 가리지 않게 접은 채로 이어 보인다
   useEffect(() => {
@@ -55,10 +61,6 @@ export default function MapChatSheet({ active, suspended }: { active: boolean; s
 
   if (!shown) return null
 
-  const done = () => {
-    closeChat()
-    sheetActions.reset()
-  }
   const send = (text: string, direct: boolean) => {
     sheetActions.expand()
     void ask(text, { from: 'chat', direct })
@@ -69,14 +71,9 @@ export default function MapChatSheet({ active, suspended }: { active: boolean; s
   if (mode === 'peek') {
     return (
       <section className="bm ac-root ac-sheet is-peek" aria-label="AI 검색 대화">
-        <button type="button" className="ms-peek" onClick={sheetActions.expand} aria-label="AI 검색 대화 펼치기">
-          <Icon name="search" size={20} />
-          <span className="ms-peek-q">{last ? last.q : '궁금한 걸 물어보기'}</span>
-          {working && <i className="ac-dot" aria-hidden="true" />}
-          <Icon name="up" size={20} />
-        </button>
-        <button type="button" className="ms-x" aria-label="대화 닫기" onClick={done}>
-          <Icon name="close" size={20} />
+        <button type="button" className="ms-peek" onClick={sheetActions.expand}>
+          <span className="ms-peek-bar" aria-hidden="true" />
+          <span>{!last ? '물어보기' : working ? '답을 쓰는 중이에요' : '답 보기'}</span>
         </button>
       </section>
     )
@@ -110,9 +107,6 @@ export default function MapChatSheet({ active, suspended }: { active: boolean; s
             새 대화
           </button>
         )}
-        <button type="button" className="ms-x" aria-label="대화 닫기" onClick={done}>
-          <Icon name="close" size={20} />
-        </button>
       </div>
 
       {/* 답이 끝났을 때(또는 실패·되묻기일 때) 한 번만 읽히게 숨은 상태 줄 하나만 알린다. 흘러나오는 글자는 읽히지 않는다 */}
@@ -134,11 +128,14 @@ export default function MapChatSheet({ active, suspended }: { active: boolean; s
         ) : (
           shownTurns.map((t) => (
             <div key={t.id} className="ms-turn">
-              <p className="ms-q">
-                <span className="sr-only">내 질문 </span>
-                {t.q}
-              </p>
-              <Reply turn={t} last={t === last} busy={busy} onPick={(text) => send(text, true)} onRetry={() => void retryLast()} onHelp={openGuide} />
+              {/* 마지막에 물은 말은 위 막대에 있다 */}
+              {t !== last && (
+                <p className="ms-q">
+                  <span className="sr-only">내 질문 </span>
+                  {t.q}
+                </p>
+              )}
+              <Reply turn={t} last={t === last} busy={busy} onPick={(text) => send(text, true)} onRetry={() => void retryLast()} onHelp={openGuide} onRoute={onRoute} renderActions={(a) => <MapActions actions={a} onRoute={(to) => onRoute(to, null)} />} />
             </div>
           ))
         )}

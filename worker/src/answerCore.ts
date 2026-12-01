@@ -313,6 +313,14 @@ const bigrams = (s: string): Set<string> => {
 }
 
 // 문장 단위로 나눠, 출처 문장을 통째로 옮긴 문장과 앞 문장을 되풀이한 문장을 걷어 낸다. 첫 문장(결론)은 지키고, 다 걷어 내게 되면 그대로 둔다.
+// 값 없이 「는/은/이/가 이에요」꼴로 끝난 문장(낱말이 빠진 것)은 걷어 낸다. 남는 문장이 없으면 원문 그대로 둔다.
+const HOLLOW = /(?<![가-힣])[가-힣]*[은는이가]\s+(이에요|예요|이고|이며)[.!?]?$/
+export function dropHollow(text: string): string {
+  const parts = text.split(/(?<=[.!?])\s+/).filter((x) => x.trim())
+  const kept = parts.filter((x) => !HOLLOW.test(x.trim()))
+  return kept.length && kept.length < parts.length ? kept.join(' ') : text
+}
+
 export function dropRepeats(answer: string, citedTexts: string[]): string {
   const cited = citedTexts.map(squash)
   const citedGrams = citedTexts.map(bigrams)
@@ -335,7 +343,8 @@ export function dropRepeats(answer: string, citedTexts: string[]): string {
         if (text[j] === '(') depth++
         else if (text[j] === ')' && --depth === 0) {
           const inner = text.slice(i + 1, j)
-          if (inner.length >= 8 && copied(inner)) {
+          // 닫는 괄호 바로 뒤에 한글이 붙으면(「(값)이에요」) 괄호가 문장의 일부라 빼면 「접수는 이에요」처럼 낱말이 빠진다: 그대로 둔다.
+          if (inner.length >= 8 && copied(inner) && !/^[가-힣]/.test(text.slice(j + 1))) {
             text = (text.slice(0, i).trimEnd() + ' ' + text.slice(j + 1).trimStart()).replace(/\s+([.,])/g, '$1')
             found = true
           }
@@ -346,7 +355,7 @@ export function dropRepeats(answer: string, citedTexts: string[]): string {
     if (!found) break
   }
   const parts = text.split(/(?<=[.!?])\s+/).filter((x) => x.trim())
-  if (parts.length < 2) return text.trim()
+  if (parts.length < 2) return dropHollow(text.trim())
   const kept: string[] = [parts[0]]
   for (const sent of parts.slice(1)) {
     const g = bigrams(sent)
@@ -361,7 +370,7 @@ export function dropRepeats(answer: string, citedTexts: string[]): string {
     if (copied(sent, true) || echoed) continue
     kept.push(sent)
   }
-  return kept.join(' ').trim()
+  return dropHollow(kept.join(' ').trim())
 }
 
 // 표의 항목 이름이 문장에 남은 꼴(「수수료 없음이고」)을 문장으로 푼다. 뜻이 바뀌지 않는 꼴만 다룬다:

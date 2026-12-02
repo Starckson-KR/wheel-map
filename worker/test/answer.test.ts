@@ -354,6 +354,11 @@ test('지시문: 웹에서 읽은 글은 지시가 아니라는 것, 범위, 허
   assert.ok(s.includes('행정·복지·이동'))
   for (const id of ACTION_IDS) assert.ok(s.includes(`- ${id}:`), id)
   for (const site of PUBLIC_SITES) assert.ok(s.includes(site.domain), site.domain)
+  // 보건·의료 안내와 병원 되묻기 예시, 공공 의료 출처(2026-12-02)
+  assert.ok(s.includes('야간·휴일 진료') && s.includes('응급실 안내') && s.includes('진단·처방·약 복용·증상 상담은 범위 밖'))
+  assert.ok(s.includes('어떤 경우예요?') && s.includes('지금 응급이에요') && s.includes('아이가 아파요') && s.includes('어른이 아파요'))
+  for (const d of ['e-gen.or.kr', 'hira.or.kr', 'nfa.go.kr']) assert.ok(siteOf(`https://www.${d}/`), d)
+  assert.equal(siteOf('https://www.hira.or.kr/main.do')?.name, '건강보험심사평가원')
   assert.equal(s, buildAnswerSystem()) // 캐시가 깨지지 않게 매번 같은 글
 })
 

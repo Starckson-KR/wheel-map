@@ -394,6 +394,29 @@ export function fixLabelPhrases(text: string): string {
     .replace(/(?<=[가-힣])[ ]+·[ ]+(?=[가-힣])/g, '·')
 }
 
+// 출처의 표 줄(「병원 | 전화 | 주소」)이 문장으로 옮겨진 조각은 걷는다. 첫 문장은 지키고, 다 걷게 되면 그대로 둔다.
+// 걷은 조각이 속한 글 블록의 인용은 keepCitationsOfKeptBlocks가 정한다.
+export function dropTableRows(text: string): string {
+  const parts = text.split(/(?<=[.!?])\s+/).filter((x) => x.trim())
+  const kept = parts.filter((x, i) => i === 0 || !/\s\|\s/.test(x))
+  return kept.length < parts.length ? kept.join(' ') : text
+}
+
+// 문장 끝의 흔한 합니다체를 해요체로 바꾼다(끝 = 마침표·물음표·느낌표 앞이나 글 끝). 그 밖의 끝은 건드리지 않는다.
+const FORMAL_END = /(가능합니다|합니다|됩니다|있습니다|없습니다|([가-힣])입니다)(?=[.!?]|$)/g
+const hasBatchim = (c: string) => (c.charCodeAt(0) - 0xac00) % 28 !== 0
+export function fixFormalEnds(text: string): string {
+  return text.replace(FORMAL_END, (m, w: string, pre?: string) => {
+    if (pre) return pre + (hasBatchim(pre) ? '이에요' : '예요')
+    return { 가능합니다: '가능해요', 합니다: '해요', 됩니다: '돼요', 있습니다: '있어요', 없습니다: '없어요' }[w] ?? m
+  })
+}
+
+// 표의 요일 칸 이름이 문장에 남은 꼴(「평일에는 월: 08:00」)은 콜론만 걷는다. 요일 한 글자 뒤 콜론만 다루고 숫자 사이 콜론(08:00)은 건드리지 않는다.
+export function fixWeekdayColon(text: string): string {
+  return text.replace(/(?<![가-힣0-9])([월화수목금토일]):\s+(?=\d)/g, '$1 ')
+}
+
 // 마크다운 별표와 숫자를 감싼 대괄호는 지운다(출처 말투가 묻어 나온 것).
 const tidy = (t: string) => t.replace(/\*+/g, '').replace(/\[([\d][\d\s-]*)\]/g, '$1').replace(/안전신문고앱/g, '안전신문고 앱').replace(/\s+/g, ' ').trim()
 
@@ -434,7 +457,7 @@ export function assembleAnswer(p: RawParts): AnswerFinal {
   const tail = (p.tail ? extractJson(p.tail) : null) as Record<string, unknown> | null
   const joined = tidy(p.blocks ? joinBlocks(p.blocks) : p.answerText.replace(/\s+/g, ' ').trim())
   const citedTexts = p.citations.filter((c) => siteOf(c.url)).map((c) => c.citedText)
-  const answer = fixLabelPhrases(dropRepeats(joined, citedTexts)).slice(0, MAX_ANSWER_CHARS)
+  const answer = fixWeekdayColon(fixFormalEnds(fixLabelPhrases(dropRepeats(dropTableRows(joined), citedTexts)))).slice(0, MAX_ANSWER_CHARS)
   // 답에서 걷힌 글 블록에 붙어 있던 인용은 출처 카드에서도 뺀다(걸러 낸 뒤 남는 인용이 없으면 거르지 않는다).
   const sources = cleanSources(keepCitationsOfKeptBlocks(p.citations, p.blocks, answer))
   const need = cleanNeed(p.need)

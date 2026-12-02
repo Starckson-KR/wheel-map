@@ -5,7 +5,7 @@ import { fakeD1 } from './fakeD1.ts'
 import { kstDay } from '../src/answerCap.ts'
 import { createRateLimiter } from '../src/intents.ts'
 import { ALLOWED_DOMAINS, PUBLIC_SITES, siteOf } from '../src/answerSources.ts'
-import { dropHollow, ACTION_IDS, assembleAnswer, buildAnswerSystem, cleanActions, createSplitter, dropRepeats, fixLabelPhrases, joinBlocks, phoneDigitsIn } from '../src/answerCore.ts'
+import { dropHollow, ACTION_IDS, assembleAnswer, buildAnswerSystem, cleanActions, createSplitter, dropRepeats, fixLabelPhrases, fixFormalEnds, fixWeekdayColon, dropTableRows, joinBlocks, phoneDigitsIn } from '../src/answerCore.ts'
 
 const ORIGIN = 'http://localhost:5173'
 
@@ -759,4 +759,39 @@ test('assembleAnswer: dropRepeats가 걷어 낸 문장의 블록 인용은 빠�
   })
   assert.ok(!r.answer.includes('의료비'))
   assert.deepEqual(r.sources.map((s) => s.domain), ['gov.kr', 'bukgu.gwangju.kr'])
+})
+
+// ---- 후처리: 표 줄·합니다체·요일 콜론 (2026-12-02 실제 답 문장, docs/엔진보강_1202.md) ----
+const ROW = '용봉동의 광주현대병원이 야간·휴일 응급실을 운영하고 있어요. 전화는 062-570-0336이에요. 광주현대병원 | 062-570-0336 | 전남광주통합특별시 북구 설죽로 291 (용봉동). 북구에서는 광주일곡병원, 해피뷰병원도 같은 목록에 있어요.'
+test('후처리: 출처 표 줄(세로줄)이 든 문장은 걷고 나머지는 그대로', () => {
+  assert.equal(
+    dropTableRows(ROW),
+    '용봉동의 광주현대병원이 야간·휴일 응급실을 운영하고 있어요. 전화는 062-570-0336이에요. 북구에서는 광주일곡병원, 해피뷰병원도 같은 목록에 있어요.',
+  )
+  assert.equal(dropTableRows('A | B | C.'), 'A | B | C.') // 첫 문장은 지킨다
+  assert.equal(dropTableRows('정상 문장이에요. 둘째 문장이에요.'), '정상 문장이에요. 둘째 문장이에요.')
+})
+test('후처리: 문장 끝 합니다체만 해요체로, 문장 가운데나 다른 끝은 그대로', () => {
+  assert.equal(fixFormalEnds('문 연 병의원과 약국은 119에서도 확인 가능합니다.'), '문 연 병의원과 약국은 119에서도 확인 가능해요.')
+  assert.equal(fixFormalEnds('신청합니다. 허용됩니다. 자료가 있습니다. 비용이 없습니다.'), '신청해요. 허용돼요. 자료가 있어요. 비용이 없어요.')
+  assert.equal(fixFormalEnds('북구청입니다. 용봉동입니다'), '북구청이에요. 용봉동이에요')
+  assert.equal(fixFormalEnds('센터예요? 병원입니다!'), '센터예요? 병원이에요!')
+  assert.equal(fixFormalEnds('신청합니다만 어려워요. 해요체는 그대로예요.'), '신청합니다만 어려워요. 해요체는 그대로예요.')
+  assert.equal(fixFormalEnds('의사입니다.'), '의사예요.')
+})
+test('후처리: 요일 칸 이름 콜론만 걷고 숫자 사이 콜론은 그대로', () => {
+  assert.equal(fixWeekdayColon('평일에는 월: 08:00 ~ 22:00로 진료해요.'), '평일에는 월 08:00 ~ 22:00로 진료해요.')
+  assert.equal(fixWeekdayColon('진료는 08:00 ~ 22:00예요. 비율은 3:1이에요. 예: 병원'), '진료는 08:00 ~ 22:00예요. 비율은 3:1이에요. 예: 병원')
+  assert.equal(fixWeekdayColon('신청장소: 주민센터'), '신청장소: 주민센터')
+})
+test('후처리: assembleAnswer가 세 가지를 모두 적용한다', () => {
+  const cite = { url: 'https://tour.gwangju.go.kr/home/sub.cs?m=352', title: '응급', citedText: '응급실 운영 목록' }
+  const a = assembleAnswer({ need: '응급실을 찾으시는군요', answerText: ROW, tail: '{"kind":"answer"}', citations: [cite], searched: true })
+  assert.equal(a.kind, 'answer')
+  assert.ok(!a.answer.includes('|'), a.answer)
+  assert.ok(a.answer.includes('062-570-0336이에요'))
+  const b = assembleAnswer({ need: '병원을 찾으시는군요', answerText: '광주현대병원은 응급실 목록에 있어요. 문 연 병의원과 약국은 119에서도 확인 가능합니다.', tail: '{"kind":"answer"}', citations: [cite], searched: true })
+  assert.ok(b.answer.endsWith('확인 가능해요.'), b.answer)
+  const c = assembleAnswer({ need: '병원을 찾으시는군요', answerText: '북구미래아동병원이 소아 야간 진료를 해요. 평일에는 월: 08:00 ~ 22:00로 진료하고 전화는 062-250-2500이에요.', tail: '{"kind":"answer"}', citations: [cite], searched: true })
+  assert.ok(c.answer.includes('평일에는 월 08:00 ~ 22:00로'), c.answer)
 })

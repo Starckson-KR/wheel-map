@@ -11,13 +11,13 @@ import type { ChatMotion } from '../../lib/aiSearch/chatMotion'
 import { SPRING, TAP } from '../../lib/motionTokens'
 
 // 말풍선으로 날아갈 때 모서리가 찌그러지지 않게 값으로 준다(aichat.css의 .ac-ask·.ac-row와 같다)
-const ASK_R = { borderTopLeftRadius: 16, borderTopRightRadius: 16, borderBottomRightRadius: 16, borderBottomLeftRadius: 16 }
+const ASK_R = { borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomRightRadius: 18, borderBottomLeftRadius: 18 }
 const ROW_R = { borderTopLeftRadius: 12, borderTopRightRadius: 12, borderBottomRightRadius: 12, borderBottomLeftRadius: 12 }
 
 // 시안 B ①에서 뺀 설명 두 줄(11/30 사용자 결정). true로 바꾸면 시안의 자리·간격 그대로 다시 나온다.
 const SHOW_NOTES: boolean = false
 
-// 시안의 선 아이콘 그대로(20px, 예시 줄 끝은 16px)
+// 시안의 선 아이콘 그대로. 크기만 시안(20px·16px)보다 한 단계 키워 쓴다(22px·18px)
 const Line = ({ d, size = 20, children }: { d?: string; size?: number; children?: ReactNode }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
     {d ? <path d={d} /> : children}
@@ -50,7 +50,7 @@ export default function ChatFirst({ mo, busy, seed = '', onPick, onSend, onClose
         <m.div className="ac-hero-bg" aria-hidden="true" variants={mo.heroBg} />
         <m.div className="ac-hbar" variants={mo.bar}>
           <button type="button" className="ac-hback" aria-label="닫기" onClick={onClose}>
-            <Line d="M15 5l-7 7 7 7" />
+            <Line d="M15 5l-7 7 7 7" size={22} />
           </button>
           <span>이의있음!</span>
         </m.div>
@@ -89,7 +89,7 @@ export default function ChatFirst({ mo, busy, seed = '', onPick, onSend, onClose
             />
             {/* 시안 B 그대로 늘 파랑. 빈칸에서 누르면 아무 일도 없다 */}
             <button type="submit" className={'ac-ask-go' + (off ? ' off' : '')} aria-label="검색" disabled={off}>
-              <Line>
+              <Line size={22}>
                 <circle cx="11" cy="11" r="6.5" />
                 <path d="M16 16l4.5 4.5" />
               </Line>
@@ -117,7 +117,7 @@ export default function ChatFirst({ mo, busy, seed = '', onPick, onSend, onClose
                   onClick={() => onPick(i)}
                 >
                   <span>{t}</span>
-                  <Line d="M9 5l7 7-7 7" size={16} />
+                  <Line d="M9 5l7 7-7 7" size={18} />
                 </m.button>
               </m.li>
             ))}

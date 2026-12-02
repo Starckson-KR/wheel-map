@@ -243,7 +243,9 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
 .ac-btn svg { flex: none; }
 .bm.ac-root a.ac-btn:active { transform: scale(0.97); }
 
-/* ───── 첫 화면(시안 B ①): 파란 윗면 + 흰 아랫면. 대화 화면 전체를 덮고 있다가 첫 질문을 보내면 걷힌다 ───── */
+/* ───── 첫 화면(시안 B ①): 파란 윗면 + 흰 아랫면. 대화 화면 전체를 덮고 있다가 첫 질문을 보내면 걷힌다 ─────
+   색·모양은 시안 그대로이고, 크기는 시안보다 약 10% 키웠다(12/2 사용자 요청: 얇고 비어 보이지 않게).
+   설명 줄이 빠진 만큼은 파란 면 안 간격으로 채워 파란 면 높이를 시안(284px)과 같게 맞췄다. */
 .ac-first {
   --ac-fpad: max(var(--s-5), calc((100% - var(--ac-col)) / 2));
   position: absolute;
@@ -260,12 +262,13 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
   display: grid;
   gap: var(--s-3);
   /* 상태 표시줄 자리까지 같은 면으로 */
-  padding: calc(14px + var(--safe-top)) var(--ac-fpad) 80px;
+  /* 아래 92px = 입력칸 높이 62px + 제목과의 간격 30px */
+  padding: calc(14px + var(--safe-top)) var(--ac-fpad) 92px;
   color: var(--ac-hero-ink);
 }
 .ac-hero-bg { position: absolute; inset: 0; background: var(--ac-hero); transform-origin: 50% 0; }
-.ac-hbar { position: relative; display: flex; align-items: center; height: 32px; font-size: 0.9375rem; font-weight: 700; line-height: 1.5; }
-/* 보이는 것은 20px 화살표, 누르는 영역은 44px */
+.ac-hbar { position: relative; display: flex; align-items: center; height: 36px; font-size: 1.0625rem; font-weight: 700; line-height: 1.5; }
+/* 보이는 것은 22px 화살표, 누르는 영역은 44px */
 .bm.ac-root button.ac-hback {
   display: grid;
   place-items: center;
@@ -274,14 +277,14 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
   min-width: 44px;
   height: 44px;
   min-height: 44px;
-  margin: -6px -8px -6px -12px;
+  margin: -4px -7px -4px -11px;
   padding: 0;
   border-radius: var(--r-full);
   background: none;
   color: inherit;
 }
 .bm.ac-root button.ac-hback:focus-visible { box-shadow: inset 0 0 0 2px currentColor; }
-.ac-big { position: relative; padding: 28px 0 var(--s-1); font-size: 1.875rem; font-weight: 700; line-height: 1.3; color: inherit; }
+.ac-big { position: relative; padding: 40px 0 var(--s-1); font-size: 2.0625rem; font-weight: 700; line-height: 1.3; color: inherit; }
 .ac-big:focus { outline: none; } /* 열 때 포커스만 받는 제목(누르는 곳 아님) */
 /* 시안의 설명 두 줄 자리(ChatFirst의 SHOW_NOTES를 켜면 나온다) */
 .ac-sub { position: relative; opacity: 0.9; }
@@ -292,21 +295,21 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--s-4);
+  gap: 18px;
   margin-top: -28px;
   padding: var(--s-5) var(--ac-fpad) 0;
   border-radius: 20px 20px 0 0;
   background: var(--bg);
 }
 /* 검색 입력칸: 파란 윗면과 흰 아랫면의 경계에 걸친다 */
-.ac-ask-w { flex: none; margin-top: -48px; }
+.ac-ask-w { flex: none; margin-top: -54px; }
 .ac-ask {
   display: flex;
   align-items: center;
   gap: var(--s-2);
-  min-height: 56px;
-  padding: 0 var(--s-2) 0 var(--s-4);
-  border-radius: var(--r-lg);
+  min-height: 62px;
+  padding: 0 9px 0 18px;
+  border-radius: 18px;
   background: var(--ac-ask-bg);
   box-shadow: var(--shadow-2);
 }
@@ -328,7 +331,7 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
   box-shadow: none;
   color: var(--text-strong);
   font: inherit;
-  font-size: 1rem;
+  font-size: 1.0625rem;
 }
 .bm.ac-root .ac-ask input.ac-ask-in::placeholder { color: var(--text-sub); font-weight: 500; opacity: 1; }
 .bm.ac-root button.ac-ask-go {
@@ -336,17 +339,15 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
   display: grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  min-width: 40px;
-  height: 40px;
-  min-height: 40px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
   padding: 0;
   border-radius: var(--r-md);
   background: var(--primary);
   color: var(--on-primary);
 }
-/* 보이는 크기는 40px, 누르는 영역은 44px */
-.bm.ac-root button.ac-ask-go::after { content: ''; position: absolute; inset: -2px; }
 .bm.ac-root button.ac-ask-go.off,
 .bm.ac-root button.ac-ask-go:disabled { background: var(--grey-200); color: var(--grey-500); }
 .bm.ac-root button.ac-ask-go:focus-visible { box-shadow: var(--focus-ring); }
@@ -355,16 +356,16 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
   min-height: 0;
   display: grid;
   align-content: start;
-  gap: 6px;
+  gap: 14px; /* 「이렇게 물어보세요」와 첫 줄 사이 */
   padding-bottom: calc(var(--s-4) + var(--safe-bottom));
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 /* 굵기: 시안 그림은 웹폰트 없이 그려져 값(600·500·400)보다 한 단계 굵게 보인다. 앱 글꼴(Pretendard Variable)에서 그 그림과 같아 보이게 한 단계씩 올렸다 */
-.ac-lbl { font-size: var(--fs-caption); font-weight: 700; color: var(--text-sub); }
-/* 줄 높이 52px는 아래 선까지 포함(시안과 같다) */
-.ac-exl li { display: flex; min-height: 52px; border-bottom: 1px solid var(--line); }
+.ac-lbl { font-size: var(--fs-small); font-weight: 700; color: var(--text-sub); }
+/* 줄 높이는 아래 선까지 포함. 시안 52px보다 넉넉하게 66px(12/2 사용자 요청: 줄 사이를 널널하게) */
+.ac-exl li { display: flex; min-height: 66px; border-bottom: 1px solid var(--line); }
 .bm.ac-root button.ac-row {
   display: flex;
   align-items: center;
@@ -376,7 +377,7 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
   border-radius: var(--r-md);
   background: none;
   color: var(--text-strong);
-  font-size: var(--fs-body);
+  font-size: 1.0625rem;
   font-weight: 600;
   line-height: 1.5;
   text-align: left;

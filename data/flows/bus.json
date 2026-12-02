@@ -1,0 +1,190 @@
+{
+  "topic": "bus",
+  "title": "저상버스",
+  "checkedAt": "2026-12-02",
+  "flows": [
+    {
+      "id": "bus_how",
+      "askForms": ["저상버스 타는 법", "저상버스 어떻게 타요", "휠체어로 버스 탈 수 있어요", "저상버스 경사판", "휠체어 버스 승차 방법"],
+      "needs": {
+        "question": "무엇이 궁금해요?",
+        "options": [
+          { "label": "타는 방법", "next": "bus_ramp" },
+          { "label": "승하차 예약", "next": "bus_book" },
+          { "label": "기사님 도움 요청", "next": "bus_fb_driver_help" }
+        ]
+      }
+    },
+    {
+      "id": "bus_arrival",
+      "askForms": ["저상버스 언제 와요", "저상버스 도착 정보", "실시간 버스 도착", "저상버스 몇 분 남았어요", "지금 저상버스 오는지 알려줘"],
+      "needs": {
+        "question": "어떻게 찾을까요?",
+        "options": [
+          { "label": "지금 도착 시간", "next": "bus_app_arrival" },
+          { "label": "노선으로 찾기", "next": "bus_low_route" },
+          { "label": "예약하고 싶어요", "next": "bus_book" }
+        ]
+      }
+    },
+    {
+      "id": "bus_route",
+      "askForms": ["저상버스 노선", "저상버스 다니는 노선 알려줘", "저상버스 몇 번이에요", "우리 동네 저상버스", "저상버스 정류장 찾기"],
+      "needs": {
+        "question": "무엇을 찾으세요?",
+        "options": [
+          { "label": "저상버스 노선", "next": "bus_low_route" },
+          { "label": "정류장", "next": "bus_low_route" },
+          { "label": "도착 시간", "next": "bus_app_arrival" }
+        ]
+      }
+    },
+    {
+      "id": "bus_wheelchair",
+      "askForms": ["휠체어 시내버스 탑승", "전동휠체어로 버스 탈 수 있나요", "휠체어 탄 채로 버스 이용", "휠체어 버스 자리"],
+      "needs": {
+        "question": "어떤 방법이 궁금해요?",
+        "options": [
+          { "label": "시내버스로 갈래요", "next": "bus_ramp" },
+          { "label": "예약 서비스가 있나요?", "next": "bus_book" },
+          { "label": "콜택시도 알아볼래요", "next": "bus_taxi" }
+        ]
+      }
+    },
+    {
+      "id": "bus_driver_help",
+      "askForms": ["버스 기사님이 도와주나요", "경사판 내려달라고 해야 하나요", "버스 탈 때 도움 요청", "기사님께 어떻게 말해요"],
+      "needs": {
+        "question": "무엇이 궁금해요?",
+        "options": [
+          { "label": "경사판 요청 방법", "next": "bus_fb_ramp_req" },
+          { "label": "기사님 도움 범위", "next": "bus_fb_driver_help" }
+        ]
+      }
+    },
+    {
+      "id": "bus_policy",
+      "askForms": ["저상버스 얼마나 있어요", "저상버스 도입 비율", "저상버스 의무 도입", "저상버스 늘어나나요"],
+      "needs": {
+        "question": "무엇이 궁금해요?",
+        "options": [
+          { "label": "도입 의무·비율", "next": "bus_rule" },
+          { "label": "저상버스 노선 보기", "next": "bus_low_route" }
+        ]
+      }
+    },
+    {
+      "id": "bus_reserve",
+      "askForms": ["저상버스 예약", "저상버스 승하차 예약서비스", "저상버스 미리 부를 수 있나요", "버스 예약하는 곳"],
+      "needs": {
+        "question": "어떻게 도와드릴까요?",
+        "options": [
+          { "label": "예약 서비스 안내", "next": "bus_book" },
+          { "label": "도착 시간 보기", "next": "bus_app_arrival" }
+        ]
+      }
+    },
+    {
+      "id": "bus_fare",
+      "askForms": ["장애인 버스 요금", "무임교통카드", "버스 요금 감면", "장애인 버스 무료"],
+      "needs": {
+        "question": "무엇이 궁금해요?",
+        "options": [
+          { "label": "무임교통카드", "next": "bus_fb_freecard" },
+          { "label": "요금 감면 대상", "next": "bus_fb_freecard" }
+        ]
+      }
+    }
+  ],
+  "nodes": {
+    "bus_ramp": {
+      "label": "저상버스 타는 방법",
+      "answer": "저상버스는 바닥이 낮고 계단이 없는 버스예요. 휠체어를 이용하는 분은 경사판 같은 보조 장치로 탈 수 있어요.",
+      "sources": [
+        {
+          "name": "정책브리핑",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148913090",
+          "quote": "저상버스는 바닥이 낮고 계단이 없는 버스인데요. 덕분에 아이나 노약자는 물론이고 휠체어를 이용하는 장애인도 경사판과 같은 보조 장치를 이용해 편리하게 이용할 수 있습니다."
+        }
+      ],
+      "actions": [{ "id": "bus" }],
+      "followups": ["bus_book", "bus_low_route"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "bus_book": {
+      "label": "저상버스 승하차 예약",
+      "answer": "광주 버스정보 누리집에 저상버스 승하차 예약서비스가 있어요. 편리한 저상버스 이용을 위한 예약 서비스예요.",
+      "sources": [
+        {
+          "name": "전남광주통합특별시(구 광주광역시)",
+          "url": "https://bus.gwangju.go.kr",
+          "quote": "저상버스승하차 예약서비스 편리한 저상버스 이용을 위한 예약 서비스"
+        }
+      ],
+      "actions": [{ "id": "bus" }],
+      "followups": ["bus_low_route", "bus_ramp"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "bus_low_route": {
+      "label": "저상버스 노선 찾기",
+      "answer": "광주 버스정보 누리집의 노선검색(저상버스)에서 저상버스 노선을 찾을 수 있어요. 버스도착정보와 정류소검색도 같은 곳에 있어요.",
+      "sources": [
+        {
+          "name": "전남광주통합특별시(구 광주광역시)",
+          "url": "https://bus.gwangju.go.kr",
+          "quote": "버스도착정보 노선검색 노선검색(저상버스) 정류소검색"
+        }
+      ],
+      "actions": [{ "id": "bus" }],
+      "followups": ["bus_book", "bus_ramp"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "bus_rule": {
+      "label": "저상버스 도입 의무",
+      "answer": "2023년 1월부터 노선버스를 바꿀 때 저상버스 도입이 의무예요. 시내버스 저상버스 비율은 2021년 말 30.6%였고, 2026년까지 62%로 높이는 계획이에요.",
+      "sources": [
+        {
+          "name": "정책브리핑",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148913090",
+          "quote": "올해 2023년 1월부터는 노선버스를 대·폐차할 경우 저상버스 도입을 의무화했습니다."
+        },
+        {
+          "name": "정책브리핑",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148913090",
+          "quote": "2021년 말 현재 30.6% 수준인 시내버스 저상버스 도입율을 2026년까지 62%로 높이고"
+        }
+      ],
+      "actions": [],
+      "followups": ["bus_low_route"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "bus_taxi": {
+      "label": "새빛콜 콜택시",
+      "answer": "장애정도가 심하고 보행상 장애가 있는 분은 새빛콜 특별교통수단을 이용할 수 있어요. 예약전화는 1668-2222예요.",
+      "sources": [
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "03. 장애정도가 심한 장애인 중 보행상 장애가 있는 사람"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "예약전화 1668-2222"
+        }
+      ],
+      "actions": [{ "id": "call", "phone": "1668-2222" }],
+      "followups": ["bus_ramp"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "bus_app_arrival": { "label": "저상버스 도착 정보", "kind": "app", "answer": "", "sources": [], "actions": [{ "id": "bus" }], "followups": ["bus_low_route"] },
+    "bus_fb_driver_help": { "label": "기사님 도움 범위", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] },
+    "bus_fb_ramp_req": { "label": "경사판 요청 방법", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] },
+    "bus_fb_freecard": { "label": "버스 요금 감면", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] }
+  }
+}

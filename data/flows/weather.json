@@ -1,0 +1,184 @@
+{
+  "topic": "weather",
+  "title": "비 오는 날·폭염",
+  "checkedAt": "2026-12-02",
+  "flows": [
+    {
+      "id": "wx_rain_walk",
+      "askForms": ["비 올 때 다니기 좋은 길", "비 오는 날 휠체어 이동", "비 와도 덜 미끄러운 길", "비 오는 날 갈 수 있는 길 알려줘", "우천 시 이동"],
+      "needs": {
+        "question": "무엇을 보고 싶어요?",
+        "options": [
+          { "label": "비 오는 날 지도", "next": "w_app_rain" },
+          { "label": "물이 찼던 곳", "next": "w_app_flood" },
+          { "label": "미끄러운 곳 조심법", "next": "w_fb_slip" }
+        ]
+      }
+    },
+    {
+      "id": "wx_flood",
+      "emergency": true,
+      "askForms": ["침수된 곳 알려줘", "비 많이 올 때 위험한 곳", "침수 이력 있는 곳", "비 오면 물 차는 곳", "호우 때 피해야 할 곳"],
+      "needs": {
+        "question": "어떤 경우예요?",
+        "options": [
+          { "label": "물 찼던 곳 보기", "next": "w_app_flood" },
+          { "label": "지하 공간에 있어요", "next": "w_flood_underground" },
+          { "label": "차를 타고 있어요", "next": "w_flood_car" }
+        ]
+      }
+    },
+    {
+      "id": "wx_underpass",
+      "emergency": true,
+      "askForms": ["지하차도 침수", "지하차도에 물이 고였어요", "비 올 때 지하차도 지나가도 돼요", "지하차도 위험해요"],
+      "needs": {
+        "question": "어떻게 이동 중이에요?",
+        "options": [
+          { "label": "차를 타고 있어요", "next": "w_flood_car" },
+          { "label": "걸어서 가요", "next": "w_flood_underground" }
+        ]
+      }
+    },
+    {
+      "id": "wx_heat_move",
+      "askForms": ["더운 날 이동", "폭염 때 휠체어 이동", "무더위에 나가도 되나요", "너무 더운데 외출", "폭염 행동요령"],
+      "needs": {
+        "question": "무엇이 필요해요?",
+        "options": [
+          { "label": "폭염 행동요령", "next": "w_heat6" },
+          { "label": "그늘 있는 길 보기", "next": "w_app_hot" },
+          { "label": "그늘막 위치", "next": "w_app_shade" }
+        ]
+      }
+    },
+    {
+      "id": "wx_shade",
+      "askForms": ["그늘막 어디 있어요", "폭염 쉼터", "무더위쉼터 어디예요", "더울 때 쉴 수 있는 곳", "그늘막 위치 알려줘"],
+      "needs": {
+        "question": "무엇을 찾으세요?",
+        "options": [
+          { "label": "그늘막 위치", "next": "w_app_shade" },
+          { "label": "무더위쉼터", "next": "w_fb_shelter" },
+          { "label": "더운 날 지도", "next": "w_app_hot" }
+        ]
+      }
+    },
+    {
+      "id": "wx_rain_bus",
+      "askForms": ["비 오는 날 저상버스", "비 올 때 버스 정류장", "비 오는 날 버스 타기", "우천 시 저상버스 도착"],
+      "needs": {
+        "question": "무엇이 필요해요?",
+        "options": [
+          { "label": "저상버스 도착", "next": "w_app_bus" },
+          { "label": "물 찼던 곳 피하기", "next": "w_app_flood" },
+          { "label": "비 오는 날 지도", "next": "w_app_rain" }
+        ]
+      }
+    },
+    {
+      "id": "wx_slip",
+      "askForms": ["미끄러운 길", "경사로가 미끄러워요", "비 오면 휠체어 바퀴가 미끄러져요", "빙판길 이동", "미끄러운 곳 신고"],
+      "needs": {
+        "question": "어떻게 할까요?",
+        "options": [
+          { "label": "비 오는 날 지도", "next": "w_app_rain" },
+          { "label": "미끄러운 곳 제보", "next": "w_app_report" },
+          { "label": "조심할 점", "next": "w_fb_slip" }
+        ]
+      }
+    },
+    {
+      "id": "wx_rain_drive",
+      "emergency": true,
+      "askForms": ["폭우 때 운전", "비 많이 올 때 차로 이동", "차량 침수되면 어떻게 해요", "집중호우 때 차 타도 돼요"],
+      "needs": {
+        "question": "어떤 상황이에요?",
+        "options": [
+          { "label": "폭우가 쏟아져요", "next": "w_rain_drive" },
+          { "label": "차가 물에 잠겨요", "next": "w_flood_car" }
+        ]
+      }
+    }
+  ],
+  "nodes": {
+    "w_flood_underground": {
+      "label": "지하 공간 침수",
+      "answer": "반지하나 지하 상가는 바닥에 물이 조금이라도 차오르면 즉시 대피해요. 지하계단도 물이 조금이라도 흘러 들어오면 바로 대피해요. 어린이와 노약자는 먼저 대피해요.",
+      "sources": [
+        {
+          "name": "정책브리핑",
+          "url": "https://www.korea.kr/multi/visualNewsView.do?newsId=148916782",
+          "quote": "■ 반지하주택, 지하 역사·상가 - 바닥에 물이 조금이라도 차오르거나 하수구 역류 시 즉시 대피"
+        },
+        {
+          "name": "정책브리핑",
+          "url": "https://www.korea.kr/multi/visualNewsView.do?newsId=148916782",
+          "quote": "■ 지하계단 - 물이 조금이라도 흘러 들어오면 즉시 대피 *어린이 노약자 즉시 대피"
+        }
+      ],
+      "actions": [],
+      "followups": ["w_app_flood"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "w_flood_car": {
+      "label": "차량·지하차도 침수",
+      "answer": "지하차도에 물이 고이기 시작하면 절대 들어가지 마세요. 들어갔다면 차량을 두고 바로 대피해요. 타이어의 3분의 2가 잠기기 전에 차량을 안전한 곳으로 옮겨요.",
+      "sources": [
+        {
+          "name": "정책브리핑",
+          "url": "https://www.korea.kr/multi/visualNewsView.do?newsId=148916782",
+          "quote": "■ 지하차도 - 지하차도내 물이 고이기 시작하면 절대 진입하지 않으며, 진입 시 차량을 두고 신속히 대피"
+        },
+        {
+          "name": "정책브리핑",
+          "url": "https://www.korea.kr/multi/visualNewsView.do?newsId=148916782",
+          "quote": "■ 차량침수 - 타이어 2/3가 잠기기 전, 차량을 안전한 곳으로 이동"
+        }
+      ],
+      "actions": [],
+      "followups": ["w_rain_drive", "w_flood_underground"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "w_rain_drive": {
+      "label": "폭우 때 운전",
+      "answer": "시간당 100mm 폭우에는 100m 이상 떨어진 표지판이 안 보여요. 차량을 안전한 곳으로 옮기고 비가 약해질 때까지 기다려요.",
+      "sources": [
+        {
+          "name": "정책브리핑",
+          "url": "https://www.korea.kr/multi/visualNewsView.do?newsId=148916782",
+          "quote": "■ 강한 폭우 시 주행 금지 - 시간당 100mm의 비가 내리면 100m 이상 거리 표지판 식별 불가능, 차량을 즉시 안전한 곳으로 이동하고 비가 약해질 때까지 잠시 대기"
+        }
+      ],
+      "actions": [],
+      "followups": ["w_flood_car"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "w_heat6": {
+      "label": "폭염 6대 행동요령",
+      "answer": "폭염 6대 행동요령은 날씨 확인, 더운 시간대 야외활동 자제, 신체노출 최소화예요. 시원한 곳에서 쉬고 물을 충분히 마시고, 가족이나 이웃의 안전도 살펴요.",
+      "sources": [
+        {
+          "name": "정책브리핑",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148965597",
+          "quote": "■ 폭염 6대 행동요령 1. 무더위 기상상황 확인 2. 더운 시간대 야외활동 자제 3. 아외활동시 신체노출 최소화 4. 시원한 장소 휴식(*실내온도 26~28 유지) 5. 충분한 수분섭취 6. 가족 또는 이웃의 안전 살피기"
+        }
+      ],
+      "actions": [],
+      "followups": ["w_app_hot", "w_app_shade"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "w_app_rain": { "label": "비 오는 날 지도", "kind": "app", "answer": "", "sources": [], "actions": [], "action_needed": "rain_map", "followups": ["w_app_flood", "w_app_bus"] },
+    "w_app_hot": { "label": "더운 날 지도", "kind": "app", "answer": "", "sources": [], "actions": [], "action_needed": "hot_map", "followups": ["w_app_shade", "w_heat6"] },
+    "w_app_flood": { "label": "물 찼던 곳 보기", "kind": "app", "answer": "", "sources": [], "actions": [], "action_needed": "flood_layer", "followups": ["w_app_bus", "w_flood_underground"] },
+    "w_app_shade": { "label": "그늘막 위치", "kind": "app", "answer": "", "sources": [], "actions": [], "action_needed": "shade_layer", "followups": ["w_app_hot", "w_heat6"] },
+    "w_app_bus": { "label": "저상버스 도착", "kind": "app", "answer": "", "sources": [], "actions": [{ "id": "bus" }], "followups": ["w_app_rain"] },
+    "w_app_report": { "label": "미끄러운 곳 제보", "kind": "app", "answer": "", "sources": [], "actions": [{ "id": "report_new" }], "followups": [] },
+    "w_fb_slip": { "label": "미끄러운 길 조심법", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] },
+    "w_fb_shelter": { "label": "무더위쉼터 찾기", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] }
+  }
+}

@@ -1,0 +1,277 @@
+{
+  "topic": "report",
+  "title": "신고·민원",
+  "checkedAt": "2026-12-02",
+  "flows": [
+    {
+      "id": "rep_parking",
+      "askForms": ["불법주차 신고 방법", "인도에 차가 세워져 있어요", "횡단보도 앞에 주차한 차 신고", "안전신문고로 불법주정차 신고", "휠체어 지나가는 길을 차가 막고 있어요"],
+      "needs": {
+        "question": "무엇이 궁금해요?",
+        "options": [
+          { "label": "신고하는 방법", "next": "r_safety_app" },
+          { "label": "신고할 수 있는 곳", "next": "r_zones" },
+          { "label": "장애인 주차구역 위반", "next": "r_fb_disabled_zone" }
+        ]
+      }
+    },
+    {
+      "id": "rep_sidewalk",
+      "askForms": ["인도가 깨졌어요", "경사로가 망가졌어요", "보도블록이 튀어나왔어요", "휠체어로 지나가기 힘든 길 신고", "턱이 너무 높아요"],
+      "needs": {
+        "question": "어떤 길이에요?",
+        "options": [
+          { "label": "큰 도로(4차선 이상)", "next": "r_road_big" },
+          { "label": "동네 길·인도", "next": "r_buk_main" },
+          { "label": "앱에 제보할래요", "next": "r_app_report" }
+        ]
+      }
+    },
+    {
+      "id": "rep_braille",
+      "askForms": ["점자블록이 파손됐어요", "점자블록 위에 물건이 있어요", "점자블록 신고", "점자블록이 끊겼어요"],
+      "needs": {
+        "question": "어떻게 알릴까요?",
+        "options": [
+          { "label": "앱에 제보할래요", "next": "r_app_report" },
+          { "label": "구청에 문의할래요", "next": "r_buk_main" },
+          { "label": "담당 부서가 궁금해요", "next": "r_fb_braille" }
+        ]
+      }
+    },
+    {
+      "id": "rep_elevator",
+      "askForms": ["엘리베이터가 고장 났어요", "승강기 고장 신고", "지하철 엘리베이터가 안 돼요", "엘리베이터가 멈춰서 못 나가요", "휠체어 탈 엘리베이터 고장"],
+      "needs": {
+        "question": "어디 엘리베이터예요?",
+        "options": [
+          { "label": "건물·아파트", "next": "r_elev" },
+          { "label": "지하철·공공시설", "next": "r_fb_elev_public" },
+          { "label": "앱에 제보할래요", "next": "r_app_report" }
+        ]
+      }
+    },
+    {
+      "id": "rep_howto",
+      "askForms": ["안전신문고 사용법", "안전신문고 어떻게 써요", "안전신문고 앱 설치", "신고 앱 알려줘", "안전신문고가 뭐예요"],
+      "needs": {
+        "question": "무엇이 필요해요?",
+        "options": [
+          { "label": "신고하는 순서", "next": "r_safety_app" },
+          { "label": "이용 문의 전화", "next": "r_safety_help" },
+          { "label": "처리 결과 보기", "next": "r_status_safety" }
+        ]
+      }
+    },
+    {
+      "id": "rep_status",
+      "askForms": ["신고하고 나서 확인하는 법", "신고했는데 처리됐나요", "민원 처리 결과 확인", "접수한 신고 어디서 봐요", "내가 한 제보 보기"],
+      "needs": {
+        "question": "어디에 접수했어요?",
+        "options": [
+          { "label": "안전신문고", "next": "r_status_safety" },
+          { "label": "북구청 민원", "next": "r_epeople" },
+          { "label": "이 앱의 제보", "next": "r_app_mine" }
+        ]
+      }
+    },
+    {
+      "id": "rep_pothole",
+      "askForms": ["도로에 구멍이 났어요", "포트홀 신고", "도로가 파였어요", "도로 파임 어디에 말해요"],
+      "needs": {
+        "question": "어떤 도로예요?",
+        "options": [
+          { "label": "4차선 이상 큰 도로", "next": "r_road_big" },
+          { "label": "동네 도로", "next": "r_buk_main" },
+          { "label": "잘 모르겠어요", "next": "r_app_agency" }
+        ]
+      }
+    },
+    {
+      "id": "rep_whom",
+      "askForms": ["어디에 신고해야 해요", "어느 기관에 알려야 해요", "담당 부서 찾아줘", "민원 어디서 해요"],
+      "needs": {
+        "question": "어떤 일이에요?",
+        "options": [
+          { "label": "도로·인도 파손", "next": "r_buk_main" },
+          { "label": "엘리베이터 고장", "next": "r_elev" },
+          { "label": "그 밖의 불편", "next": "r_app_agency" }
+        ]
+      }
+    }
+  ],
+  "nodes": {
+    "r_safety_app": {
+      "label": "안전신문고로 신고",
+      "answer": "안전신문고 앱에서 신고할 수 있어요. 신고하기에서 위반 유형을 고르고 사진을 첨부해요. 같은 위치에서 1분 이상 간격으로 사진 2장을 찍어요.",
+      "sources": [
+        {
+          "name": "정책브리핑",
+          "url": "https://www.korea.kr/multi/visualNewsView.do?newsId=148918697",
+          "quote": "1분 이상 불법 주·정차 금지구역에 주·정차를 하는 경우 안전신문고 앱 으로 신고 가능!"
+        },
+        {
+          "name": "정책브리핑",
+          "url": "https://www.korea.kr/multi/visualNewsView.do?newsId=148918697",
+          "quote": "② 퀵메뉴 - 신고하기 클릭 ③ 불법주정차 위반 유형 선택 후 사진 첨부 - 동일한 위치(전면, 후면) 에서 1분 이상의 간격으로 사진 2장 촬영"
+        }
+      ],
+      "actions": [],
+      "followups": ["r_zones", "r_safety_help", "r_status_safety"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "r_zones": {
+      "label": "신고할 수 있는 곳",
+      "answer": "소화전 주변, 교차로 모퉁이, 버스정류소, 횡단보도, 어린이 보호구역, 인도가 6대 금지구역이에요. 이곳에 1분만 세워도 다른 주민이 신고하면 과태료가 나와요.",
+      "sources": [
+        {
+          "name": "정책브리핑",
+          "url": "https://www.korea.kr/multi/visualNewsView.do?newsId=148918697",
+          "quote": "구역은 △소화전 5m 이내 △교차로 모퉁이 5m 이내 △버스정류소 10m 이내 △횡단보도 △초등학교 정문 앞 어린이 보호구역 등 5곳으로, 여기에 인도가 추가됐습니다."
+        },
+        {
+          "name": "정책브리핑",
+          "url": "https://www.korea.kr/multi/visualNewsView.do?newsId=148918697",
+          "quote": "6대 주정차 금지 구역에 1분만 차를 세워도 다른 주민이 신고하면 과태료가 부과된다"
+        }
+      ],
+      "actions": [],
+      "followups": ["r_safety_app"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "r_safety_help": {
+      "label": "안전신문고 이용 문의",
+      "answer": "안전신문고 사용·이용 문의는 1600-7395예요. 평일 9시부터 18시까지 받아요.",
+      "sources": [
+        {
+          "name": "안전신문고",
+          "url": "https://www.safetyreport.go.kr",
+          "quote": "안전신문고 사용·이용 문의 : 1600-7395 (평일 9~18시)"
+        }
+      ],
+      "actions": [{ "id": "call", "phone": "1600-7395" }],
+      "followups": ["r_safety_app", "r_status_safety"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "r_status_safety": {
+      "label": "신고 처리 결과",
+      "answer": "안전신문고로 낸 신고는 해당 지자체로 넘어가요. 지자체가 과태료 부과 같은 처리결과를 문자메시지 등으로 알려 줘요. 안전신문고 누리집의 신고확인 메뉴에서도 볼 수 있어요.",
+      "sources": [
+        {
+          "name": "정책브리핑",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148906828",
+          "quote": "안전신문고로 제출한 신고는 해당 지자체로 이송되며, 지자체에서는 과태료 부과 등 처리결과를 신고인에게 문자메시지 등을 통해 알려준다."
+        },
+        {
+          "name": "안전신문고",
+          "url": "https://www.safetyreport.go.kr",
+          "quote": "범죄예방 신고확인 국민안전제안"
+        }
+      ],
+      "actions": [],
+      "followups": ["r_safety_help", "r_app_mine"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "r_elev": {
+      "label": "엘리베이터 고장 민원",
+      "answer": "엘리베이터(승강기) 민원은 한국승강기안전공단의 승강기민원24에서 접수해요. 고객센터 전화는 1566-1277이에요.",
+      "sources": [
+        {
+          "name": "한국승강기안전공단",
+          "url": "https://www.koelsa.or.kr",
+          "quote": "승강기민원24 온라인 종합민원포털 사이트"
+        },
+        {
+          "name": "한국승강기안전공단",
+          "url": "https://www.koelsa.or.kr",
+          "quote": "고객센터: 1566-1277"
+        }
+      ],
+      "actions": [{ "id": "call", "phone": "1566-1277" }],
+      "followups": ["r_app_report"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "r_road_big": {
+      "label": "큰 도로 불편 신고",
+      "answer": "4차선 이상 큰 도로는 광주시 도로불편 신고센터가 받아요. 도로시설물 정비는 062-613-6943, 도로 파임은 062-613-6796이에요.",
+      "sources": [
+        {
+          "name": "전남광주통합특별시(구 광주광역시)",
+          "url": "https://www.gwangju.go.kr/build/contentsView.do?pageId=build80",
+          "quote": "도로폭원 20m 이상(4차선 이상) 도로 및 부속시설물 불편사항 신고 창구를 설치"
+        },
+        {
+          "name": "전남광주통합특별시(구 광주광역시)",
+          "url": "https://www.gwangju.go.kr/build/contentsView.do?pageId=build80",
+          "quote": "도로시설물 정비 : 062) 613-6943 도로파임(포트홀) 정비 : 062) 613-6796, 6797"
+        }
+      ],
+      "actions": [
+        { "id": "call", "phone": "062-613-6943" },
+        { "id": "call", "phone": "062-613-6796" }
+      ],
+      "followups": ["r_buk_main", "r_app_report"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "r_buk_main": {
+      "label": "북구청에 문의",
+      "answer": "북구청이 각종 신고 민원을 접수해요. 대표전화는 062-410-8000이에요. 운영시간은 평일 9시부터 18시예요.",
+      "sources": [
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305010000",
+          "quote": "민원상담과 각종 신고 등의 민원을 접수 처리하고"
+        },
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305010000",
+          "quote": "대표전화 : 062-410-8000"
+        },
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305010000",
+          "quote": "운영시간 : 평일 09:00~18:00"
+        }
+      ],
+      "actions": [
+        { "id": "call", "phone": "062-410-8000" },
+        { "id": "agency" }
+      ],
+      "followups": ["r_epeople", "r_app_report"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "r_epeople": {
+      "label": "북구청 민원 접수",
+      "answer": "북구 민원상담은 국민신문고로 통합 운영돼요. 별도 회원가입이나 로그인이 필요해요. 등록 오류 문의는 국민신문고 헬프데스크 1600-8172예요.",
+      "sources": [
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10102070100",
+          "quote": "통합 운영하여 서비스 하고 있습니다. 별도 회원가입 또는 로그인이 필요합니다."
+        },
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10102070100",
+          "quote": "국민신문고 헬프데스크 1600-8172"
+        }
+      ],
+      "actions": [{ "id": "call", "phone": "1600-8172" }],
+      "followups": ["r_buk_main"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "r_app_report": { "label": "앱에 제보하기", "kind": "app", "answer": "", "sources": [], "actions": [{ "id": "report_new" }], "followups": ["r_app_mine"] },
+    "r_app_mine": { "label": "내 제보 보기", "kind": "app", "answer": "", "sources": [], "actions": [{ "id": "my_reports" }], "followups": [] },
+    "r_app_agency": { "label": "담당 기관 안내", "kind": "app", "answer": "", "sources": [], "actions": [{ "id": "agency" }], "followups": [] },
+    "r_fb_disabled_zone": { "label": "장애인 주차구역 위반", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] },
+    "r_fb_braille": { "label": "점자블록 담당 부서", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] },
+    "r_fb_elev_public": { "label": "지하철·공공시설 승강기", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "_설명": "질문 흐름 묶음의 출처로 써도 되는 공식 도메인. 정부·지자체·공공기관만. 하위 도메인은 자동 포함. name은 흐름 sources[].name과 같아야 한다. opened는 이 작업(2026-12-02)에서 직접 열어 본 곳.",
+  "sites": [
+    { "domain": "gjtsc.com", "name": "광주광역시교통약자이동지원센터", "agency": "광주광역시 교통약자 이동지원(새빛콜) 운영 기관", "opened": true },
+    { "domain": "gwangju.go.kr", "name": "전남광주통합특별시(구 광주광역시)", "agency": "광역지자체(광주광역시)", "opened": true },
+    { "domain": "e-gen.or.kr", "name": "중앙응급의료센터 E-GEN", "agency": "중앙응급의료센터(응급의료포털)", "opened": true },
+    { "domain": "safetyreport.go.kr", "name": "안전신문고", "agency": "행정안전부 안전신고 포털", "opened": true },
+    { "domain": "korea.kr", "name": "정책브리핑", "agency": "문화체육관광부 정책 포털(부처 보도자료·정책뉴스)", "opened": true },
+    { "domain": "koelsa.or.kr", "name": "한국승강기안전공단", "agency": "승강기 안전 공공기관(승강기민원24)", "opened": true },
+    { "domain": "nfa.go.kr", "name": "소방청", "agency": "소방청", "opened": true },
+    { "domain": "bukgu.gwangju.kr", "name": "전남광주통합특별시 북구", "agency": "기초지자체(광주 북구청)", "opened": true },
+    { "domain": "mohw.go.kr", "name": "보건복지부", "agency": "중앙부처", "opened": true },
+    { "domain": "bokjiro.go.kr", "name": "복지로", "agency": "보건복지부 복지 포털", "opened": false },
+    { "domain": "gov.kr", "name": "정부24", "agency": "행정안전부 민원 포털", "opened": false },
+    { "domain": "law.go.kr", "name": "국가법령정보센터", "agency": "법제처", "opened": false },
+    { "domain": "molit.go.kr", "name": "국토교통부", "agency": "중앙부처", "opened": false },
+    { "domain": "mois.go.kr", "name": "행정안전부", "agency": "중앙부처", "opened": false },
+    { "domain": "nhis.or.kr", "name": "국민건강보험", "agency": "국민건강보험공단", "opened": false },
+    { "domain": "ableservice.or.kr", "name": "장애인활동지원", "agency": "국민연금공단 장애인활동지원", "opened": false },
+    { "domain": "kead.or.kr", "name": "한국장애인고용공단", "agency": "공공기관", "opened": false },
+    { "domain": "safekorea.go.kr", "name": "국민안전24", "agency": "행정안전부 재난안전", "opened": false },
+    { "domain": "data.go.kr", "name": "공공데이터포털", "agency": "행정안전부 데이터 포털", "opened": false }
+  ]
+}

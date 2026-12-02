@@ -1,0 +1,232 @@
+{
+  "topic": "hospital",
+  "title": "병원·약국",
+  "checkedAt": "2026-12-02",
+  "flows": [
+    {
+      "id": "hosp_night_hospital",
+      "emergency": true,
+      "askForms": ["북구에 24시간 하는 병원", "밤에 문 연 병원 있어요?", "야간에 진료하는 병원 알려줘", "새벽에 갈 수 있는 병원", "심야 진료 병원"],
+      "needs": {
+        "question": "어떤 경우예요?",
+        "options": [
+          { "label": "지금 응급이에요", "next": "h_er" },
+          { "label": "아이가 아파요", "next": "h_moon_north" },
+          { "label": "어른이 아파요", "next": "h_find" },
+          { "label": "그냥 찾아 주세요", "next": "h_find" }
+        ]
+      }
+    },
+    {
+      "id": "hosp_kid_night",
+      "emergency": true,
+      "askForms": ["아이가 밤에 열이 나요", "애가 한밤중에 아파요", "소아과 야간 진료", "밤에 아이 데리고 갈 병원", "아이가 갑자기 아픈데 어디 가요"],
+      "needs": {
+        "question": "지금 많이 급한가요?",
+        "options": [
+          { "label": "지금 응급이에요", "next": "h_er" },
+          { "label": "급하진 않아요", "next": "h_moon_north" },
+          { "label": "주말이나 공휴일이에요", "next": "h_moon_weekend" }
+        ]
+      }
+    },
+    {
+      "id": "hosp_weekend",
+      "askForms": ["일요일에 문 연 병원", "공휴일에 진료하는 병원", "주말에 아프면 어디 가요", "휴일 진료 병원", "토요일에 하는 병원"],
+      "needs": {
+        "question": "누가 아픈가요?",
+        "options": [
+          { "label": "아이가 아파요", "next": "h_moon_weekend" },
+          { "label": "어른이 아파요", "next": "h_find" }
+        ]
+      }
+    },
+    {
+      "id": "hosp_pharmacy_night",
+      "askForms": ["밤에 문 연 약국", "공공심야약국", "야간 약국 어디 있어요", "심야약국 알려줘", "새벽에 약 살 수 있는 곳"],
+      "needs": {
+        "question": "어떤 약이 필요해요?",
+        "options": [
+          { "label": "집에 둘 일반 약", "next": "h_pharm_gen" },
+          { "label": "아이 처방 약", "next": "h_pharm_kid" },
+          { "label": "어른 처방 약", "next": "h_find" }
+        ]
+      }
+    },
+    {
+      "id": "hosp_er",
+      "emergency": true,
+      "askForms": ["응급실 어디 있어요", "가까운 응급실 알려줘", "응급실 가야 해요", "응급실 찾기"],
+      "needs": {
+        "question": "지금 급한가요?",
+        "options": [
+          { "label": "지금 응급이에요", "next": "h_er" },
+          { "label": "급하진 않아요", "next": "h_find" }
+        ]
+      }
+    },
+    {
+      "id": "hosp_wheelchair",
+      "askForms": ["휠체어로 갈 수 있는 병원", "엘리베이터 있는 병원", "경사로 있는 병원", "휠체어 접근 가능한 병원 알려줘", "문턱 없는 병원"],
+      "needs": {
+        "question": "어디를 찾으세요?",
+        "options": [
+          { "label": "북구 안", "next": "h_wheel_app" },
+          { "label": "다른 구", "next": "h_fb_other_gu" }
+        ]
+      }
+    },
+    {
+      "id": "hosp_night_other",
+      "askForms": ["밤에 하는 치과", "야간 한의원", "저녁 늦게 진료하는 내과", "퇴근하고 갈 수 있는 병원"],
+      "needs": {
+        "question": "어떤 진료가 필요해요?",
+        "options": [
+          { "label": "치과", "next": "h_fb_dental" },
+          { "label": "한의원", "next": "h_fb_oriental" },
+          { "label": "내과·정형외과", "next": "h_fb_internal" }
+        ]
+      }
+    },
+    {
+      "id": "hosp_moonlight",
+      "askForms": ["달빛어린이병원이 뭐예요", "달빛어린이병원 어디 있어요", "소아과 늦게까지 하는 곳", "어린이병원 야간 진료"],
+      "needs": {
+        "question": "무엇이 궁금해요?",
+        "options": [
+          { "label": "북구 어디에 있어요?", "next": "h_moon_north" },
+          { "label": "주말에도 해요?", "next": "h_moon_weekend" },
+          { "label": "가까운 약국도 있어요?", "next": "h_pharm_kid" }
+        ]
+      }
+    }
+  ],
+  "nodes": {
+    "h_er": {
+      "label": "응급실 찾기",
+      "answer": "응급의료포털 E-GEN의 응급실 찾기에서 주변 응급실 정보를 볼 수 있어요.",
+      "sources": [
+        { "name": "중앙응급의료센터 E-GEN", "url": "https://www.e-gen.or.kr/egen/egenmain.do", "quote": "주변에 위치한 응급실 정보를 알려드립니다." }
+      ],
+      "actions": [{ "id": "facilities" }],
+      "followups": ["h_find", "h_wheel_app"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "h_moon_north": {
+      "label": "북구 달빛어린이병원",
+      "answer": "북구 달빛어린이병원은 아이맘아동병원과 북구미래아동병원이에요. 공식 표에는 평일 밤 18시부터 23시까지로 적혀 있어요. 가기 전에 병원에 전화로 확인하세요.",
+      "sources": [
+        {
+          "name": "전남광주통합특별시(구 광주광역시)",
+          "url": "https://www.gwangju.go.kr/welfare/contentsView.do?pageId=welfare192",
+          "quote": "평일 야간 월‧화‧수 18:00~23:00 평일 야간 목‧금 18:00~23:00"
+        },
+        {
+          "name": "전남광주통합특별시(구 광주광역시)",
+          "url": "https://www.gwangju.go.kr/welfare/contentsView.do?pageId=welfare192",
+          "quote": "대표전화 062-220-8000 062-250-2500"
+        },
+        {
+          "name": "전남광주통합특별시(구 광주광역시)",
+          "url": "https://www.gwangju.go.kr/welfare/contentsView.do?pageId=welfare192",
+          "quote": "자세한 문의는 각 병원으로 연락 바랍니다."
+        }
+      ],
+      "actions": [
+        { "id": "call", "phone": "062-220-8000" },
+        { "id": "call", "phone": "062-250-2500" }
+      ],
+      "followups": ["h_moon_weekend", "h_pharm_kid", "h_wheel_app"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "h_moon_weekend": {
+      "label": "주말·공휴일 진료",
+      "answer": "북구 달빛어린이병원은 토요일과 일요일·공휴일에도 낮에 진료해요. 공식 표에는 토요일 8시 30분부터 18시, 일요일·공휴일 9시부터 18시로 적혀 있어요. 가기 전에 병원에 전화로 확인하세요.",
+      "sources": [
+        {
+          "name": "전남광주통합특별시(구 광주광역시)",
+          "url": "https://www.gwangju.go.kr/welfare/contentsView.do?pageId=welfare192",
+          "quote": "토요일 8:30~18:00 일‧공휴일 9:00~18:00"
+        },
+        {
+          "name": "전남광주통합특별시(구 광주광역시)",
+          "url": "https://www.gwangju.go.kr/welfare/contentsView.do?pageId=welfare192",
+          "quote": "자세한 문의는 각 병원으로 연락 바랍니다."
+        },
+        {
+          "name": "전남광주통합특별시(구 광주광역시)",
+          "url": "https://www.gwangju.go.kr/welfare/contentsView.do?pageId=welfare192",
+          "quote": "대표전화 062-220-8000 062-250-2500"
+        }
+      ],
+      "actions": [
+        { "id": "call", "phone": "062-220-8000" },
+        { "id": "call", "phone": "062-250-2500" }
+      ],
+      "followups": ["h_moon_north", "h_pharm_kid"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "h_find": {
+      "label": "병원·약국 찾기",
+      "answer": "응급의료포털 E-GEN의 병원·약국 찾기에서 주변 병원과 약국 정보를 볼 수 있어요.",
+      "sources": [
+        { "name": "중앙응급의료센터 E-GEN", "url": "https://www.e-gen.or.kr/egen/egenmain.do", "quote": "주변에 위치한 병원·약국 정보를 알려드립니다." }
+      ],
+      "actions": [{ "id": "facilities" }],
+      "followups": ["h_pharm_gen", "h_wheel_app"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "h_pharm_gen": {
+      "label": "북구 공공심야약국",
+      "answer": "북구 공공심야약국은 백림약국이에요. 오전부터 다음 날 새벽 1시까지 열어요. 전화는 062-263-0994예요.",
+      "sources": [
+        {
+          "name": "전남광주통합특별시(구 광주광역시)",
+          "url": "https://www.gwangju.go.kr/welfare/contentsView.do?pageId=welfare193",
+          "quote": "북구 백림약국 북구 필문대로 85 오전~익일 01시까지 062-263-0994"
+        }
+      ],
+      "actions": [
+        { "id": "call", "phone": "062-263-0994" },
+        { "id": "route", "to": "백림약국" }
+      ],
+      "followups": ["h_pharm_kid"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "h_pharm_kid": {
+      "label": "아이 처방 약국",
+      "answer": "달빛어린이병원마다 연계 약국이 있어요. 아이맘아동병원은 다나온누리약국, 북구미래아동병원은 아이사랑약국이에요. 운영시간은 병원 운영시간과 같아요.",
+      "sources": [
+        {
+          "name": "전남광주통합특별시(구 광주광역시)",
+          "url": "https://www.gwangju.go.kr/welfare/contentsView.do?pageId=welfare193",
+          "quote": "북구 다나온누리약국 북구 하서로 400 아이맘아동병원 (병원운영시간과 동일) 062-574-0300 아이사랑약국 북구 설죽로 344 북구미래아동병원 (병원운영시간과 동일) 062-263-7171"
+        }
+      ],
+      "actions": [
+        { "id": "call", "phone": "062-574-0300" },
+        { "id": "call", "phone": "062-263-7171" }
+      ],
+      "followups": ["h_moon_north", "h_moon_weekend"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "h_wheel_app": {
+      "label": "휠체어로 갈 수 있는 곳",
+      "kind": "app",
+      "answer": "",
+      "sources": [],
+      "actions": [{ "id": "facilities" }],
+      "followups": []
+    },
+    "h_fb_other_gu": { "label": "다른 구 병원", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] },
+    "h_fb_dental": { "label": "야간 치과", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] },
+    "h_fb_oriental": { "label": "야간 한의원", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] },
+    "h_fb_internal": { "label": "야간 내과·정형외과", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] }
+  }
+}

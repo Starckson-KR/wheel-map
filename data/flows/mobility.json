@@ -1,0 +1,459 @@
+{
+  "topic": "mobility",
+  "title": "이동 지원",
+  "checkedAt": "2026-12-02",
+  "flows": [
+    {
+      "id": "mob_eligibility",
+      "askForms": ["장애인 콜택시 이용 대상", "새빛콜 누가 탈 수 있어요", "특별교통수단 이용 자격", "장애인 택시 이용 조건", "휠체어 택시 대상이 누구예요"],
+      "needs": {
+        "question": "누가 타실 건가요?",
+        "options": [
+          { "label": "중증 보행장애인", "next": "m_target_severe" },
+          { "label": "65세 이상 휠체어 이용", "next": "m_target_senior" },
+          { "label": "일시적으로 휠체어 쓰는 분", "next": "m_temp" },
+          { "label": "보호자·방문 외국인", "next": "m_target_family" }
+        ]
+      }
+    },
+    {
+      "id": "mob_join",
+      "askForms": ["장애인 콜택시 신청 방법", "새빛콜 가입 어떻게 해요", "장애인 택시 등록 서류", "특별교통수단 신청하고 싶어요", "콜택시 이용 등록"],
+      "needs": {
+        "question": "어떤 분이 신청해요?",
+        "options": [
+          { "label": "장애인이에요", "next": "m_join_disabled" },
+          { "label": "65세 이상 노인이에요", "next": "m_join_senior" },
+          { "label": "앱·인터넷으로 하고 싶어요", "next": "m_app" }
+        ]
+      }
+    },
+    {
+      "id": "mob_call",
+      "askForms": ["장애인 콜택시 부르는 법", "새빛콜 예약 방법", "지금 콜택시 부르고 싶어요", "장애인 콜택시 전화번호", "특별교통수단 예약"],
+      "needs": {
+        "question": "언제 타실 건가요?",
+        "options": [
+          { "label": "지금~밤 11시 전", "next": "m_call_now" },
+          { "label": "밤 11시 이후", "next": "m_night" },
+          { "label": "앱으로 부르고 싶어요", "next": "m_app" }
+        ]
+      }
+    },
+    {
+      "id": "mob_night",
+      "emergency": true,
+      "askForms": ["밤에 장애인 콜택시", "새벽에 병원 가야 하는데 콜택시", "야간 특별교통수단", "늦은 시간 휠체어 택시", "심야에 이동 지원 되나요"],
+      "needs": {
+        "question": "몇 시에 타세요?",
+        "options": [
+          { "label": "밤 11시 전", "next": "m_call_now" },
+          { "label": "밤 11시~새벽 6시", "next": "m_night" },
+          { "label": "요금이 궁금해요", "next": "m_fare_night" }
+        ]
+      }
+    },
+    {
+      "id": "mob_fare",
+      "askForms": ["장애인 콜택시 요금", "새빛콜 얼마예요", "특별교통수단 요금", "택시비 얼마 나와요", "장애인 택시 기본요금"],
+      "needs": {
+        "question": "언제 타세요?",
+        "options": [
+          { "label": "낮 시간", "next": "m_fare_day" },
+          { "label": "자정~새벽 4시", "next": "m_fare_night" },
+          { "label": "시외로 가요", "next": "m_fare_night" }
+        ]
+      }
+    },
+    {
+      "id": "mob_area",
+      "askForms": ["광주 밖으로 장애인 콜택시", "나주 화순 갈 수 있어요", "시외 이동 장애인 택시", "다른 지역 가는 특별교통수단"],
+      "needs": {
+        "question": "어디서 출발해요?",
+        "options": [
+          { "label": "광주 시내", "next": "m_area" },
+          { "label": "나주·화순 등 인접 시·군", "next": "m_area" },
+          { "label": "그 밖의 지역", "next": "m_other_region" }
+        ]
+      }
+    },
+    {
+      "id": "mob_ride",
+      "askForms": ["휠체어 탄 채로 택시 탈 수 있어요", "보호자랑 같이 타도 돼요", "몇 명까지 탈 수 있어요", "활동지원사랑 같이 탈 수 있나요"],
+      "needs": {
+        "question": "누구와 타세요?",
+        "options": [
+          { "label": "혼자 타요", "next": "m_seats" },
+          { "label": "보호자와 같이 타요", "next": "m_target_family" },
+          { "label": "활동지원사와 타요", "next": "m_helper" }
+        ]
+      }
+    },
+    {
+      "id": "mob_voucher",
+      "askForms": ["바우처택시", "바우처 택시 이용 방법", "장애인 바우처 택시 요금", "바우처택시 대상이 누구예요"],
+      "needs": {
+        "question": "무엇이 궁금해요?",
+        "options": [
+          { "label": "이용 대상", "next": "m_fb_v_target" },
+          { "label": "요금", "next": "m_fb_v_fare" },
+          { "label": "어디에 문의해요?", "next": "m_voucher_contact" }
+        ]
+      }
+    }
+  ],
+  "nodes": {
+    "m_target_severe": {
+      "label": "중증 보행장애인",
+      "answer": "장애정도가 심한 장애인 중 보행상 장애가 있는 분이 대상이에요. 장애 등록일이 2019년 7월 1일 이후인 경우예요. 그 전에 등록했다면 1·2급 장애인과 3급 지적·자폐성 장애인이 대상이에요.",
+      "sources": [
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "01. 1,2급 장애인 (19. 6. 30. 이전 장애 등록한 사람) 02. 3급 지적·자폐성 장애인 (19. 6. 30. 이전 장애 등록한 사람) 03. 장애정도가 심한 장애인 중 보행상 장애가 있는 사람 (19. 7. 1. 이후 장애 등록한 사람)"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "예약전화 1668-2222"
+        }
+      ],
+      "actions": [{ "id": "call", "phone": "1668-2222" }],
+      "followups": ["m_join_disabled", "m_call_now"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "m_target_senior": {
+      "label": "65세 이상 휠체어 이용",
+      "answer": "보행장애로 휠체어를 이용하는 만 65세 이상 노인도 이용할 수 있어요. 일시적으로 휠체어를 쓰는 분은 이용할 수 없어요. 장기요양 3·4등급은 서류심사 대상이에요.",
+      "sources": [
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "04. 보행장애로 인해 휠체어를 이용하는 만 65세 이상 노인"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "일시적인 휠체어 이용인은 이용불가"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "장기요양등급 3, 4급 (서류심사 대상)"
+        }
+      ],
+      "actions": [],
+      "followups": ["m_join_senior"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "m_temp": {
+      "label": "일시적 휠체어",
+      "answer": "일시적으로 휠체어를 쓰는 분은 이용할 수 없어요. 보행장애로 계속 휠체어를 쓰는 분이 대상이에요.",
+      "sources": [
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "일시적인 휠체어 이용인은 이용불가"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "보행장애로 인해 휠체어를 이용하는"
+        }
+      ],
+      "actions": [],
+      "followups": ["m_target_severe"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "m_target_family": {
+      "label": "보호자·방문 외국인",
+      "answer": "대상자를 동반하는 가족과 보호자도 함께 이용할 수 있어요. 광주를 방문하는 외국인도 대상 조건에 해당하면 이용할 수 있어요.",
+      "sources": [
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "05. 01번~04번의 사항에 해당하는 광주광역시를 방문하는 외국인 06. 01번~04번의 사항에 해당하는 교통약자를 동반하는 가족 및 보호자"
+        }
+      ],
+      "actions": [],
+      "followups": ["m_seats"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "m_join_disabled": {
+      "label": "장애인 신청 서류",
+      "answer": "이용신청서, 개인정보제공동의서, 이용자준수사항동의서를 내야 해요. 장애인증명서, 장애정도 결정서, 신분증 사본도 필요해요. 전화·홈페이지·앱 가입은 각각 따로 해야 해요.",
+      "sources": [
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "공통서류 이용신청서, 개인정보제공동의서, 이용자준수사항동의서"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "장애인증명서 - 장애정도 결정서 - 신분증 사본"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "전화가입 / 홈페이지가입 / 어플리케이션 가입은 별도로 해 주셔야합니다"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "예약전화 1668-2222"
+        }
+      ],
+      "actions": [{ "id": "call", "phone": "1668-2222" }],
+      "followups": ["m_app", "m_call_now"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "m_join_senior": {
+      "label": "65세 이상 신청 서류",
+      "answer": "장기요양 1·2등급은 신분증 사본과 장기요양인정서가 필요해요. 3·4등급은 진단서 또는 소견서도 내야 해요. 신규 가입 서류는 평일 9시부터 17시까지만 검토해요.",
+      "sources": [
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "장기요양등급 1, 2급 - 신분증 사본 - 장기요양인정서"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "장기요양등급 3, 4급 (서류심사 대상) - 신분증 사본 - 장기요양인정서 - 진단서 또는 소견서"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "신규 가입 업무는 09~17시(평일)까지만 가능"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "예약전화 1668-2222"
+        }
+      ],
+      "actions": [{ "id": "call", "phone": "1668-2222" }],
+      "followups": ["m_app"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "m_call_now": {
+      "label": "지금 부르기",
+      "answer": "당일 호출은 06시부터 23시까지 운행해요. 접수는 22시 40분까지만 받아요. 예약전화는 1668-2222예요.",
+      "sources": [
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "당일 즉시전화 06:00 ~ 23:00 운행"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "( ~ 22:40 까지만 접수가능)"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "예약전화 1668-2222"
+        }
+      ],
+      "actions": [{ "id": "call", "phone": "1668-2222" }],
+      "followups": ["m_night", "m_fare_day"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "m_night": {
+      "label": "밤 11시 이후 예약",
+      "answer": "23시부터 06시까지는 예약콜로 운행해요. 하루 전 전화로 09시부터 선착순 접수해요. 예약전화는 1668-2222예요.",
+      "sources": [
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "1일전 예약전화 23:00 ~ 06:00 운행 / 1일전 전화를 통하여 09:00 부터 선착순으로 접수 가능"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "예약전화 1668-2222"
+        }
+      ],
+      "actions": [{ "id": "call", "phone": "1668-2222" }],
+      "followups": ["m_fare_night", "m_call_now"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "m_app": {
+      "label": "앱·인터넷 접수",
+      "answer": "새빛콜 앱이나 센터 홈페이지의 인터넷접수로도 신청할 수 있어요. 전화·홈페이지·앱 가입은 각각 따로 해야 해요.",
+      "sources": [
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "새빛콜 앱 이용방법 새빛콜 앱 안드로이드 새빛콜 앱 아이폰"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "당일 전화와 인터넷을 통하여 접수 가능합니다."
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "전화가입 / 홈페이지가입 / 어플리케이션 가입은 별도로 해 주셔야합니다"
+        }
+      ],
+      "actions": [],
+      "followups": ["m_join_disabled", "m_call_now"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "m_fare_day": {
+      "label": "낮 시간 요금",
+      "answer": "요금은 일반택시의 20% 수준이에요. 기본요금은 2km에 660원이고, 150m마다 30원과 36초마다 30원이 더해져요. 유료도로 통행료는 이용자가 내요.",
+      "sources": [
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "일반택시 요금의 20% 수준의 금액으로 이용하실 수 있습니다."
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "기본요금(2km) 660 원 거리요금(150m) 30 원 시간요금(36초) 30 원"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "유료도로 통행료는 이용자 부담"
+        }
+      ],
+      "actions": [],
+      "followups": ["m_fare_night", "m_call_now"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "m_fare_night": {
+      "label": "밤·시외 할증",
+      "answer": "자정부터 새벽 4시까지는 전용차량 요금의 20%가 더해져요. 시외지역도 같은 20%가 더해져요.",
+      "sources": [
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "시간 : 24:00 ~ 04:00 · 할증지역 : 시외지역 · 할증요율 전용차량 요금의 100분의 20"
+        }
+      ],
+      "actions": [],
+      "followups": ["m_fare_day", "m_night"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "m_area": {
+      "label": "운행 지역",
+      "answer": "광주 전 지역과 인접한 화순·함평·나주·담양·장성까지 운행해요. 인접 시·군은 광주 시내에서 출발하는 경우만 가능해요. 인접 시·군에서 출발하려면 주민등록이 광주광역시에 있어야 해요.",
+      "sources": [
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "운행지역 광주광역시 전지역 및 인접시·군 (화순, 함평, 나주, 담양, 장성)"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "광주광역시 인접 시·군은 광주 시내에서 출발하는 경우만 가능하며 주민등록을 광주광역시에 둔 자만 인접 시·군에서 출발 가능"
+        }
+      ],
+      "actions": [],
+      "followups": ["m_fare_night"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "m_seats": {
+      "label": "탑승 인원·준비물",
+      "answer": "탑승 인원은 휠체어를 쓰면 본인 포함 5명, 쓰지 않으면 본인 포함 4명이에요. 탈 때는 장애인증명서를 보여 주세요.",
+      "sources": [
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "차량탑승 최대인원은 휠체어 사용시 본인포함 5명, 미사용시 본인포함 4명 가능합니다."
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "승차전 장애인 증명서를 제시하여 주시기 바랍니다."
+        }
+      ],
+      "actions": [],
+      "followups": ["m_call_now"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "m_voucher_contact": {
+      "label": "바우처택시 문의",
+      "answer": "바우처택시 안내는 새빛콜 센터 공지에 올라와요. 자세한 이용 방법은 센터 대표번호 1668-2222로 문의하세요.",
+      "sources": [
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/bbs/board.php?bo_table=notic",
+          "quote": "바우처택시 부정탑승 방지 및 이용정지 기준에 대한 의견수렴 안내"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/bbs/board.php?bo_table=notic",
+          "quote": "대표번호 : 1668-2222"
+        }
+      ],
+      "actions": [{ "id": "call", "phone": "1668-2222" }],
+      "followups": [],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "m_other_region": {
+      "label": "다른 지역 이동",
+      "answer": "광주 밖에 주민등록을 둔 분은 시외에서 출발할 수 없어요. 시외에서 시외로 가는 운행도 안 돼요. 그 밖의 이동은 센터 1668-2222로 문의하세요.",
+      "sources": [
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "* 광주광역시 이외에 주민등록을 둔 자 시외출발 불가, 시외→시외 운행불가"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "예약전화 1668-2222"
+        }
+      ],
+      "actions": [{ "id": "call", "phone": "1668-2222" }],
+      "followups": ["m_area"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "m_helper": {
+      "label": "활동지원사 동반",
+      "answer": "혼자 이동이 어려워 완전한 도움이 필요하면 활동보조인이나 보호자가 같이 타도록 강력히 권해요. 같이 타는 분은 탑승부터 하차까지 이용 고객 보호에 전념해야 해요. 차량을 개인 용무에 쓰는 것은 금지예요.",
+      "sources": [
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "활동보조인이나 보호자의 도움이 없이는 단독적으로 이동이 불가능하여 완전도움이 필요한 고객은 활동보조인 또는 보호자가 탑승하도록 강력권고 한다."
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "① 차량을 보호자 또는 활동보조인 개인용무을 위한 이용을 금한다. ② 차량 탑승부터 하차까지 이용고객의 보호에 전념하여야 한다."
+        }
+      ],
+      "actions": [],
+      "followups": ["m_seats"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "m_fb_v_target": { "label": "바우처택시 대상", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] },
+    "m_fb_v_fare": { "label": "바우처택시 요금", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] }
+  }
+}

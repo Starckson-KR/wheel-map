@@ -1,0 +1,272 @@
+{
+  "topic": "benefits-apply",
+  "title": "복지·혜택 신청",
+  "checkedAt": "2026-12-02",
+  "flows": [
+    {
+      "id": "ben_register",
+      "askForms": ["장애인 등록 방법", "장애인등록 하려면 어떻게 해요", "복지카드 발급받고 싶어요", "장애 진단받고 등록하는 법", "장애인 등록증 신청"],
+      "needs": {
+        "question": "무엇이 궁금해요?",
+        "options": [
+          { "label": "등록에 필요한 서류", "next": "b_reg_how" },
+          { "label": "진단서 비용 지원", "next": "b_reg_cost" },
+          { "label": "어떤 장애가 대상이에요?", "next": "b_reg_types" }
+        ]
+      }
+    },
+    {
+      "id": "ben_activity",
+      "askForms": ["활동지원 신청 방법", "활동지원서비스 받으려면", "활동보조인 신청", "장애인 활동지원 대상", "활동지원 본인부담금"],
+      "needs": {
+        "question": "무엇이 궁금해요?",
+        "options": [
+          { "label": "누가 받을 수 있어요?", "next": "b_act_who" },
+          { "label": "어디서 신청해요?", "next": "b_act_where" },
+          { "label": "본인부담금은요?", "next": "b_act_fee" },
+          { "label": "다른 혜택도 볼래요", "next": "b_app_benefits" }
+        ]
+      }
+    },
+    {
+      "id": "ben_aid",
+      "askForms": ["보조기기 지원", "휠체어 지원받을 수 있나요", "전동휠체어 수리비 지원", "보장구 수리는 어디서 해요", "보조기기 교부사업"],
+      "needs": {
+        "question": "어떤 지원이 필요해요?",
+        "options": [
+          { "label": "구입 지원", "next": "b_app_benefits" },
+          { "label": "수리·교체 지원", "next": "b_fb_repair" },
+          { "label": "전동보장구 충전", "next": "b_app_benefits" }
+        ]
+      }
+    },
+    {
+      "id": "ben_parking_mark",
+      "askForms": ["장애인 주차표지 발급", "장애인 자동차 표지 신청", "장애인 주차 스티커", "주차표지 누가 받을 수 있어요"],
+      "needs": {
+        "question": "무엇이 궁금해요?",
+        "options": [
+          { "label": "발급 대상", "next": "b_app_benefits" },
+          { "label": "신청 방법", "next": "b_app_benefits" }
+        ]
+      }
+    },
+    {
+      "id": "ben_stroller",
+      "askForms": ["유아차 지원", "유모차 대여", "아이 키우는데 받을 수 있는 지원", "유아차 끌고 갈 수 있는 곳"],
+      "needs": {
+        "question": "무엇을 찾으세요?",
+        "options": [
+          { "label": "유아차 대여·지원", "next": "b_fb_stroller" },
+          { "label": "육아 지원 제도", "next": "b_fb_childcare" },
+          { "label": "유아차로 갈 수 있는 곳", "next": "b_app_fac" }
+        ]
+      }
+    },
+    {
+      "id": "ben_overview",
+      "askForms": ["장애인 혜택 뭐 있어요", "받을 수 있는 지원금 알려줘", "복지 혜택 알려줘", "장애인이 받는 지원 목록"],
+      "needs": {
+        "question": "어떤 혜택을 찾으세요?",
+        "options": [
+          { "label": "이동·주차", "next": "b_app_benefits" },
+          { "label": "연금·수당", "next": "b_app_benefits" },
+          { "label": "집 고치기", "next": "b_app_benefits" },
+          { "label": "문화·여가", "next": "b_app_benefits" }
+        ]
+      }
+    },
+    {
+      "id": "ben_where",
+      "askForms": ["복지 문의 어디에 해요", "장애인복지 담당 부서", "복지 상담 전화번호", "북구청 장애인복지과 전화"],
+      "needs": {
+        "question": "어디에 물어볼까요?",
+        "options": [
+          { "label": "북구청 담당 부서", "next": "b_buk_welfare" },
+          { "label": "전국 상담 전화", "next": "b_129" },
+          { "label": "다른 기관 안내", "next": "b_app_agency" }
+        ]
+      }
+    },
+    {
+      "id": "ben_pension",
+      "askForms": ["장애인연금 받을 수 있어요", "장애수당 신청", "장애아동수당", "장애인연금 신청 방법"],
+      "needs": {
+        "question": "누가 신청해요?",
+        "options": [
+          { "label": "성인이에요", "next": "b_app_benefits" },
+          { "label": "장애아동이에요", "next": "b_app_benefits" },
+          { "label": "신청은 어디서 해요?", "next": "b_buk_welfare" }
+        ]
+      }
+    }
+  ],
+  "nodes": {
+    "b_reg_how": {
+      "label": "등록 필요 서류",
+      "answer": "장애인등록은 신분증과 유형별 장애진단서·진료기록지가 필요해요. 신청은 장애인 본인이나 보호자가 할 수 있어요.",
+      "sources": [
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305020100",
+          "quote": "구비서류 신분증, 유형별 장애진단서 및 진료기록지 등 신청자 장애인 또는 보호자"
+        },
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305020100",
+          "quote": "연락처 062-410-6356"
+        }
+      ],
+      "actions": [{ "id": "call", "phone": "062-410-6356" }],
+      "followups": ["b_reg_cost", "b_reg_types"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "b_reg_cost": {
+      "label": "진단서 비용 지원",
+      "answer": "기초생활수급자는 신규 등록 때, 차상위계층은 재판정 때 진단서 발급비를 지원받아요. 지적·자폐성·정신장애는 4만원, 그 밖의 장애는 1만 5천원까지 기준이에요. 신청은 주소지 관할 행정복지센터에서 해요.",
+      "sources": [
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305020100",
+          "quote": "지원대상 : 기초생활수급자 및 차상위 계층 중 신규 장애인 등록 신청자 또는 재판정을 받아야 하는 기존 등록 장애인 차상위계층은 재판정시만 진단서 발급비 지원가능"
+        },
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305020100",
+          "quote": "지적장애, 자폐성장애, 정신장애 : 4만원 기타장애 : 1만 5천원"
+        },
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305020100",
+          "quote": "신청 주소지 관할 행정복지센터 신청"
+        },
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305020100",
+          "quote": "연락처 062-410-6356"
+        }
+      ],
+      "actions": [{ "id": "call", "phone": "062-410-6356" }],
+      "followups": ["b_reg_how"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "b_reg_types": {
+      "label": "등록 대상 장애 유형",
+      "answer": "지체, 뇌병변, 시각, 청각, 언어, 신장, 지적, 정신, 발달 같은 유형이 대상이에요. 심장, 호흡기, 간, 안면, 장루·요루, 뇌전증도 포함돼요.",
+      "sources": [
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305020100",
+          "quote": "장애범주(유형) 지체, 뇌병변, 시각, 청각, 언어, 신장, 지적, 정신, 발달, 심장, 호흡기, 간, 안면, 장루.요루, 뇌전증"
+        }
+      ],
+      "actions": [],
+      "followups": ["b_reg_how"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "b_act_who": {
+      "label": "활동지원 대상",
+      "answer": "만 6세 이상 만 65세 미만의 등록 장애인이 신청할 수 있어요. 소득과 상관없이 신청할 수 있어요. 보장시설에 입소했거나 의료기관에 60일을 넘겨 입원 중이면 신청할 수 없어요.",
+      "sources": [
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305030000",
+          "quote": "신청자격 만6세 이상 ~ 만65세 미만의 「장애인복지법」상 등록 장애인 소득수준과 무관하게 신청 가능(단, 「국민기초생활 보장법」 제 32조에 따른 보장시설에 입소한 사람, 「의료법」 제3조에 따른 의료기관에 60일 초과하여 입원 중인 사람은 신청 불가)"
+        }
+      ],
+      "actions": [],
+      "followups": ["b_act_where", "b_act_fee"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "b_act_where": {
+      "label": "활동지원 신청 방법",
+      "answer": "연중 수시로 신청할 수 있어요. 주민등록상 주소지 동 행정복지센터에서 신청해요. 신청 뒤 국민연금공단 직원이 방문해 필요한 정도를 조사해요.",
+      "sources": [
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305030000",
+          "quote": "신청일시 : 연중 수시 신청장소 : 급여 대상 장애인의 주민등록상 주소지 동 행정복지센터"
+        },
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305030000",
+          "quote": "국민연금공단 직원이 가정방문하여 활동지원이 필요한 정도 등을 조사"
+        }
+      ],
+      "actions": [],
+      "followups": ["b_act_who", "b_act_fee"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2027-01-31"
+    },
+    "b_act_fee": {
+      "label": "활동지원 본인부담금",
+      "answer": "본인부담금은 소득과 급여량에 따라 달라요. 면제부터 209,200원까지예요. 문의는 보건복지부 콜센터 129예요.",
+      "sources": [
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305030000",
+          "quote": "소득수준 및 급여량에 따라 차등부담 본인부담금 : 면제~209,200원"
+        },
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305030000",
+          "quote": "보건복지부 콜센터 : 국번없이 129"
+        }
+      ],
+      "actions": [],
+      "followups": ["b_act_who", "b_act_where"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "b_buk_welfare": {
+      "label": "북구 장애인복지과",
+      "answer": "북구 장애인복지 문의는 북구청 장애인복지과에서 받아요. 전화는 062-410-6354예요. 등록과 활동지원 신청은 주소지 동 행정복지센터에서 해요.",
+      "sources": [
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305010000",
+          "quote": "담당부서 장애인복지과"
+        },
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305010000",
+          "quote": "연락처 062-410-6354"
+        },
+        {
+          "name": "전남광주통합특별시 북구",
+          "url": "https://bukgu.gwangju.kr/menu.es?mid=a10305030000",
+          "quote": "신청장소 : 급여 대상 장애인의 주민등록상 주소지 동 행정복지센터"
+        }
+      ],
+      "actions": [{ "id": "call", "phone": "062-410-6354" }],
+      "followups": ["b_129", "b_app_agency"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "b_129": {
+      "label": "보건복지상담센터 129",
+      "answer": "보건복지상담센터는 국번 없이 129예요. 평일 9시부터 18시까지 받아요. 긴급지원상담은 24시간이에요.",
+      "sources": [
+        {
+          "name": "보건복지부",
+          "url": "https://www.mohw.go.kr/menu.es?mid=a10710040100",
+          "quote": "보건복지상담센터 국번없이 129(무료) / 평일 09:00~18:00, 긴급지원상담은 24시"
+        }
+      ],
+      "actions": [],
+      "followups": ["b_buk_welfare"],
+      "confirmedAt": "2026-12-02",
+      "expiresAt": "2026-12-16"
+    },
+    "b_app_benefits": { "label": "혜택·행사 보기", "kind": "app", "answer": "", "sources": [], "actions": [{ "id": "benefits" }], "followups": ["b_buk_welfare"] },
+    "b_app_fac": { "label": "편의시설 지도", "kind": "app", "answer": "", "sources": [], "actions": [{ "id": "facilities" }], "followups": [] },
+    "b_app_agency": { "label": "담당 기관 안내", "kind": "app", "answer": "", "sources": [], "actions": [{ "id": "agency" }], "followups": [] },
+    "b_fb_repair": { "label": "보조기기 수리 지원", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] },
+    "b_fb_stroller": { "label": "유아차 대여·지원", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] },
+    "b_fb_childcare": { "label": "육아 지원 제도", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] }
+  }
+}

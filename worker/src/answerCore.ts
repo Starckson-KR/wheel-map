@@ -398,8 +398,22 @@ export function fixLabelPhrases(text: string): string {
 // 걷은 조각이 속한 글 블록의 인용은 keepCitationsOfKeptBlocks가 정한다.
 export function dropTableRows(text: string): string {
   const parts = text.split(/(?<=[.!?])\s+/).filter((x) => x.trim())
-  const kept = parts.filter((x, i) => i === 0 || !/\s\|\s/.test(x))
-  return kept.length < parts.length ? kept.join(' ') : text
+  const kept: string[] = []
+  for (const [i, x] of parts.entries()) {
+    if (i === 0 || !/\s\|\s/.test(x)) {
+      kept.push(x)
+      continue
+    }
+    // 표 줄이 마침표 없이 끝나고 정상 문장이 이어 붙은 꼴(「병원 | 062-1 | 주소 다음 문장이에요.」): 세로줄이 둘 이상(칸 셋 이상)일 때만,
+    // 마지막 칸을 첫 공백까지로 보고 남은 글이 해요체(요)로 끝나면 그 글만 살린다. 그 밖에는 문장째 걷는다(애매하면 걷는다).
+    if ((x.match(/\|/g) ?? []).length >= 2) {
+      const after = x.slice(x.lastIndexOf('|') + 1).trim()
+      const sp = after.indexOf(' ')
+      const rest = sp > 0 ? after.slice(sp + 1).trim() : ''
+      if (rest && /요[.!?]?$/.test(rest) && !rest.includes('|')) kept.push(rest)
+    }
+  }
+  return kept.length < parts.length || kept.some((k, i) => k !== parts[i]) ? kept.join(' ') : text
 }
 
 // 문장 끝의 흔한 합니다체를 해요체로 바꾼다(끝 = 마침표·물음표·느낌표 앞이나 글 끝). 그 밖의 끝은 건드리지 않는다.

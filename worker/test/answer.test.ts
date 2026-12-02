@@ -795,3 +795,25 @@ test('후처리: assembleAnswer가 세 가지를 모두 적용한다', () => {
   const c = assembleAnswer({ need: '병원을 찾으시는군요', answerText: '북구미래아동병원이 소아 야간 진료를 해요. 평일에는 월: 08:00 ~ 22:00로 진료하고 전화는 062-250-2500이에요.', tail: '{"kind":"answer"}', citations: [cite], searched: true })
   assert.ok(c.answer.includes('평일에는 월 08:00 ~ 22:00로'), c.answer)
 })
+
+test('후처리: 표 줄이 마침표 없이 끝나고 정상 문장이 이어 붙으면 표 조각만 걷고 뒷문장은 살린다', () => {
+  assert.equal(dropTableRows('결론이에요. 병원 | 062-1 | 주소 다음 문장이에요.'), '결론이에요. 다음 문장이에요.')
+  // 뒤에 해요체로 끝나지 않으면 애매하므로 문장째 걷는다
+  assert.equal(dropTableRows('결론이에요. 병원 | 062-1 | 주소 다음 문장입니다.'), '결론이에요.')
+  // 세로줄 하나짜리(「예 | 아니오」)가 든 정상 문장은 첫 문장이 아니면 지금은 문장째 걷힌다(현재 동작 기록)
+  assert.equal(dropTableRows('결론이에요. 답은 예 | 아니오로 골라요. 끝이에요.'), '결론이에요. 끝이에요.')
+  assert.equal(dropTableRows('예 | 아니오로 골라요. 끝이에요.'), '예 | 아니오로 골라요. 끝이에요.') // 첫 문장은 지킨다
+})
+test('후처리: 표 줄에만 있던 전화번호는 본문에서 빠지고, call 버튼은 모델이 줬고 출처에 있을 때만 남는다', () => {
+  const cite = { url: 'https://tour.gwangju.go.kr/home/sub.cs?m=352', title: '응급', citedText: '광주현대병원 | 062-570-0336 | 용봉동' }
+  const row = '용봉동에 응급실이 있어요. 광주현대병원 | 062-570-0336 | 전남광주통합특별시 북구 설죽로 291 (용봉동). 북구에는 다른 병원도 있어요.'
+  const mk = (tail: string, text = row) => assembleAnswer({ need: '응급실을 찾으시는군요', answerText: text, tail, citations: [cite], searched: true })
+  assert.deepEqual(mk('{"kind":"answer","actions":[{"id":"call","phone":"062-570-0336"}]}').actions, [{ id: 'call', phone: '062-570-0336' }])
+  assert.deepEqual(mk('{"kind":"answer"}').actions, []) // 번호가 걷힌 본문에서는 자동으로 붙이지 않는다
+  assert.deepEqual(mk('{"kind":"answer"}', '전화는 062-570-0336이에요. 용봉동에 있어요.').actions, [{ id: 'call', phone: '062-570-0336' }])
+})
+test('출처 이름: 새 공공 의료 사이트는 첫 화면의 기관 이름 그대로', () => {
+  assert.equal(siteOf('https://www.e-gen.or.kr/egen/egenmain.do')?.name, '중앙응급의료센터 E-Gen')
+  assert.equal(siteOf('https://www.nfa.go.kr/')?.name, '소방청')
+  assert.equal(siteOf('https://www.hira.or.kr/main.do')?.name, '건강보험심사평가원')
+})

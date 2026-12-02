@@ -248,13 +248,14 @@
   overflow-x: hidden;
   overflow-y: auto;
   background: var(--bg);
+  --town-h: clamp(130px, 33dvh, 300px);
 }
 .ac-town {
   position: absolute;
   left: 0;
   right: 0;
   top: 0;
-  height: clamp(130px, 33dvh, 300px);
+  height: var(--town-h);
   pointer-events: none;
   -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
   mask-image: linear-gradient(to bottom, #000 70%, transparent);
@@ -266,7 +267,7 @@
 .ac-town .t-route { stroke: var(--blue-500); }
 .ac-town .t-pin { fill: var(--blue-500); }
 .ac-town .t-pin-dot { fill: var(--bg); }
-.ac-hello { position: relative; display: grid; gap: 20px; width: 100%; margin: auto 0 0; justify-items: center; text-align: center; }
+.ac-hello { position: relative; display: grid; gap: 20px; width: 100%; margin: calc(var(--town-h) - var(--s-4) - 16px) 0 0; justify-items: center; /* 제목은 지도가 흐려지는 곳 바로 아래 */ text-align: center; }
 .ac-hello h3 { font-size: var(--fs-title); font-weight: 700; line-height: 1.35; color: var(--text-strong); }
 .ac-ex { display: grid; gap: 10px; width: 100%; }
 .bm.ac-root .ac-ex button {
@@ -287,7 +288,7 @@
 @media (max-height: 680px) {
   .ac-hello { gap: var(--s-3); }
   .ac-ex { gap: var(--s-2); }
-  .ac-town { height: clamp(100px, 24dvh, 300px); }
+  .ac-empty { --town-h: clamp(100px, 24dvh, 300px); }
 }
 
 /* ───── 아래 줄 ───── */

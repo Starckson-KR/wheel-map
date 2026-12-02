@@ -161,8 +161,17 @@ export function createChat(deps: ChatDeps = defaultDeps) {
   }
 
   // 흐름의 선택지·칩을 눌렀을 때: AI 없이 같은 묶음 안의 다음 칸으로 간다(새 턴). 엔진 칸·만료 칸이면 그 질문을 엔진으로 보낸다.
+  let picking = false // 흐름 파일을 기다리는 동안 칩을 또 눌러도 같은 칸이 두 번 쌓이지 않게
   const pickFlow = async (from: FlowTurn, next: string, label: string): Promise<AskOutcome> => {
-    if (get().busy) return { kind: 'none' }
+    if (get().busy || picking) return { kind: 'none' }
+    picking = true
+    try {
+      return await pickFlowOnce(from, next, label)
+    } finally {
+      picking = false
+    }
+  }
+  const pickFlowOnce = async (from: FlowTurn, next: string, label: string): Promise<AskOutcome> => {
     const mine = epoch
     const fs = deps.flows ? await deps.flows() : null
     if (mine !== epoch || get().busy) return { kind: 'none' } // 기다리는 동안 새 대화·닫기·다른 질문이 있었으면 이 선택은 버린다

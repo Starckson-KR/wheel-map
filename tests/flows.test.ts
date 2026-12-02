@@ -88,7 +88,7 @@ const NEG = [
   '제보 접수번호를 잃어버렸어요', '개선 현황 보여줘', '알림 설정하고 싶어요', '마트 어디 있어요', '학교 경사로 있나요',
   '병원', '택시', '버스', '비', '신고',
   '약국 위치', '동물병원 어디 있어요', '치킨 맛집 추천해줘', '대피소 어디 있어요', '주민센터 휠체어 접근 가능한가요',
-  '엘리베이터 위치', '엘리베이터 있는 지하철역', '엘리베이터 있는 역', '지하철 엘리베이터 어디 있어요', '엘리베이터 어디 있어요',
+  '엘리베이터 있는 지하철역', '지하철 엘리베이터 어디 있어요',
   '서울 가는 기차표', '로또 번호 알려줘', '영화 뭐 하고 있어요', '장애인화장실 24시간 여는 곳', '기저귀 교환대 있는 화장실',
 ]
 
@@ -102,13 +102,22 @@ test('찾기: 맞아야 할 질문이 해당 흐름으로 간다 (주제별 포�
   assert.deepEqual(wrong, [], `틀린 ${wrong.length}/${POS.length}`)
 })
 
-test('찾기: 맞으면 안 되는 질문은 흐름으로 가지 않는다 (30개 이상, 엘리베이터 위치·지하철역은 고장 신고가 아니다)', () => {
+test('찾기: 맞으면 안 되는 질문은 흐름으로 가지 않는다 (30개 이상)', () => {
   assert.ok(NEG.length >= 30)
   const wrong = NEG.flatMap((q) => {
     const hit = findFlow(set, q)
     return hit ? [`${q} → ${hit.flow.id} (${hit.score.toFixed(2)})`] : []
   })
   assert.deepEqual(wrong, [], `잘못 간 ${wrong.length}/${NEG.length}`)
+})
+
+test('찾기: 엘리베이터 위치·지하철역 질문은 고장 신고(rep_elevator)로 가지 않고, 장소 없는 질문·지하철역 고장은 원래대로', () => {
+  for (const q of ['엘리베이터 위치', '엘리베이터 있는 지하철역', '지하철 엘리베이터 어디 있어요', '엘리베이터 어디 있어요', '엘리베이터 있는 역']) assert.notEqual(findFlow(set, q)?.flow.id, 'rep_elevator', q)
+  assert.equal(findFlow(set, '엘리베이터 있는 병원')?.flow.id, 'hosp_wheelchair')
+  for (const q of ['지하철역 엘리베이터 고장', '지하철역 엘리베이터가 고장 났어요']) assert.equal(findFlow(set, q)?.flow.id, 'rep_elevator', q)
+  const before: [string, string][] = [['야간에 진료하는 데', 'hosp_night_hospital'], ['일요일에 진료 보는 곳', 'hosp_weekend'], ['일요일에 문 연 곳', 'hosp_weekend'], ['토요일에 하는 곳', 'hosp_weekend'], ['밤에 아이 데리고 갈 곳', 'hosp_kid_night']]
+  for (const [q, id] of before) assert.equal(findFlow(set, q)?.flow.id, id, q)
+  assert.notEqual(findFlow(set, '휠체어로 갈 수 있는 곳')?.flow.id, 'bus_how')
 })
 
 test('찾기: 질문 꼴 문장 그대로는 모두 자기 흐름으로 간다', () => {
@@ -354,6 +363,28 @@ test('저장소: 선택지를 누르고 기다리는 사이 새 대화가 열렸
   release(set)
   assert.deepEqual(await p, { kind: 'none' })
   assert.equal(chat.useChat.getState().turns.length, 0)
+})
+
+test('저장소: 흐름 파일을 기다리는 동안 칩을 두 번 눌러도 한 칸만 쌓인다', async () => {
+  let release: (v: FlowSet) => void = () => {}
+  let hold = false
+  const chat = createChat({
+    understand: async (q) => understood(q),
+    answerAsk: async () => null,
+    streamAnswer: (async () => ({ status: 'off' })) as never,
+    answerUrl: 'x',
+    flows: () => (hold ? new Promise<FlowSet>((r) => { release = r }) : Promise.resolve(set)),
+    now: () => NOW,
+  })
+  await chat.ask('북구에 24시간 하는 병원', { from: 'chat' })
+  const first = chat.useChat.getState().turns[0]
+  hold = true
+  const p1 = chat.pickFlow(first.flow!, 'h_er', '지금 응급이에요')
+  const p2 = chat.pickFlow(first.flow!, 'h_er', '지금 응급이에요')
+  assert.deepEqual(await p2, { kind: 'none' })
+  release(set)
+  assert.deepEqual(await p1, { kind: 'chat' })
+  assert.equal(chat.useChat.getState().turns.length, 2)
 })
 
 test('전화 버튼: 병원 이름이 보이고 전화가 둘이어도 key가 겹치지 않는다', () => {

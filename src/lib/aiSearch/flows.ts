@@ -38,12 +38,16 @@ const norm = (s: string): string =>
     .replace(/비\s*(올\s*때|오는\s*날|오는|올|오면)/g, '비오는날')
 
 // 장소 종류 낱말: 질문에 있는데 질문 꼴에 없으면 다른 질문이다(「엘리베이터 있는 식당」은 「엘리베이터 있는 병원」이 아니고, 「엘리베이터 있는 지하철역」은 고장 신고가 아니다)
-const PLACE_RE = /식당|음식점|밥집|맛집|카페|병원|의원|약국|마트|편의점|경로당|학교|교회|성당|주차장|대피소|주민센터|은행|치과|한의원|내과|소아과|복지관|도서관|시장|지하철역|전철역/g
-const placesOf = (s: string): Set<string> => new Set(s.match(PLACE_RE) ?? [])
+const PLACE_RE = /식당|음식점|밥집|맛집|카페|병원|의원|약국|마트|편의점|경로당|학교|교회|성당|주차장|대피소|주민센터|은행|치과|한의원|내과|소아과|복지관|도서관|시장|지하철역|전철역|지하철|전철/g
+// 지하철·전철·지하철역·전철역은 같은 장소로 본다(「지하철역 엘리베이터 고장」이 「지하철 엘리베이터가 안 돼요」 꼴에 맞게)
+const placesOf = (s: string): Set<string> => new Set((s.match(PLACE_RE) ?? []).map((p) => (/지하철|전철/.test(p) ? '지하철' : p)))
 
 // 「어디 있어요·위치」를 묻는 질문은 고장·신고 꼴과 다르다(「엘리베이터 위치」「지하철 엘리베이터 어디 있어요」가 고장 신고로 가면 안 된다)
 const LOCATE_RE = /위치|어디|있는|있나|있어/
 const PROBLEM_RE = /고장|신고|멈|파손|망가|깨졌|깨진|안\s*돼|안돼|민원/
+
+const NO_PLACE_FACTOR = 0.99
+const TIE = 0.015 // 이 안쪽 차이는 같은 점수로 본다
 
 export function makeFlowSet(files: FlowFile[]): FlowSet {
   const forms: Form[] = []
@@ -87,10 +91,11 @@ export function matchScore(raw: string, set: FlowSet): { form: Form; score: numb
     if (hit < Math.min(2, form.bg.size)) return { form, score: 0 } // 두 글자 조각 하나만 같은 질문(「병원」「신고」 한 낱말)은 뜻을 알 수 없다(질문 꼴 자체가 한 조각뿐이면 그 하나)
     if (LOCATE_RE.test(raw) && !PROBLEM_RE.test(raw) && PROBLEM_RE.test(form.text)) return { form, score: 0 }
     for (const p of qPlaces) if (!form.places.has(p)) return { form, score: 0 }
-    if (form.places.size && !qPlaces.size) return { form, score: 0 } // 질문 꼴에 장소가 있는데 질문엔 없으면(「엘리베이터 위치」↔「엘리베이터 있는 병원」) 다른 질문이다
     const fwd = score[i] / max
     const rev = form.bg.size ? hit / form.bg.size : 0
-    return { form, score: fwd + rev > 0 ? (2 * fwd * rev) / (fwd + rev) : 0 }
+    const base = fwd + rev > 0 ? (2 * fwd * rev) / (fwd + rev) : 0
+    // 질문 꼴에는 장소가 있는데 질문엔 없으면 조금 깎는다(장소 없는 질문도 맞되, 장소가 같은 꼴보다 앞서지 않게)
+    return { form, score: form.places.size && !qPlaces.size ? base * NO_PLACE_FACTOR : base }
   })
 }
 
@@ -100,7 +105,7 @@ export function findFlow(set: FlowSet, question: string, topic?: string): FlowHi
     const pair = TOPIC_PAIRS[form.file.topic] ?? []
     const need = FLOW_MIN - (topic && (pair as readonly string[]).includes(topic) ? BONUS : 0) + (topic && !(pair as readonly string[]).includes(topic) ? PENALTY : 0)
     if (score < need) continue
-    if (!best || score > best.score) best = { file: form.file, flow: form.flow, score }
+    if (!best || score > best.score + TIE) best = { file: form.file, flow: form.flow, score } // 거의 같은 점수면 먼저 본 꼴(묶음 순서)을 지킨다
   }
   return best
 }

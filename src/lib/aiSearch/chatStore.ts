@@ -22,6 +22,7 @@ export type ChatDeps = {
   answerUrl: string
   flows?: () => Promise<FlowSet | null> // 미리 만든 질문 흐름. 없으면(시험 등) 흐름을 쓰지 않는다
   now?: () => number
+  aiOn?: () => boolean // 꺼져 있으면 질문 흐름도 열지 않고 키워드 검색만(없으면 켜진 것으로 본다)
 }
 
 const defaultDeps: ChatDeps = {
@@ -31,6 +32,7 @@ const defaultDeps: ChatDeps = {
   streamAnswer: streamDefault,
   answerUrl: AI_ANSWER_URL,
   flows: () => loadFlows().catch(() => null),
+  aiOn: getAiEnabled,
   now: () => Date.now(),
 }
 
@@ -75,7 +77,7 @@ export function createChat(deps: ChatDeps = defaultDeps) {
       let ans: AskAnswer | null = null
       // 질문이 미리 만든 흐름의 질문 꼴과 맞으면 그 흐름의 첫 칸(꼬리 질문)을 보인다. 분류 뒤·앱 자료 찾기 전(AI를 더 쓰지 않는다).
       const tryFlow = async (topic: string | undefined): Promise<boolean> => {
-        if (noFlow || !deps.flows) return false
+        if (noFlow || !deps.flows || !(deps.aiOn?.() ?? true)) return false
         const set = await deps.flows()
         if (!set || stale()) return false
         const hit = findFlow(set, clean, topic)
@@ -161,7 +163,9 @@ export function createChat(deps: ChatDeps = defaultDeps) {
   // 흐름의 선택지·칩을 눌렀을 때: AI 없이 같은 묶음 안의 다음 칸으로 간다(새 턴). 엔진 칸·만료 칸이면 그 질문을 엔진으로 보낸다.
   const pickFlow = async (from: FlowTurn, next: string, label: string): Promise<AskOutcome> => {
     if (get().busy) return { kind: 'none' }
+    const mine = epoch
     const fs = deps.flows ? await deps.flows() : null
+    if (mine !== epoch || get().busy) return { kind: 'none' } // 기다리는 동안 새 대화·닫기·다른 질문이 있었으면 이 선택은 버린다
     const step = fs ? stepTo(fs, from, next, (deps.now ?? Date.now)()) : { kind: 'engine' as const }
     if (step.kind === 'engine') return ask(engineQuestion(from.root, label), { from: 'chat', direct: true, noFlow: true, shown: label })
     const id = ++turnSeq

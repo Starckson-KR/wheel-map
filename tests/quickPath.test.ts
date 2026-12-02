@@ -72,6 +72,25 @@ test('급할 때: 상황이 아닌 질문은 카드가 안 뜬다 (24개)', () =
   for (const q of NONE) assert.deepEqual(quickKinds(q), [], q)
 })
 
+// 12/2 코드 검수: 119·112는 숫자 경계로만, 오탐 막기, 놓친 응급 더하기
+const FALSE_ALARM = [
+  '1119번 버스 어디 있어요', '서양로 112 가는 길', '북구 서양로112번길', '119번 버스 저상버스예요', '1112번 버스 시간', '경사 강도가 센 곳 피하고 싶어요',
+  '경사로 강도 기준이 뭐예요', '위협이 되는 장애물 신고', '위협이 되는 장애물이 있어요', '쓰러진 가로수 때문에 길이 막혔어요', '가로수가 쓰러져 있어요',
+  '나무가 쓰러져서 길이 막혔어요', '쓰러진 간판 신고', '낙상 예방 교육', '어지러운 길 구조', '어지러워요',
+]
+test('급할 때: 버스 번호·주소·세기·물건 얘기는 119·112가 안 뜬다', () => {
+  for (const q of FALSE_ALARM) assert.deepEqual(quickKinds(q), [], q)
+})
+test('급할 때: 놓쳤던 응급(숨쉬기·교통사고·낙상·어지러움)은 119, 칼 든 사람은 112', () => {
+  for (const q of ['숨쉬기가 힘들어요', '숨쉬기가 너무 힘들어요', '숨 쉬기가 힘들어요', '교통사고가 났어요', '교통 사고 났어요', '낙상했어요', '할머니가 낙상하셨어요', '어지러워서 못 서겠어요', '어지러워서 쓰러질 것 같아요', '어지럽고 토할 것 같아요'])
+    assert.ok(quickKinds(q).includes('emergency'), `응급 ${q}`)
+  for (const q of ['칼 든 사람이 있어요', '칼을 들고 있어요', '흉기를 든 사람이에요']) assert.ok(quickKinds(q).includes('threat'), `위협 ${q}`)
+  assert.deepEqual(quickKinds('119 불러주세요'), ['emergency'])
+  assert.deepEqual(quickKinds('112에 신고할게요'), ['threat'])
+  assert.deepEqual(quickKinds('강도를 만났어요'), ['threat'])
+  assert.deepEqual(quickKinds('칼 든 사람이 쫓아와요 다쳤어요').sort(), ['emergency', 'threat'])
+})
+
 test('급할 때: 버튼 모양(119·112만, 화장실·비·더위는 지도 칩)', () => {
   const [a] = quickTargets('쓰러졌어요')
   assert.equal(a.href, 'tel:119')

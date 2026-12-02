@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { engineQuestion, findFlow, isExpired, makeFlowSet, startTurn, stepTo } from '../src/lib/aiSearch/flows.ts'
-import type { FlowFile } from '../src/lib/aiSearch/flows.ts'
+import type { FlowFile, FlowSet } from '../src/lib/aiSearch/flows.ts'
 import { actionTarget } from '../src/lib/aiSearch/chat.ts'
 import { quickTargetsWith } from '../src/lib/aiSearch/quickPath.ts'
 import { createChat } from '../src/lib/aiSearch/chatStore.ts'
@@ -88,6 +88,7 @@ const NEG = [
   '제보 접수번호를 잃어버렸어요', '개선 현황 보여줘', '알림 설정하고 싶어요', '마트 어디 있어요', '학교 경사로 있나요',
   '병원', '택시', '버스', '비', '신고',
   '약국 위치', '동물병원 어디 있어요', '치킨 맛집 추천해줘', '대피소 어디 있어요', '주민센터 휠체어 접근 가능한가요',
+  '엘리베이터 위치', '엘리베이터 있는 지하철역', '엘리베이터 있는 역', '지하철 엘리베이터 어디 있어요', '엘리베이터 어디 있어요',
   '서울 가는 기차표', '로또 번호 알려줘', '영화 뭐 하고 있어요', '장애인화장실 24시간 여는 곳', '기저귀 교환대 있는 화장실',
 ]
 
@@ -101,7 +102,7 @@ test('찾기: 맞아야 할 질문이 해당 흐름으로 간다 (주제별 포�
   assert.deepEqual(wrong, [], `틀린 ${wrong.length}/${POS.length}`)
 })
 
-test('찾기: 맞으면 안 되는 질문은 흐름으로 가지 않는다 (30개 이상)', () => {
+test('찾기: 맞으면 안 되는 질문은 흐름으로 가지 않는다 (30개 이상, 엘리베이터 위치·지하철역은 고장 신고가 아니다)', () => {
   assert.ok(NEG.length >= 30)
   const wrong = NEG.flatMap((q) => {
     const hit = findFlow(set, q)
@@ -316,6 +317,57 @@ test('저장소: 만료된 칸·엔진 칸은 그 질문을 엔진으로 보낸�
   await b.chat.pickFlow(b.chat.useChat.getState().turns[0].flow!, 'w_fb_slip', '미끄러운 곳 조심법')
   assert.equal(b.calls.engine.length, 1)
   assert.equal(b.chat.useChat.getState().turns.at(-1)?.flow, undefined) // 흐름이 아니라 엔진 턴
+})
+
+test('저장소: AI 검색이 꺼져 있으면 흐름을 열지 않는다(키워드 검색만)', async () => {
+  const calls = { engine: 0 }
+  const chat = createChat({
+    understand: async (q) => understood(q),
+    answerAsk: async () => null,
+    streamAnswer: (async () => { calls.engine++; return { status: 'off' } }) as never,
+    answerUrl: 'x',
+    flows: async () => set,
+    now: () => NOW,
+    aiOn: () => false,
+  })
+  const out = await chat.ask('북구에 24시간 하는 병원', { from: 'home' })
+  assert.notEqual(out.kind, 'none')
+  assert.equal(chat.useChat.getState().turns.some((t) => t.flow), false)
+})
+
+test('저장소: 선택지를 누르고 기다리는 사이 새 대화가 열렸으면 그 선택은 버린다', async () => {
+  let release: (v: FlowSet) => void = () => {}
+  let hold = false
+  const chat = createChat({
+    understand: async (q) => understood(q),
+    answerAsk: async () => null,
+    streamAnswer: (async () => ({ status: 'off' })) as never,
+    answerUrl: 'x',
+    flows: () => (hold ? new Promise<FlowSet>((r) => { release = r }) : Promise.resolve(set)),
+    now: () => NOW,
+  })
+  await chat.ask('북구에 24시간 하는 병원', { from: 'chat' })
+  const first = chat.useChat.getState().turns[0]
+  hold = true
+  const p = chat.pickFlow(first.flow!, 'h_er', '지금 응급이에요')
+  chat.newChat()
+  release(set)
+  assert.deepEqual(await p, { kind: 'none' })
+  assert.equal(chat.useChat.getState().turns.length, 0)
+})
+
+test('전화 버튼: 병원 이름이 보이고 전화가 둘이어도 key가 겹치지 않는다', () => {
+  const view = (id: string) => {
+    const s = stepTo(set, { topic: 'hospital', flowId: 'hosp_night_hospital', root: 'x' }, id, NOW)
+    if (s.kind !== 'turn' || s.flow.view.kind !== 'node') throw new Error('칸 아님')
+    return s.flow.view.actions.filter((a) => a.id === 'call').map(actionTarget)
+  }
+  for (const id of ['h_moon_north', 'h_moon_weekend']) {
+    const t = view(id)
+    assert.equal(t.length, 2)
+    assert.equal(new Set(t.map((x) => x.key)).size, 2)
+    assert.deepEqual(t.map((x) => x.label), ['아이맘아동병원 전화하기', '북구미래아동병원 전화하기'])
+  }
 })
 
 test('저장소: 「다른 걸 찾아요」(noFlow)는 같은 질문이어도 엔진으로 직행', async () => {

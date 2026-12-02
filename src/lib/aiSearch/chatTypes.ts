@@ -10,7 +10,7 @@ export type AnswerSource = { name: string; domain: string; url: string; title: s
 export type AnswerAction =
   | { id: 'bus' | 'facilities' | 'report_new' | 'my_reports' | 'agency' | 'benefits' }
   | { id: 'route'; to?: string }
-  | { id: 'call'; phone: string }
+  | { id: 'call'; phone: string; name?: string } // name은 질문 흐름만 채운다(전화가 여러 개일 때 어느 곳인지)
   | { id: 'map'; layer: string; icon: string; label: string } // 질문 흐름 전용: 지도를 그 칩(layer)이 켜진 채로 연다. 답변 엔진은 보내지 않는다.
 export type AnswerFinal = {
   kind: AnswerKind

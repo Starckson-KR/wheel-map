@@ -36,6 +36,7 @@ export default function AiSearch({ onHelp }: { onHelp: () => void; home?: boolea
   const engine = useMapSheet((s) => s.engine)
   const [seed, setSeed] = useState('')
   const chatOpen = homeChatShown({ chatOpen: anyChat, onMap })
+  const turnCount = useChat((s) => s.turns.length)
   const seq = useRef(0)
   const input = useRef<HTMLInputElement>(null)
   // 대화 화면이 펼쳐지고 줄어드는 자리(검색창). 열 때와 닫을 때 ChatScreen이 잰다.
@@ -56,6 +57,11 @@ export default function AiSearch({ onHelp }: { onHelp: () => void; home?: boolea
   useEffect(() => {
     void ensureEngineProbe(AI_ANSWER_URL)
   }, [])
+
+  // 처음 치던 글(seed)은 첫 화면에만 쓴다: 대화가 시작됐거나 닫히면 비워서 「새 대화」 뒤 첫 화면에 다시 채워지지 않게 한다
+  useEffect(() => {
+    if (turnCount > 0 || !chatOpen) setSeed('')
+  }, [turnCount, chatOpen])
 
   // 대화 화면이 닫히면 포커스를 검색 입력으로 돌려준다(뒤 화면 막기는 ChatScreen이 먼저 푼다)
   const wasOpen = useRef(false)

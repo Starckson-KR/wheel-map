@@ -94,7 +94,7 @@ export function sheetLayout(all: AnswerAction[]): { tiles: AnswerAction[]; calls
 export function actionTarget(a: AnswerAction): ActionTarget {
   switch (a.id) {
     case 'call':
-      return { key: 'call', label: `${a.phone} 전화하기`, icon: 'phone', href: `tel:${a.phone.replace(/[^\d-]/g, '')}`, primary: true }
+      return { key: `call-${a.phone}`, label: a.name ? `${a.name} 전화하기` : `${a.phone} 전화하기`, icon: 'phone', href: `tel:${a.phone.replace(/[^\d-]/g, '')}`, primary: true }
     case 'route':
       return { key: 'route', label: '길찾기 열기', icon: 'route', hash: (a.to ? buildHash('route', { to: a.to }) : null) ?? TO.route }
     case 'map':

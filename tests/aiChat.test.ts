@@ -252,7 +252,7 @@ test('shouldUseEngine', () => {
 // ---------- actionTarget ----------
 test('actionTarget: 8종', () => {
   const t = (a: Parameters<typeof actionTarget>[0]) => actionTarget(a)
-  assert.deepEqual(t({ id: 'call', phone: '062-123-4567' }), { key: 'call', label: '062-123-4567 전화하기', icon: 'phone', href: 'tel:062-123-4567', primary: true })
+  assert.deepEqual(t({ id: 'call', phone: '062-123-4567' }), { key: 'call-062-123-4567', label: '062-123-4567 전화하기', icon: 'phone', href: 'tel:062-123-4567', primary: true })
   assert.equal(t({ id: 'route' }).hash, '#/map?go=route')
   assert.match(t({ id: 'route', to: '전남대학교' }).hash!, /^#\/map\?go=route.*to=/)
   assert.equal(t({ id: 'route' }).label, '길찾기 열기')

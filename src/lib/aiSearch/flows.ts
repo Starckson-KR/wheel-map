@@ -6,7 +6,7 @@ import type { AnswerAction, AnswerSource, FlowChip, FlowTurn, FlowView } from '.
 // 질문 꼴(askForms) 찾기는 AI 없이 앱의 글자 짝 점수(knowledge.ts scoreCoverage)로 한다. 기준점 미달·애매하면 부른 쪽이 앱 카드나 엔진으로 보낸다.
 
 export type FlowSource = { name: string; url: string; quote?: string }
-export type FlowAction = { id: string; phone?: string; to?: string }
+export type FlowAction = { id: string; phone?: string; to?: string; name?: string }
 export type FlowNode = {
   label: string
   kind?: 'app'
@@ -37,9 +37,13 @@ const norm = (s: string): string =>
     .replace(/비(가|도)?\s*(많이|엄청|너무|세게|심하게)\s*(와요?|오네요?|옵니다|오는데요?|올\s*때|오고|내려요?|쏟아\S*)/g, '비많이올때')
     .replace(/비\s*(올\s*때|오는\s*날|오는|올|오면)/g, '비오는날')
 
-// 장소 종류 낱말: 질문에 있는데 질문 꼴에 없으면 다른 질문이다(「엘리베이터 있는 식당」은 「엘리베이터 있는 병원」이 아니다)
-const PLACE_RE = /식당|음식점|밥집|맛집|카페|병원|의원|약국|마트|편의점|경로당|학교|교회|성당|주차장|대피소|주민센터|은행|치과|한의원|내과|소아과|복지관|도서관|시장/g
+// 장소 종류 낱말: 질문에 있는데 질문 꼴에 없으면 다른 질문이다(「엘리베이터 있는 식당」은 「엘리베이터 있는 병원」이 아니고, 「엘리베이터 있는 지하철역」은 고장 신고가 아니다)
+const PLACE_RE = /식당|음식점|밥집|맛집|카페|병원|의원|약국|마트|편의점|경로당|학교|교회|성당|주차장|대피소|주민센터|은행|치과|한의원|내과|소아과|복지관|도서관|시장|지하철역|전철역/g
 const placesOf = (s: string): Set<string> => new Set(s.match(PLACE_RE) ?? [])
+
+// 「어디 있어요·위치」를 묻는 질문은 고장·신고 꼴과 다르다(「엘리베이터 위치」「지하철 엘리베이터 어디 있어요」가 고장 신고로 가면 안 된다)
+const LOCATE_RE = /위치|어디|있는|있나|있어/
+const PROBLEM_RE = /고장|신고|멈|파손|망가|깨졌|깨진|안\s*돼|안돼|민원/
 
 export function makeFlowSet(files: FlowFile[]): FlowSet {
   const forms: Form[] = []
@@ -81,7 +85,9 @@ export function matchScore(raw: string, set: FlowSet): { form: Form; score: numb
     let hit = 0
     for (const b of form.bg) if (q.has(b)) hit++
     if (hit < Math.min(2, form.bg.size)) return { form, score: 0 } // 두 글자 조각 하나만 같은 질문(「병원」「신고」 한 낱말)은 뜻을 알 수 없다(질문 꼴 자체가 한 조각뿐이면 그 하나)
+    if (LOCATE_RE.test(raw) && !PROBLEM_RE.test(raw) && PROBLEM_RE.test(form.text)) return { form, score: 0 }
     for (const p of qPlaces) if (!form.places.has(p)) return { form, score: 0 }
+    if (form.places.size && !qPlaces.size) return { form, score: 0 } // 질문 꼴에 장소가 있는데 질문엔 없으면(「엘리베이터 위치」↔「엘리베이터 있는 병원」) 다른 질문이다
     const fwd = score[i] / max
     const rev = form.bg.size ? hit / form.bg.size : 0
     return { form, score: fwd + rev > 0 ? (2 * fwd * rev) / (fwd + rev) : 0 }
@@ -118,7 +124,7 @@ const MAP_NEEDED: Record<string, { layer: string; icon: string }> = {
 function actionsOf(node: FlowNode): AnswerAction[] {
   const out: AnswerAction[] = []
   for (const a of node.actions ?? []) {
-    if (a.id === 'call' && a.phone) out.push({ id: 'call', phone: a.phone })
+    if (a.id === 'call' && a.phone) out.push({ id: 'call', phone: a.phone, ...(a.name ? { name: a.name } : {}) })
     else if (a.id === 'route') out.push({ id: 'route', ...(a.to ? { to: a.to } : {}) })
     else if (a.id === 'bus' || a.id === 'facilities' || a.id === 'report_new' || a.id === 'my_reports' || a.id === 'agency' || a.id === 'benefits') out.push({ id: a.id })
   }

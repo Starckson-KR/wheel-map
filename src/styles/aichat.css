@@ -264,7 +264,7 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
   color: var(--ac-hero-ink);
 }
 .ac-hero-bg { position: absolute; inset: 0; background: var(--ac-hero); transform-origin: 50% 0; }
-.ac-hbar { position: relative; display: flex; align-items: center; height: 32px; font-size: 0.9375rem; font-weight: 700; line-height: 1.3; }
+.ac-hbar { position: relative; display: flex; align-items: center; height: 32px; font-size: 0.9375rem; font-weight: 700; line-height: 1.5; }
 /* 보이는 것은 20px 화살표, 누르는 영역은 44px */
 .bm.ac-root button.ac-hback {
   display: grid;
@@ -283,6 +283,9 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
 .bm.ac-root button.ac-hback:focus-visible { box-shadow: inset 0 0 0 2px currentColor; }
 .ac-big { position: relative; padding: 28px 0 var(--s-1); font-size: 1.875rem; font-weight: 700; line-height: 1.3; color: inherit; }
 .ac-big:focus { outline: none; } /* 열 때 포커스만 받는 제목(누르는 곳 아님) */
+/* 시안의 설명 두 줄 자리(ChatFirst의 SHOW_NOTES를 켜면 나온다) */
+.ac-sub { position: relative; opacity: 0.9; }
+.ac-fnote { flex: none; padding-bottom: calc(18px + var(--safe-bottom)); color: var(--text-sub); font-size: var(--fs-caption); line-height: 1.5; text-align: center; }
 .ac-fsheet {
   position: relative;
   flex: 1;
@@ -307,8 +310,8 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
   background: var(--ac-ask-bg);
   box-shadow: var(--shadow-2);
 }
-/* 파란 면과 흰 면 어디에서도 보이게 두 겹 테두리 */
-.ac-ask:focus-within { box-shadow: var(--shadow-2), 0 0 0 2px var(--bg), 0 0 0 4px var(--text-strong); }
+/* 평소에는 시안대로 테두리 없이 그림자만. 입력 중에는 얇은 파란 띠 하나 */
+.ac-ask:focus-within { box-shadow: var(--shadow-2), 0 0 0 2px var(--blue-500); }
 /* 글자 16px: iOS가 입력할 때 화면을 확대하지 않게 */
 .bm.ac-root .ac-ask input.ac-ask-in,
 .bm.ac-root .ac-ask input.ac-ask-in:focus {
@@ -327,7 +330,7 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
   font: inherit;
   font-size: 1rem;
 }
-.bm.ac-root .ac-ask input.ac-ask-in::placeholder { color: var(--text-sub); opacity: 1; }
+.bm.ac-root .ac-ask input.ac-ask-in::placeholder { color: var(--text-sub); font-weight: 500; opacity: 1; }
 .bm.ac-root button.ac-ask-go {
   position: relative;
   display: grid;
@@ -344,6 +347,8 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
 }
 /* 보이는 크기는 40px, 누르는 영역은 44px */
 .bm.ac-root button.ac-ask-go::after { content: ''; position: absolute; inset: -2px; }
+.bm.ac-root button.ac-ask-go.off,
+.bm.ac-root button.ac-ask-go:disabled { background: var(--grey-200); color: var(--grey-500); }
 .bm.ac-root button.ac-ask-go:focus-visible { box-shadow: var(--focus-ring); }
 .ac-fscroll {
   flex: 1;
@@ -356,22 +361,24 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.ac-lbl { font-size: var(--fs-caption); font-weight: 600; color: var(--text-sub); }
-.ac-exl li { border-bottom: 1px solid var(--line); }
+/* 굵기: 시안 그림은 웹폰트 없이 그려져 값(600·500·400)보다 한 단계 굵게 보인다. 앱 글꼴(Pretendard Variable)에서 그 그림과 같아 보이게 한 단계씩 올렸다 */
+.ac-lbl { font-size: var(--fs-caption); font-weight: 700; color: var(--text-sub); }
+/* 줄 높이 52px는 아래 선까지 포함(시안과 같다) */
+.ac-exl li { display: flex; min-height: 52px; border-bottom: 1px solid var(--line); }
 .bm.ac-root button.ac-row {
   display: flex;
   align-items: center;
   gap: var(--s-2);
   width: 100%;
-  min-height: 52px;
-  padding: var(--s-2) 0;
+  min-height: 44px;
+  padding: 0;
   border: 0;
   border-radius: var(--r-md);
   background: none;
   color: var(--text-strong);
   font-size: var(--fs-body);
-  font-weight: 500;
-  line-height: 1.4;
+  font-weight: 600;
+  line-height: 1.5;
   text-align: left;
 }
 .ac-row span { flex: 1; min-width: 0; }

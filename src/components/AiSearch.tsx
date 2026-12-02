@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { AnimatePresence } from 'motion/react'
 import Icon from './Icon'
 import { AI_PREF_EVENT, getAiEnabled } from '../lib/aiSearch/aiPref'
 import type { FallbackReason } from '../lib/aiSearch/client'
@@ -37,6 +38,9 @@ export default function AiSearch({ onHelp }: { onHelp: () => void; home?: boolea
   const chatOpen = homeChatShown({ chatOpen: anyChat, onMap })
   const seq = useRef(0)
   const input = useRef<HTMLInputElement>(null)
+  // 대화 화면이 펼쳐지고 줄어드는 자리(검색창). 열 때와 닫을 때 ChatScreen이 잰다.
+  const form = useRef<HTMLFormElement>(null)
+  const origin = useRef(() => form.current?.getBoundingClientRect() ?? null).current
   const inputId = useId()
   const hintId = useId()
   const busy = st.kind === 'loading'
@@ -105,6 +109,7 @@ export default function AiSearch({ onHelp }: { onHelp: () => void; home?: boolea
   return (
     <section className="hp-ai" aria-label="AI 검색">
       <form
+        ref={form}
         role="search"
         className="hp-ask hp-ask-big"
         onSubmit={(e) => {
@@ -175,7 +180,8 @@ export default function AiSearch({ onHelp }: { onHelp: () => void; home?: boolea
         {st.kind === 'idle' && !aiOn && <Sentences as="p" className="hp-ai-off">AI 검색이 꺼져 있어요. 키워드로만 찾아요.</Sentences>}
       </div>
 
-      {chatOpen && <ChatScreen onHelp={onHelp} seed={seed} />}
+      {/* 닫을 때 검색창 자리로 줄어드는 동안 화면을 남겨 둔다 */}
+      <AnimatePresence>{chatOpen && <ChatScreen key="chat" onHelp={onHelp} seed={seed} origin={origin} />}</AnimatePresence>
     </section>
   )
 }

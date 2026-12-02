@@ -2,7 +2,9 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Icon from '../Icon'
 import { FAIL_TEXT, splitLead } from '../../lib/aiSearch/chat'
+import { m } from 'motion/react'
 import type { AnswerAction, Turn } from '../../lib/aiSearch/chatTypes'
+import type { ChatMotion } from '../../lib/aiSearch/chatMotion'
 import ActionButtons from './ActionButtons'
 import AppResultView from './AppResultView'
 import SourceCards from './SourceCards'
@@ -18,15 +20,28 @@ type Props = {
   onHelp: () => void
 }
 
+// 내 말풍선의 모서리(예시 버튼에서 날아올 때 모서리가 찌그러지지 않게 값으로 준다. aichat.css의 .ac-me와 같다)
+const BUBBLE = { borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomRightRadius: 4, borderBottomLeftRadius: 18 }
+
 // 대화의 한 턴: 내 질문 말풍선 + 상태에 따른 답
-export default function ChatTurnView({ turn, last, busy, onPick, onRetry, onHelp }: Props) {
+// mo: 움직임 값(chatMotion). flyKey가 있으면 같은 이름의 예시 버튼이 이 말풍선으로 날아오고, 없으면 입력칸 쪽에서 올라온다(riseY: 올라오는 거리).
+export default function ChatTurnView({ turn, last, busy, onPick, onRetry, onHelp, mo, flyKey, riseY }: Props & { mo: ChatMotion; flyKey?: string; riseY?: number }) {
   return (
     <div className="ac-turn">
-      <p className="ac-me">
-        <span className="sr-only">내 질문 </span>
-        {turn.q}
-      </p>
-      <Reply turn={turn} last={last} busy={busy} onPick={onPick} onRetry={onRetry} onHelp={onHelp} />
+      {mo.fly && flyKey ? (
+        <m.p className="ac-me" layoutId={flyKey} layoutDependency={flyKey} initial={false} transition={mo.fly} style={BUBBLE}>
+          <span className="sr-only">내 질문 </span>
+          <m.span layout layoutDependency={flyKey} className="ac-me-t">{turn.q}</m.span>
+        </m.p>
+      ) : (
+        <m.p className="ac-me" {...mo.rise(riseY)}>
+          <span className="sr-only">내 질문 </span>
+          {turn.q}
+        </m.p>
+      )}
+      <m.div className="ac-reply" {...mo.reply}>
+        <Reply turn={turn} last={last} busy={busy} onPick={onPick} onRetry={onRetry} onHelp={onHelp} />
+      </m.div>
     </div>
   )
 }

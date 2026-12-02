@@ -13,9 +13,13 @@ export const SPRING = {
   press: { type: 'spring', stiffness: 1100, damping: 66 },
   /** 튕김(오버슈트 약 15%). 축하·도장·유형 선택에만 쓴다. 다른 스프링은 모두 튕기지 않는다. */
   pop: { type: 'spring', stiffness: 700, damping: 28 },
+  /** 작은 면이 화면 전체로 펼쳐지는 전환(홈 검색창 → 대화 화면). 튕기지 않고 약 0.4초에 멈춘다. */
+  morph: { type: 'spring', stiffness: 300, damping: 34 },
+  /** 한 요소가 다른 자리로 날아가 앉는 전환(예시 질문 → 내 말풍선). 아주 살짝만 넘친다. */
+  fly: { type: 'spring', stiffness: 420, damping: 34 },
 } as const satisfies Record<string, Transition>
 
-const EASE_OUT = [0.23, 1, 0.32, 1] as const
+export const EASE_OUT = [0.23, 1, 0.32, 1] as const
 /** 페이드 시간(초). 나올 때는 조금 길게, 사라질 때는 짧게. */
 export const FADE = { duration: 0.18, ease: EASE_OUT } as const satisfies Transition
 export const FADE_OUT = { duration: 0.12, ease: EASE_OUT } as const satisfies Transition

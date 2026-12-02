@@ -20,12 +20,12 @@ type Props = {
   onHelp: () => void
 }
 
-// 내 말풍선의 모서리(예시 버튼에서 날아올 때 모서리가 찌그러지지 않게 값으로 준다. aichat.css의 .ac-me와 같다)
+// 내 말풍선의 모서리(첫 화면의 예시 줄·입력칸에서 날아올 때 모서리가 찌그러지지 않게 값으로 준다. aichat.css의 .ac-me와 같다)
 const BUBBLE = { borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomRightRadius: 4, borderBottomLeftRadius: 18 }
 
 // 대화의 한 턴: 내 질문 말풍선 + 상태에 따른 답
-// mo: 움직임 값(chatMotion). flyKey가 있으면 같은 이름의 예시 버튼이 이 말풍선으로 날아오고, 없으면 입력칸 쪽에서 올라온다(riseY: 올라오는 거리).
-export default function ChatTurnView({ turn, last, busy, onPick, onRetry, onHelp, mo, flyKey, riseY }: Props & { mo: ChatMotion; flyKey?: string; riseY?: number }) {
+// mo: 움직임 값(chatMotion). flyKey가 있으면 첫 화면에서 같은 이름을 가진 것(예시 줄·윗면 입력칸)이 이 말풍선으로 날아오고, 없으면 바닥 입력칸 쪽에서 올라온다.
+export default function ChatTurnView({ turn, last, busy, onPick, onRetry, onHelp, mo, flyKey }: Props & { mo: ChatMotion; flyKey?: string }) {
   return (
     <div className="ac-turn">
       {mo.fly && flyKey ? (
@@ -34,7 +34,7 @@ export default function ChatTurnView({ turn, last, busy, onPick, onRetry, onHelp
           <m.span layout layoutDependency={flyKey} className="ac-me-t">{turn.q}</m.span>
         </m.p>
       ) : (
-        <m.p className="ac-me" {...mo.rise(riseY)}>
+        <m.p className="ac-me" {...mo.rise}>
           <span className="sr-only">내 질문 </span>
           {turn.q}
         </m.p>

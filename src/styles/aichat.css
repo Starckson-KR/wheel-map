@@ -4,6 +4,10 @@
   --ac-link: var(--blue-700);
   --ac-col: 480px; /* 넓은 화면에서 가운데 최대 폭 */
   --ac-pad: max(var(--s-4), calc((100% - var(--ac-col)) / 2));
+  /* 첫 화면의 파란 윗면과 그 안의 입력칸 */
+  --ac-hero: var(--primary);
+  --ac-hero-ink: #ffffff;
+  --ac-ask-bg: var(--bg);
   position: fixed;
   inset: 0;
   z-index: 200; /* 탭 바 위, 이용 안내(210) 아래 */
@@ -22,6 +26,7 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-ink: var(--text-strong); --ac-ask-bg: var(--bg-sub); }
 /* 열고 닫는 움직임은 ChatScreen이 준다(lib/aiSearch/chatMotion.ts). 뒤 화면을 살짝 어둡게 해서 면이 자라는 것이 보이게 한다. */
 .ac-scrim { position: fixed; inset: 0; z-index: 200; background: rgba(0, 0, 0, 0.28); pointer-events: none; }
 .ac-root *, .ac-root *::before, .ac-root *::after { box-sizing: border-box; }
@@ -238,59 +243,141 @@
 .ac-btn svg { flex: none; }
 .bm.ac-root a.ac-btn:active { transform: scale(0.97); }
 
-/* 첫 화면: 위쪽에 동네 그림(화면의 3분의 1쯤), 아래에 인사 + 예시 질문 알약.
-   대화로 넘어갈 때 겹쳐서 빠지도록 가운데 영역을 따로 덮는다(안쪽 여백은 .ac-body와 같다). */
-.ac-empty {
+/* ───── 첫 화면(시안 B ①): 파란 윗면 + 흰 아랫면. 대화 화면 전체를 덮고 있다가 첫 질문을 보내면 걷힌다 ───── */
+.ac-first {
+  --ac-fpad: max(var(--s-5), calc((100% - var(--ac-col)) / 2));
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding: var(--s-4) var(--ac-pad);
+  background: var(--bg);
+}
+/* 덮여 있는 동안 아래 대화 영역이 누름을 가로채지 않게(말풍선이 첫 화면 위로 날아가도록 대화 영역이 더 위에 그려진다) */
+.ac-root.is-first .ac-body { pointer-events: none; }
+.ac-hero {
+  position: relative;
+  flex: none;
+  display: grid;
+  gap: var(--s-3);
+  /* 상태 표시줄 자리까지 같은 면으로 */
+  padding: calc(14px + var(--safe-top)) var(--ac-fpad) 80px;
+  color: var(--ac-hero-ink);
+}
+.ac-hero-bg { position: absolute; inset: 0; background: var(--ac-hero); transform-origin: 50% 0; }
+.ac-hbar { position: relative; display: flex; align-items: center; height: 32px; font-size: 0.9375rem; font-weight: 700; line-height: 1.3; }
+/* 보이는 것은 20px 화살표, 누르는 영역은 44px */
+.bm.ac-root button.ac-hback {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin: -6px -8px -6px -12px;
+  padding: 0;
+  border-radius: var(--r-full);
+  background: none;
+  color: inherit;
+}
+.bm.ac-root button.ac-hback:focus-visible { box-shadow: inset 0 0 0 2px currentColor; }
+.ac-big { position: relative; padding: 28px 0 var(--s-1); font-size: 1.875rem; font-weight: 700; line-height: 1.3; color: inherit; }
+.ac-big:focus { outline: none; } /* 열 때 포커스만 받는 제목(누르는 곳 아님) */
+.ac-fsheet {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  margin-top: -28px;
+  padding: var(--s-5) var(--ac-fpad) 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--bg);
+}
+/* 검색 입력칸: 파란 윗면과 흰 아랫면의 경계에 걸친다 */
+.ac-ask-w { flex: none; margin-top: -48px; }
+.ac-ask {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 56px;
+  padding: 0 var(--s-2) 0 var(--s-4);
+  border-radius: var(--r-lg);
+  background: var(--ac-ask-bg);
+  box-shadow: var(--shadow-2);
+}
+/* 파란 면과 흰 면 어디에서도 보이게 두 겹 테두리 */
+.ac-ask:focus-within { box-shadow: var(--shadow-2), 0 0 0 2px var(--bg), 0 0 0 4px var(--text-strong); }
+/* 글자 16px: iOS가 입력할 때 화면을 확대하지 않게 */
+.bm.ac-root .ac-ask input.ac-ask-in,
+.bm.ac-root .ac-ask input.ac-ask-in:focus {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  box-shadow: none;
+  color: var(--text-strong);
+  font: inherit;
+  font-size: 1rem;
+}
+.bm.ac-root .ac-ask input.ac-ask-in::placeholder { color: var(--text-sub); opacity: 1; }
+.bm.ac-root button.ac-ask-go {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: var(--r-md);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+/* 보이는 크기는 40px, 누르는 영역은 44px */
+.bm.ac-root button.ac-ask-go::after { content: ''; position: absolute; inset: -2px; }
+.bm.ac-root button.ac-ask-go:focus-visible { box-shadow: var(--focus-ring); }
+.ac-fscroll {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding-bottom: calc(var(--s-4) + var(--safe-bottom));
   overflow-x: hidden;
   overflow-y: auto;
-  background: var(--bg);
-  --town-h: clamp(130px, 33dvh, 300px);
+  overscroll-behavior: contain;
 }
-.ac-town {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: var(--town-h);
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
-  mask-image: linear-gradient(to bottom, #000 70%, transparent);
-}
-.ac-town svg { display: block; width: 100%; height: 100%; }
-.ac-town .t-block { fill: var(--grey-100); }
-.ac-town .t-road { stroke: var(--grey-200); }
-.ac-town .t-mark { fill: var(--grey-300); }
-.ac-town .t-route { stroke: var(--blue-500); }
-.ac-town .t-pin { fill: var(--blue-500); }
-.ac-town .t-pin-dot { fill: var(--bg); }
-.ac-hello { position: relative; display: grid; gap: 20px; width: 100%; margin: calc(var(--town-h) - var(--s-4) - 16px) 0 0; justify-items: center; /* 제목은 지도가 흐려지는 곳 바로 아래 */ text-align: center; }
-.ac-hello h3 { font-size: var(--fs-title); font-weight: 700; line-height: 1.35; color: var(--text-strong); }
-.ac-ex { display: grid; gap: 10px; width: 100%; }
-.bm.ac-root .ac-ex button {
+.ac-lbl { font-size: var(--fs-caption); font-weight: 600; color: var(--text-sub); }
+.ac-exl li { border-bottom: 1px solid var(--line); }
+.bm.ac-root button.ac-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
   width: 100%;
-  min-height: 56px;
-  padding: 12px 20px;
+  min-height: 52px;
+  padding: var(--s-2) 0;
   border: 0;
-  border-radius: var(--r-full);
-  background: var(--primary-weak);
-  color: var(--ac-link);
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text-strong);
   font-size: var(--fs-body);
-  font-weight: 600;
-  line-height: 1.35;
-  text-align: center;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
 }
-.bm.ac-root .ac-ex button:disabled { color: var(--grey-500); }
-.bm.ac-root .ac-ex button:focus-visible { box-shadow: var(--focus-ring); }
-@media (max-height: 680px) {
-  .ac-hello { gap: var(--s-3); }
-  .ac-ex { gap: var(--s-2); }
-  .ac-empty { --town-h: clamp(100px, 24dvh, 300px); }
-}
+.ac-row span { flex: 1; min-width: 0; }
+.ac-row svg { flex: none; color: var(--grey-500); }
+.bm.ac-root button.ac-row:disabled { color: var(--grey-500); }
+.bm.ac-root button.ac-row:focus-visible { box-shadow: var(--focus-ring); }
 
 /* ───── 아래 줄 ───── */
 .ac-foot {
@@ -356,7 +443,8 @@
   .bm.ac-root button.ac-back:hover:not(:disabled),
   .bm.ac-root button.ac-new:hover:not(:disabled) { background-color: var(--grey-100); }
   .bm.ac-root button.ac-chip:hover:not(:disabled),
-  .bm.ac-root .ac-ex button:hover:not(:disabled) { background-color: var(--bg-sub); }
+  .bm.ac-root button.ac-row:hover:not(:disabled) { background-color: var(--bg-sub); }
+  .bm.ac-root button.ac-ask-go:hover:not(:disabled) { background-color: var(--primary-hover); }
   .bm.ac-root button.ac-chip-pri:hover:not(:disabled),
   .bm.ac-root button.ac-btn-weak:hover:not(:disabled) { background-color: var(--blue-100); }
   .bm.ac-root button.ac-send:hover:not(:disabled) { background-color: var(--primary-hover); }

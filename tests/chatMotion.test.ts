@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { CLOSE_S, FULL_PATH, SCATTER_X, TILE, calmFor, chatMotion, firstRiseY, flyId, insetPath, originInset, roadPath, rootMotion, scatterOf, townTiles } from '../src/lib/aiSearch/chatMotion.ts'
+import { ASK_FLY, CLOSE_S, FULL_PATH, SCATTER_X, calmFor, chatMotion, flyId, flyKeyFor, foldPx, insetPath, originInset, rootMotion, scatterOf } from '../src/lib/aiSearch/chatMotion.ts'
 
 test('calmFor: 앱 설정만 따른다(기기 설정은 무시, 11/18 결정)', () => {
   assert.equal(calmFor(false, false), false)
@@ -32,35 +32,37 @@ test('originInset: 화면에 걸친 상자는 화면 안으로 당기고, 여백
   assert.equal(844 - tiny.top - tiny.bottom, 44)
 })
 
-test('townTiles: 그림 영역을 덮는 블록 12개, 왼쪽 위에서 오른쪽 아래로 번진다', () => {
-  const t = townTiles()
-  assert.equal(t.length, 12)
-  assert.ok(Math.min(...t.map((x) => x.x)) <= -195 && Math.max(...t.map((x) => x.x)) + TILE.w >= 195)
-  assert.ok(Math.min(...t.map((x) => x.y)) <= -150 && Math.max(...t.map((x) => x.y)) + TILE.h >= 250)
-  // 길이 지나는 자리(-110, 0)에 블록 모서리가 있다(핀이 꽂히는 교차점)
-  assert.ok(t.some((x) => x.x === -110 && x.y === 0))
-  assert.equal(t[0].order, 0)
-  assert.equal(Math.max(...t.map((x) => x.order)), 5)
-  assert.equal(roadPath(t.slice(0, 1)), 'M-260 -190H-110M-260 -190V0')
-})
-
-test('scatterOf: 누른 버튼은 남고 나머지는 먼 쪽으로 빠진다', () => {
+test('scatterOf: 누른 줄은 남고 나머지는 먼 쪽으로 빠진다', () => {
   assert.deepEqual(scatterOf(1, 1), { x: 0, delay: 0, stay: true })
   assert.equal(scatterOf(0, 1).x, -SCATTER_X)
   assert.equal(scatterOf(2, 1).x, SCATTER_X)
   assert.equal(scatterOf(2, 0).delay > scatterOf(1, 0).delay, true)
   // 입력칸에서 보냈으면(-1) 모두 빠지고 좌우로 번갈아 간다
-  assert.deepEqual([0, 1, 2].map((i) => scatterOf(i, -1).stay), [false, false, false])
+  assert.deepEqual([0, 1, 2, 3].map((i) => scatterOf(i, -1).stay), [false, false, false, false])
   assert.equal(scatterOf(0, -1).x, -scatterOf(1, -1).x)
-})
-
-test('firstRiseY: 가운데 영역을 넘지 않는다', () => {
-  assert.equal(firstRiseY(660), 520)
-  assert.equal(firstRiseY(100), 36)
 })
 
 test('flyId: 앞뒤 공백이 달라도 같은 이름', () => {
   assert.equal(flyId(' 가나다 '), flyId('가나다'))
+})
+
+test('flyKeyFor: 예시 줄을 눌렀으면 그 줄, 윗면 입력칸에서 보냈으면 입력칸이 말풍선으로 날아간다', () => {
+  const ex = ['가', '나', '다', '라']
+  assert.equal(flyKeyFor(false, 3, ex), flyId('라'))
+  assert.equal(flyKeyFor(false, -1, ex), ASK_FLY)
+  assert.equal(flyKeyFor(false, 9, ex), ASK_FLY)
+  // 첫 화면에서 시작하지 않았거나(홈에서 바로 넘어온 질문) 줄이기면 날아가지 않는다
+  assert.equal(flyKeyFor(false, null, ex), undefined)
+  assert.equal(flyKeyFor(true, 1, ex), undefined)
+  assert.equal(flyKeyFor(true, -1, ex), undefined)
+  assert.ok(!ex.map(flyId).includes(ASK_FLY))
+})
+
+test('foldPx: 파란 윗면을 흰 위 줄 높이만 남기고 접는다. 잴 수 없으면 접지 않는다', () => {
+  assert.equal(foldPx(250, 56), 194)
+  assert.equal(foldPx(40, 56), 0)
+  assert.equal(foldPx(0, 56), 0)
+  assert.equal(foldPx(250, 0), 0)
 })
 
 // 값 묶음 전체를 훑어 움직이는 속성과 가장 늦게 끝나는 시각을 모은다
@@ -88,7 +90,7 @@ const fresh = (): Found => ({ keys: new Set(), maxDuration: 0, maxEnd: 0 })
 
 test('줄이기: 투명도만 바뀌고 0.15초를 넘지 않는다', () => {
   const mo = chatMotion(true)
-  const f = scan({ ...mo, rise: mo.rise(500), root: rootMotion(true, originInset(null, 390, 844)) }, fresh())
+  const f = scan({ ...mo, root: rootMotion(true, originInset(null, 390, 844)) }, fresh())
   assert.deepEqual([...f.keys], ['opacity'])
   assert.ok(f.maxDuration <= 0.15, String(f.maxDuration))
   assert.equal(mo.fly, null)
@@ -100,21 +102,40 @@ test('보통: 열기 0.9초·닫기 0.25초·질문 시작 0.6초 안에 끝난�
   const root = rootMotion(false, from)
   // 열기: 면 + 첫 화면 조각의 show
   const show = (x: Record<string, unknown>) => x.show
-  const open = scan([root.animate, mo.scrim.animate, mo.top.animate, mo.foot.animate, ...[mo.block, mo.roads, mo.route, mo.pin, mo.title, mo.ex].map(show)], fresh())
+  const open = scan([root.animate, mo.scrim.animate, ...[mo.first, mo.hero, mo.heroBg, mo.bar, mo.title, mo.sheet, mo.ask, mo.label, mo.ex].map(show)], fresh())
   assert.ok(open.maxEnd <= 0.9, 'open ' + open.maxEnd)
   // 닫기
   const close = scan([root.exit, mo.scrim.exit], fresh())
   assert.ok(close.maxEnd <= 0.25 && CLOSE_S <= 0.25, 'close ' + close.maxEnd)
-  // 질문 시작: 첫 화면 조각의 out + 말풍선 + 답 표시
+  // 질문 시작: 첫 화면 조각의 out + 말풍선 + 바닥 입력칸 + 답 표시
   const out = (x: Record<string, unknown>) => x.out
-  const start = scan([...[mo.empty, mo.town, mo.title, mo.ex].map(out), mo.rise().animate, mo.rise(500).animate, mo.reply.animate, mo.fly], fresh())
+  const start = scan([...[mo.first, mo.hero, mo.title, mo.ask, mo.label, mo.ex].map(out), mo.rise.animate, mo.foot.animate, mo.reply.animate, mo.fly], fresh())
   assert.ok(start.maxEnd <= 0.6 + 1e-9, 'start ' + start.maxEnd) // 스프링은 0.4초로 어림한다
 })
 
-test('보통: 누른 버튼은 빠지지 않는다', () => {
+test('보통: 누른 줄은 옆으로 빠지지 않고 제자리에서 말풍선에 자리를 넘긴다', () => {
   const mo = chatMotion(false, () => 1)
   const out = mo.ex.out as (i: number) => Record<string, unknown>
-  assert.equal(out(1).opacity, 1)
-  assert.equal(out(0).opacity, 0)
+  assert.equal(out(1).x, undefined)
+  assert.equal(out(1).opacity, 0)
   assert.equal(out(0).x, -SCATTER_X)
+  assert.equal(out(2).x, SCATTER_X)
+})
+
+test('보통: 윗면 입력칸에서 보내면 입력칸이 제자리에서 말풍선으로 넘어가고, 예시 줄을 누르면 입력칸이 위로 빠진다', () => {
+  const ask = (picked: number) => (chatMotion(false, () => picked).ask.out as () => Record<string, unknown>)()
+  assert.equal(ask(-1).y, undefined) // 제자리에서 말풍선에 자리를 넘긴다
+  assert.equal(ask(2).y, -10)
+  // 예시 줄 네 개가 모두 빠진다
+  const ex = chatMotion(false, () => -1).ex.out as (i: number) => Record<string, unknown>
+  assert.deepEqual([0, 1, 2, 3].map((i) => ex(i).opacity), [0, 0, 0, 0])
+})
+
+test('보통: 파란 윗면은 잰 높이만큼 위로 접힌다(transform·opacity·clip-path만 쓴다)', () => {
+  const mo = chatMotion(false, () => 0, () => 194)
+  assert.equal((mo.hero.out as () => Record<string, unknown>)().clipPath, 'inset(0px 0px 194px 0px)')
+  assert.equal((mo.hero.show as Record<string, unknown>).clipPath, 'inset(0px 0px 0px 0px)')
+  const f = scan({ ...mo, fly: null, root: rootMotion(false, originInset(null, 390, 844)) }, fresh())
+  const allowed = ['opacity', 'clipPath', 'x', 'y', 'scale', 'scaleY']
+  for (const k of f.keys) assert.ok(allowed.includes(k), k)
 })

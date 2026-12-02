@@ -6,6 +6,7 @@ import Icon from '../Icon'
 import { ask, closeChat, newChat, retryLast, useChat } from '../../lib/aiSearch/chatStore'
 import { EXAMPLES } from '../../lib/aiSearch/examples'
 import type { Turn } from '../../lib/aiSearch/chatTypes'
+import { chatFocusTarget } from '../../lib/aiSearch/chat'
 import { calmFor, chatMotion, firstRiseY, flyId, originInset, roadPath, rootMotion, townTiles } from '../../lib/aiSearch/chatMotion'
 import type { Box, ChatMotion } from '../../lib/aiSearch/chatMotion'
 import { SPRING, TAP } from '../../lib/motionTokens'
@@ -72,6 +73,13 @@ export default function ChatScreen({ onHelp, seed, origin }: { onHelp: () => voi
   if (present) kept.current = { turns: liveTurns, busy: liveBusy }
   const { turns, busy } = kept.current
   const input = useRef<HTMLInputElement>(null)
+  const title = useRef<HTMLHeadingElement>(null)
+  // 휴대폰에서 눌러 열면 자판을 올리지 않는다(예시 질문을 가리지 않게). 글을 치다가 열렸으면 입력칸으로.
+  const focusStart = (typing: boolean) => {
+    const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
+    const to = chatFocusTarget({ typing, coarse }) === 'input' ? input.current : title.current
+    to?.focus({ preventScroll: true })
+  }
   const body = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
   const last = turns[turns.length - 1]
@@ -92,7 +100,7 @@ export default function ChatScreen({ onHelp, seed, origin }: { onHelp: () => voi
     if (!present) return
     const el = document.getElementById('root')
     el?.setAttribute('inert', '')
-    input.current?.focus({ preventScroll: true })
+    focusStart(!!seed)
     return () => el?.removeAttribute('inert')
   }, [present])
 
@@ -139,9 +147,9 @@ export default function ChatScreen({ onHelp, seed, origin }: { onHelp: () => voi
           <button type="button" className="ac-back" aria-label="닫기" onClick={closeChat}>
             <Icon name="chevL" size={20} />
           </button>
-          <h2 className="ac-title">이의있음! AI 검색</h2>
+          <h2 className="ac-title" ref={title} tabIndex={-1}>이의있음! AI 검색</h2>
           {count > 0 && (
-            <button type="button" className="ac-new" onClick={() => { picked.current = -1; newChat(); input.current?.focus({ preventScroll: true }) }}>새 대화</button>
+            <button type="button" className="ac-new" onClick={() => { picked.current = -1; newChat(); focusStart(false) }}>새 대화</button>
           )}
         </m.header>
 

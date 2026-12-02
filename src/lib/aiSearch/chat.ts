@@ -22,6 +22,10 @@ export function shouldUseEngine(r: Understood, ans: AskAnswer | null): boolean {
 // 엔진 상태를 아직 모르면(확인 전·네트워크 불안) 연다: 대화 화면은 엔진이 꺼져 있어도 앱 자료 답으로 조용히 돌아간다.
 export const shouldOpenHomeChat = (p: { aiOn: boolean; engine: 'unknown' | 'on' | 'off' }): boolean => p.aiOn && p.engine !== 'off'
 
+// 대화 화면이 열릴 때 포커스를 어디에 줄지. 휴대폰(손가락 터치)에서 그냥 눌러 열었으면 자판을 올리지 않고 제목에 둔다
+// (자판이 예시 질문을 가린다는 12/2 사용자 지적). 홈에서 글을 치다가 열렸거나 마우스·키보드 기기면 입력칸으로.
+export const chatFocusTarget = (p: { typing: boolean; coarse: boolean }): 'input' | 'title' => (p.typing || !p.coarse ? 'input' : 'title')
+
 export const newTurn = (id: number, q: string): Turn => ({ id, q, phase: 'working', steps: [], text: '' })
 
 const pending = (steps: Step[]) => steps.some((s) => !s.done)

@@ -42,6 +42,7 @@
   color: var(--text-strong);
 }
 .ac-title { flex: 1; min-width: 0; font-size: var(--fs-sub); font-weight: 700; line-height: 1.3; color: var(--text-strong); }
+.ac-title:focus { outline: none; } /* 열 때 포커스만 받는 제목(누르는 곳 아님) */
 .bm.ac-root button.ac-back {
   display: grid;
   place-items: center;

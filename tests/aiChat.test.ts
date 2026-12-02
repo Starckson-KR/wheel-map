@@ -507,3 +507,10 @@ test('openChat: 빈 대화 화면을 연다. 이미 열려 있으면 기록을 �
   app.closeChat()
   assert.deepEqual([app.useChat.getState().open, app.useChat.getState().turns.length], [false, 0])
 })
+
+test('chatFocusTarget: 휴대폰에서 눌러 열면 제목, 글을 치다 열렸거나 마우스 기기면 입력칸', async () => {
+  const { chatFocusTarget } = await import('../src/lib/aiSearch/chat.ts')
+  assert.equal(chatFocusTarget({ typing: false, coarse: true }), 'title')
+  assert.equal(chatFocusTarget({ typing: true, coarse: true }), 'input')
+  assert.equal(chatFocusTarget({ typing: false, coarse: false }), 'input')
+})

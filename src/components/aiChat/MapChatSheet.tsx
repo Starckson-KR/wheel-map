@@ -2,7 +2,7 @@
 // 펼친 시트(full)는 지도 아래쪽을 덮고, 접은 시트(peek)는 아래 한 줄만 남겨 지도를 쓸 수 있게 한다.
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import Icon from '../Icon'
-import { ask, newChat, retryLast, useChat } from '../../lib/aiSearch/chatStore'
+import { ask, newChat, pickFlow, retryLast, useChat } from '../../lib/aiSearch/chatStore'
 import { AI_ANSWER_URL } from '../../lib/config'
 import { ensureEngineProbe, sheetActions, sheetShown, sheetTurns, useMapSheet } from '../../lib/aiSearch/mapSheet'
 import { EXAMPLES } from '../../lib/aiSearch/examples'
@@ -136,7 +136,7 @@ export default function MapChatSheet({ active, suspended, onRoute }: { active: b
                   {t.q}
                 </p>
               )}
-              <Reply turn={t} last={t === last} busy={busy} onPick={(text) => send(text, true)} onRetry={() => void retryLast()} onHelp={openGuide} onRoute={onRoute} renderActions={(a) => <MapActions actions={a} onRoute={(to) => onRoute(to, null)} />} />
+              <Reply turn={t} last={t === last} busy={busy} onPick={(text) => send(text, true)} onRetry={() => void retryLast()} onHelp={openGuide} onFlow={(from, next, label) => { sheetActions.expand(); void pickFlow(from, next, label) }} onOther={(q) => { sheetActions.expand(); void ask(q, { from: 'chat', direct: true, noFlow: true }) }} onRoute={onRoute} renderActions={(a) => <MapActions actions={a} onRoute={(to) => onRoute(to, null)} />} />
             </div>
           ))
         )}

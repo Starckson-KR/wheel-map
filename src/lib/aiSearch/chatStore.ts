@@ -9,7 +9,10 @@ import type { AskAnswer } from './knowledge'
 import { cleanQuestion } from './validate'
 import { streamAnswer as streamDefault } from './answerClient'
 import { appTurn, applyEvent, failTurn, historyOf, newTurn, shouldUseEngine } from './chat'
-import type { AskOutcome, ChatState, Turn } from './chatTypes'
+import type { AskOutcome, ChatState, FlowTurn, Turn } from './chatTypes'
+import { loadFlows } from './flowsData'
+import { engineQuestion, findFlow, startTurn, stepTo } from './flows'
+import type { FlowSet } from './flows'
 
 // 대화 저장소. 기록은 메모리에만 둔다(새로고침하면 사라진다).
 export type ChatDeps = {
@@ -17,6 +20,8 @@ export type ChatDeps = {
   answerAsk: (question: string, slots: { topic?: string; query?: string }, force: boolean) => Promise<AskAnswer | null>
   streamAnswer: typeof streamDefault
   answerUrl: string
+  flows?: () => Promise<FlowSet | null> // 미리 만든 질문 흐름. 없으면(시험 등) 흐름을 쓰지 않는다
+  now?: () => number
 }
 
 const defaultDeps: ChatDeps = {
@@ -25,6 +30,8 @@ const defaultDeps: ChatDeps = {
   answerAsk: answerAskDefault,
   streamAnswer: streamDefault,
   answerUrl: AI_ANSWER_URL,
+  flows: () => loadFlows().catch(() => null),
+  now: () => Date.now(),
 }
 
 export function createChat(deps: ChatDeps = defaultDeps) {
@@ -43,10 +50,11 @@ export function createChat(deps: ChatDeps = defaultDeps) {
     ctl = null
   }
 
-  async function ask(text: string, opts: { from: 'home' | 'chat'; direct?: boolean }): Promise<AskOutcome> {
+  // noFlow: 질문 흐름을 건너뛰고 엔진으로 직행(「다른 걸 찾아요」·흐름이 엔진으로 보낸 질문)
+  async function ask(text: string, opts: { from: 'home' | 'chat'; direct?: boolean; noFlow?: boolean }): Promise<AskOutcome> {
     const clean = cleanQuestion(text)
     if (!clean || get().busy) return { kind: 'none' }
-    const { from, direct } = opts
+    const { from, direct, noFlow } = opts
     const mine = epoch
     const stale = () => mine !== epoch
     const id = ++turnSeq
@@ -64,8 +72,23 @@ export function createChat(deps: ChatDeps = defaultDeps) {
     try {
       let r: Understood | undefined
       let ans: AskAnswer | null = null
+      // 질문이 미리 만든 흐름의 질문 꼴과 맞으면 그 흐름의 첫 칸(꼬리 질문)을 보인다. 분류 뒤·앱 자료 찾기 전(AI를 더 쓰지 않는다).
+      const tryFlow = async (topic: string | undefined): Promise<boolean> => {
+        if (noFlow || !deps.flows) return false
+        const set = await deps.flows()
+        if (!set || stale()) return false
+        const hit = findFlow(set, clean, topic)
+        if (!hit) return false
+        const turn: Turn = { ...newTurn(id, clean), phase: 'done', flow: startTurn(hit, clean) }
+        if (added) patch(id, () => turn)
+        else addTurn(turn)
+        return true
+      }
       if (!direct) {
         r = await deps.understand(text)
+        if (stale()) return { kind: 'none' }
+        if (r.reason !== 'blocked' && (await tryFlow(r.slots.topic))) return { kind: 'chat' }
+        if (stale()) return { kind: 'none' }
         if (r.intent === 'ask' || (r.intent === 'unknown' && r.reason !== 'blocked')) {
           try {
             ans = await deps.answerAsk(r.question, r.slots, r.intent === 'ask')
@@ -80,6 +103,9 @@ export function createChat(deps: ChatDeps = defaultDeps) {
           return { kind: 'chat' }
         }
       }
+
+      if (direct && (await tryFlow(undefined))) return { kind: 'chat' }
+      if (stale()) return { kind: 'none' }
 
       const out = await deps.streamAnswer({
         url: deps.answerUrl,
@@ -131,6 +157,19 @@ export function createChat(deps: ChatDeps = defaultDeps) {
     }
   }
 
+  // 흐름의 선택지·칩을 눌렀을 때: AI 없이 같은 묶음 안의 다음 칸으로 간다(새 턴). 엔진 칸·만료 칸이면 그 질문을 엔진으로 보낸다.
+  const pickFlow = async (from: FlowTurn, next: string, label: string): Promise<AskOutcome> => {
+    if (get().busy) return { kind: 'none' }
+    const fs = deps.flows ? await deps.flows() : null
+    const step = fs ? stepTo(fs, from, next, (deps.now ?? Date.now)()) : { kind: 'engine' as const }
+    if (step.kind === 'engine') return ask(engineQuestion(from.root, label), { from: 'chat', direct: true, noFlow: true })
+    const id = ++turnSeq
+    set0(id, label, step.flow)
+    return { kind: 'chat' }
+  }
+  const set0 = (id: number, q: string, flow: FlowTurn) =>
+    set((s) => ({ open: true, turns: [...s.turns, { ...newTurn(id, q), phase: 'done', flow }] }))
+
   // 빈 대화 화면(첫 화면)을 연다. 이미 열려 있으면 그대로 둔다.
   const openChat = () => {
     if (!get().open) set({ open: true })
@@ -150,7 +189,7 @@ export function createChat(deps: ChatDeps = defaultDeps) {
     return ask(last.q, { from: 'chat', direct: true })
   }
 
-  return { useChat, ask, openChat, newChat, closeChat, retryLast }
+  return { useChat, ask, openChat, newChat, closeChat, retryLast, pickFlow }
 }
 
 const chat = createChat()
@@ -160,3 +199,4 @@ export const openChat = chat.openChat
 export const newChat = chat.newChat
 export const closeChat = chat.closeChat
 export const retryLast = chat.retryLast
+export const pickFlow = chat.pickFlow

@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, m, useIsPresent } from 'motion/react'
 import Icon from '../Icon'
-import { ask, closeChat, newChat, retryLast, useChat } from '../../lib/aiSearch/chatStore'
+import { ask, closeChat, newChat, pickFlow, retryLast, useChat } from '../../lib/aiSearch/chatStore'
 import { HOME_EXAMPLES } from '../../lib/aiSearch/examples'
 import type { Turn } from '../../lib/aiSearch/chatTypes'
 import { chatFocusTarget } from '../../lib/aiSearch/chat'
@@ -171,6 +171,8 @@ export default function ChatScreen({ onHelp, seed, origin }: { onHelp: () => voi
                     flyKey={i === 0 ? flyKey : undefined}
                     onPick={pick}
                     onRetry={() => void retryLast()}
+                    onFlow={(from, next, label) => void pickFlow(from, next, label)}
+                    onOther={(q) => void ask(q, { from: 'chat', direct: true, noFlow: true })}
                     // 이용 안내는 홈 화면에서 열리므로 대화를 먼저 닫는다
                     onHelp={() => { closeChat(); onHelp() }}
                   />

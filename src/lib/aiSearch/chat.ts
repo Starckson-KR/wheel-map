@@ -96,6 +96,8 @@ export function actionTarget(a: AnswerAction): ActionTarget {
       return { key: 'call', label: `${a.phone} 전화하기`, icon: 'phone', href: `tel:${a.phone.replace(/[^\d-]/g, '')}`, primary: true }
     case 'route':
       return { key: 'route', label: '길찾기 열기', icon: 'route', hash: (a.to ? buildHash('route', { to: a.to }) : null) ?? TO.route }
+    case 'map':
+      return { key: `map-${a.layer}`, label: a.label, icon: a.icon, hash: `#/map?layer=${a.layer}` }
     case 'bus':
       return { key: 'bus', label: '저상버스 도착', icon: 'bus', hash: TO.bus }
     case 'facilities':

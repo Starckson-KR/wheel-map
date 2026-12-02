@@ -75,7 +75,7 @@ function indexOf<T>(docs: T[], text: (d: T) => string): Index {
 const STOP_BIGRAMS = new Set(['어디', '어떻', '어떤', '얼마', '해요', '나요', '있어', '있나', '있는', '받아', '불러', '알려', '주세', '세요', '하는', '하나', '싶어', '궁금', '방법', '신청', '가능', '수있', '할수', '쓸수', '갈수', '될까', '인가', '입니', '이에', '해주', '해줘', '되나', '돼요', '되요', '가요', '까요', '어서', '에서', '으로', '한테', '해서', '하면', '려면', '하려', '어요', '아요', '같은', '있을', '없나', '찾아', '보여', '좀알', '말해', '무엇', '뭐가', '뭐야', '뭔가', '이랑', '이나', '하고', '지만', '인데', '는데', '은데'])
 
 // 질문의 두 글자 조각이 자료 글에 얼마나 있는지 점수를 낸다. 드문 조각(그 자료에만 있는 낱말)일수록 크고, 모든 자료에 있는 조각은 거의 0이다.
-function scoreDocs<T>(docs: T[], text: (d: T) => string, question: string): number[] {
+export function scoreDocs<T>(docs: T[], text: (d: T) => string, question: string): number[] {
   const { sets, df } = indexOf(docs, text)
   const n = docs.length || 1
   const norm = Math.log(1 + n)
@@ -85,6 +85,19 @@ function scoreDocs<T>(docs: T[], text: (d: T) => string, question: string): numb
     for (const b of qb) if (s.has(b)) sum += Math.log(1 + n / (df.get(b) ?? 1)) / norm
     return sum
   })
+}
+
+// 질문 쪽 조각(두 글자, 질문 말투 조각 뺌)
+export const questionBigrams = (question: string): string[] => [...new Set(bigramsOfWords(question))].filter((b) => !STOP_BIGRAMS.has(b))
+
+// scoreDocs와 같은 점수에, 질문 조각이 모두 들어 있을 때의 점수(max)를 함께 준다(점수/max = 질문이 자료에 덮인 비율). 질문 흐름 찾기에서 쓴다.
+export function scoreCoverage<T>(docs: T[], text: (d: T) => string, question: string): { score: number[]; max: number } {
+  const { df } = indexOf(docs, text)
+  const n = docs.length || 1
+  const norm = Math.log(1 + n)
+  let max = 0
+  for (const b of questionBigrams(question)) max += Math.log(1 + n / Math.max(df.get(b) ?? 1, 1)) / norm
+  return { score: scoreDocs(docs, text, question), max }
 }
 
 // ---------- 동의어(질문에 이 말이 있으면 자료에 쓰인 말을 질문에 덧붙인다) ----------

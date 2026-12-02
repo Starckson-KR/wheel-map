@@ -11,6 +11,7 @@ export type AnswerAction =
   | { id: 'bus' | 'facilities' | 'report_new' | 'my_reports' | 'agency' | 'benefits' }
   | { id: 'route'; to?: string }
   | { id: 'call'; phone: string }
+  | { id: 'map'; layer: string; icon: string; label: string } // 질문 흐름 전용: 지도를 그 칩(layer)이 켜진 채로 연다. 답변 엔진은 보내지 않는다.
 export type AnswerFinal = {
   kind: AnswerKind
   need: string
@@ -42,6 +43,13 @@ export type AppResult = { r: Understood; ans: AskAnswer | null }
 // 찾는 중 줄: 읽은 필요, 「○○ 읽음」, 「공공 사이트 보는 중」
 export type Step = { text: string; done: boolean }
 
+// 미리 만든 질문 흐름(data/flows)의 한 칸. 화면에 필요한 값을 풀어서 담아 둔다(자료를 다시 찾지 않는다).
+export type FlowChip = { label: string; next: string }
+export type FlowView =
+  | { kind: 'ask'; question: string; options: FlowChip[] } // 꼬리 질문과 선택지
+  | { kind: 'node'; answer: string; sources: AnswerSource[]; actions: AnswerAction[]; chips: FlowChip[] } // 답·출처·바로 하기 버튼(앱 칸은 answer가 빈 글)
+export type FlowTurn = { topic: string; flowId: string; root: string; emergency?: boolean; view: FlowView }
+
 // 대화의 한 턴(내 질문 + 그에 대한 답)
 export type Turn = {
   id: number
@@ -51,6 +59,7 @@ export type Turn = {
   text: string // 흘러나오는 답 글자(끝나면 final.answer)
   final?: AnswerFinal // 엔진이 답한 턴
   app?: AppResult // 앱 기능으로 답한 턴(대화 안에서 친 질문이 이동 의도 등일 때)
+  flow?: FlowTurn // 미리 만든 질문 흐름으로 답한 턴(AI 호출 없음)
   fail?: AnswerFail // phase가 failed일 때
 }
 

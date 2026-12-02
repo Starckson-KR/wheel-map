@@ -9,6 +9,7 @@ export function liveMessage(last: Turn | undefined): string {
     return f.sub ? `${f.title} ${f.sub}` : f.title
   }
   if (last.app) return '결과가 나왔어요.'
+  if (last.flow) return last.flow.view.kind === 'ask' ? `${last.flow.view.question} 아래에서 골라 주세요.` : last.flow.view.answer || '결과가 나왔어요.'
   const f = last.final
   if (!f) return ''
   if (f.kind === 'clarify' && f.clarify) {

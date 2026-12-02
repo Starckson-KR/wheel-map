@@ -55,3 +55,5 @@ const TARGETS: Record<QuickKind, QuickTarget> = {
 }
 
 export const quickTargets = (question: string): QuickTarget[] => quickKinds(question).map((k) => TARGETS[k])
+// extra: 낱말과 상관없이 더할 종류(응급이 섞일 수 있는 질문 흐름의 119). 이미 있으면 겹치지 않는다.
+export const quickTargetsWith = (question: string, extra: QuickKind[]): QuickTarget[] => [...new Set([...extra, ...quickKinds(question)])].map((k) => TARGETS[k])

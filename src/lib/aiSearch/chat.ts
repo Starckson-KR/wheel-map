@@ -18,6 +18,10 @@ export function shouldUseEngine(r: Understood, ans: AskAnswer | null): boolean {
   return !(ans?.found && ans.topic === topic && (PLACE_TOPICS as readonly string[]).includes(topic ?? ''))
 }
 
+// 홈 검색창을 누르거나 글을 칠 때 대화 화면을 열지. AI 검색이 꺼졌거나 답변 엔진이 꺼져 있다고 확인됐으면 열지 않고 홈에서 키워드 카드로 처리한다.
+// 엔진 상태를 아직 모르면(확인 전·네트워크 불안) 연다: 대화 화면은 엔진이 꺼져 있어도 앱 자료 답으로 조용히 돌아간다.
+export const shouldOpenHomeChat = (p: { aiOn: boolean; engine: 'unknown' | 'on' | 'off' }): boolean => p.aiOn && p.engine !== 'off'
+
 export const newTurn = (id: number, q: string): Turn => ({ id, q, phase: 'working', steps: [], text: '' })
 
 const pending = (steps: Step[]) => steps.some((s) => !s.done)

@@ -2,8 +2,10 @@ import { useEffect, useId, useRef, useState } from 'react'
 import Icon from './Icon'
 import { AI_PREF_EVENT, getAiEnabled } from '../lib/aiSearch/aiPref'
 import type { FallbackReason } from '../lib/aiSearch/client'
-import { ask, closeChat, useChat } from '../lib/aiSearch/chatStore'
-import { homeChatShown, sheetActions, useMapSheet } from '../lib/aiSearch/mapSheet'
+import { ask, closeChat, openChat, useChat } from '../lib/aiSearch/chatStore'
+import { ensureEngineProbe, homeChatShown, sheetActions, useMapSheet } from '../lib/aiSearch/mapSheet'
+import { shouldOpenHomeChat } from '../lib/aiSearch/chat'
+import { AI_ANSWER_URL } from '../lib/config'
 import type { AppResult } from '../lib/aiSearch/chatTypes'
 import { MAX_QUESTION_CHARS, cleanQuestion, hasPersonalInfo } from '../lib/aiSearch/validate'
 import { Sentences } from './Sentences'
@@ -30,6 +32,8 @@ export default function AiSearch({ onHelp }: { onHelp: () => void; home?: boolea
   const [aiOn, setAiOn] = useState(getAiEnabled)
   const anyChat = useChat((s) => s.open)
   const onMap = useMapSheet((s) => s.onMap)
+  const engine = useMapSheet((s) => s.engine)
+  const [seed, setSeed] = useState('')
   const chatOpen = homeChatShown({ chatOpen: anyChat, onMap })
   const seq = useRef(0)
   const input = useRef<HTMLInputElement>(null)
@@ -44,12 +48,30 @@ export default function AiSearch({ onHelp }: { onHelp: () => void; home?: boolea
     return () => window.removeEventListener(AI_PREF_EVENT, on)
   }, [])
 
+  // 엔진이 켜져 있는지 미리 알아 둔다(홈 검색창을 눌렀을 때 대화 화면을 열지 정하는 데 쓴다)
+  useEffect(() => {
+    void ensureEngineProbe(AI_ANSWER_URL)
+  }, [])
+
   // 대화 화면이 닫히면 포커스를 검색 입력으로 돌려준다(뒤 화면 막기는 ChatScreen이 먼저 푼다)
   const wasOpen = useRef(false)
   useEffect(() => {
     if (wasOpen.current && !chatOpen) input.current?.focus({ preventScroll: true })
     wasOpen.current = chatOpen
   }, [chatOpen])
+
+  // 사용자 동작(누르기·글 치기)으로만 연다. 포커스만으로는 열지 않아서, 대화를 닫고 포커스가 돌아와도 다시 열리지 않는다.
+  const openFromHome = (text: string): boolean => {
+    if (busy || !shouldOpenHomeChat({ aiOn, engine })) return false
+    if (useMapSheet.getState().onMap) {
+      closeChat() // 지도에 남은 대화에 이어 붙이지 않고 새로 연다
+      sheetActions.reset()
+    }
+    setSeed(text)
+    setQ('')
+    openChat()
+    return true
+  }
 
   const run = async (text: string) => {
     if (busy) return
@@ -105,7 +127,15 @@ export default function AiSearch({ onHelp }: { onHelp: () => void; home?: boolea
           aria-label="질문 입력"
           aria-describedby={personal ? hintId : undefined}
           placeholder="무엇이 필요하세요?"
-          onChange={(e) => setQ(e.target.value)}
+          onClick={() => void openFromHome(q)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !q.trim() && !e.nativeEvent.isComposing && openFromHome('')) e.preventDefault()
+          }}
+          onChange={(e) => {
+            // 남은 글을 지워 빈칸이 될 때는 열지 않는다(글을 칠 때만 연다)
+            const v = e.target.value
+            if (!v.trim() || !openFromHome(v)) setQ(v)
+          }}
         />
         {/* 글자를 쳐야 보내기 버튼이 나타난다 */}
         {q.trim() !== '' && (
@@ -145,7 +175,7 @@ export default function AiSearch({ onHelp }: { onHelp: () => void; home?: boolea
         {st.kind === 'idle' && !aiOn && <Sentences as="p" className="hp-ai-off">AI 검색이 꺼져 있어요. 키워드로만 찾아요.</Sentences>}
       </div>
 
-      {chatOpen && <ChatScreen onHelp={onHelp} />}
+      {chatOpen && <ChatScreen onHelp={onHelp} seed={seed} />}
     </section>
   )
 }

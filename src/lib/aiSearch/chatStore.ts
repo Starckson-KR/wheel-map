@@ -131,6 +131,10 @@ export function createChat(deps: ChatDeps = defaultDeps) {
     }
   }
 
+  // 빈 대화 화면(첫 화면)을 연다. 이미 열려 있으면 그대로 둔다.
+  const openChat = () => {
+    if (!get().open) set({ open: true })
+  }
   const newChat = () => {
     cut()
     set({ busy: false, turns: [] })
@@ -146,12 +150,13 @@ export function createChat(deps: ChatDeps = defaultDeps) {
     return ask(last.q, { from: 'chat', direct: true })
   }
 
-  return { useChat, ask, newChat, closeChat, retryLast }
+  return { useChat, ask, openChat, newChat, closeChat, retryLast }
 }
 
 const chat = createChat()
 export const useChat = chat.useChat
 export const ask = chat.ask
+export const openChat = chat.openChat
 export const newChat = chat.newChat
 export const closeChat = chat.closeChat
 export const retryLast = chat.retryLast

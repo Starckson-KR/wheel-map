@@ -5,8 +5,8 @@ import { Sentences } from '../Sentences'
 import { MAX_QUESTION_CHARS, hasPersonalInfo } from '../../lib/aiSearch/validate'
 
 // 입력 줄: 알약 모양 입력 + 동그란 보내기 버튼. 글자가 없거나 답을 쓰는 중이면 보낼 수 없다.
-export default function ChatInput({ placeholder, busy, onSend, inputRef }: { placeholder: string; busy: boolean; onSend: (text: string) => void; inputRef?: Ref<HTMLInputElement> }) {
-  const [q, setQ] = useState('')
+export default function ChatInput({ placeholder, busy, onSend, inputRef, initial = '' }: { placeholder: string; busy: boolean; onSend: (text: string) => void; inputRef?: Ref<HTMLInputElement>; initial?: string }) {
+  const [q, setQ] = useState(initial)
   const hintId = useId()
   const personal = hasPersonalInfo(q)
   const off = busy || !q.trim()

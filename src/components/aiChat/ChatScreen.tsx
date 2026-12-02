@@ -23,7 +23,8 @@ function placeholderFor(last: Turn | undefined): string {
   return '다른 말로 물어보세요'
 }
 
-export default function ChatScreen({ onHelp }: { onHelp: () => void }) {
+// seed: 홈 검색창에서 글을 치다가 열렸을 때 이미 친 글(입력칸에 채워 둔다)
+export default function ChatScreen({ onHelp, seed }: { onHelp: () => void; seed?: string }) {
   const turns = useChat((s) => s.turns)
   const busy = useChat((s) => s.busy)
   const input = useRef<HTMLInputElement>(null)
@@ -116,7 +117,7 @@ export default function ChatScreen({ onHelp }: { onHelp: () => void }) {
 
       <footer className="ac-foot">
         <FollowChips items={follow} disabled={busy} onPick={pick} />
-        <ChatInput inputRef={input} placeholder={placeholderFor(last)} busy={busy} onSend={(text) => void ask(text, { from: 'chat' })} />
+        <ChatInput inputRef={input} initial={seed} placeholder={placeholderFor(last)} busy={busy} onSend={(text) => void ask(text, { from: 'chat' })} />
       </footer>
     </div>,
     document.body,

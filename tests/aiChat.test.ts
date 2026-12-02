@@ -481,3 +481,29 @@ test('retryLast: 실패한 마지막 턴을 지우고 같은 질문을 엔진으
   assert.equal(c.calls.understand, 1) // 다시 할 때는 분류를 건너뜀
   assert.deepEqual(await c.retryLast(), { kind: 'none' }) // 마지막이 failed가 아니면 아무 일 없음
 })
+
+// ---------- 홈 검색창에서 대화 화면 열기 ----------
+test('shouldOpenHomeChat: AI가 켜져 있고 엔진이 꺼진 게 아니면 연다(모름도 연다)', async () => {
+  const { shouldOpenHomeChat } = await import('../src/lib/aiSearch/chat.ts')
+  assert.equal(shouldOpenHomeChat({ aiOn: true, engine: 'on' }), true)
+  assert.equal(shouldOpenHomeChat({ aiOn: true, engine: 'unknown' }), true)
+  assert.equal(shouldOpenHomeChat({ aiOn: true, engine: 'off' }), false)
+  assert.equal(shouldOpenHomeChat({ aiOn: false, engine: 'on' }), false)
+})
+
+test('openChat: 빈 대화 화면을 연다. 이미 열려 있으면 기록을 건드리지 않고, 닫으면 비운다', async () => {
+  const c = mkChat()
+  c.openChat()
+  assert.deepEqual([c.useChat.getState().open, c.useChat.getState().turns.length], [true, 0])
+  // 대화 화면에서 앱 기능 질문(분류가 route 등)을 치면 대화 안 앱 카드로 나온다
+  const app = mkChat({ r: U('route') })
+  app.openChat()
+  assert.deepEqual(await app.ask('북구청 가는 길', { from: 'chat' }), { kind: 'chat' })
+  const t = app.useChat.getState().turns
+  assert.deepEqual([t.length, t[0].phase, !!t[0].app], [1, 'done', true])
+  assert.equal(app.calls.stream, 0)
+  app.openChat()
+  assert.equal(app.useChat.getState().turns.length, 1)
+  app.closeChat()
+  assert.deepEqual([app.useChat.getState().open, app.useChat.getState().turns.length], [false, 0])
+})

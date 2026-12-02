@@ -169,7 +169,9 @@ export function nameFirst<T extends { place_name: string }>(q: string, items: T[
   if (!w) return items
   const w2 = bare(q.trim().replace(/^광주시?\s+/, '')) // 「광주 북구청」이라고 써도 「북구청」이 같은 이름
   const rank = (x: T) => (bare(x.place_name) === w || bare(x.place_name) === w2 ? 0 : bare(x.place_name).startsWith(w) ? 1 : 2)
-  return items.map((x) => ({ x, r: rank(x) })).sort((a, b) => a.r - b.r).map((e) => e.x)
+  // 시작하는 묶음 안에서는 이름이 짧은 곳(검색어에 가까운 곳)이 앞. 같은 길이는 지금 순서(정렬은 안정)
+  const len = (x: T) => (rank(x) === 1 ? bare(x.place_name).length : 0)
+  return items.map((x) => ({ x, r: rank(x), l: len(x) })).sort((a, b) => a.r - b.r || a.l - b.l).map((e) => e.x)
 }
 /** 이름이 검색어와 똑같은 곳이 하나뿐일 때만 그곳(비슷한 이름은 사용자가 고른다) */
 export function exactMatch<T extends { place_name: string }>(q: string, items: T[]): T | null {

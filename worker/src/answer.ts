@@ -117,12 +117,14 @@ export async function runAnswer(o: AnswerOpts, emit: (e: AnswerEvent) => void): 
 
     const queries = new Map<number, string>() // 검색 블록 번호 → 지금까지 받은 입력 JSON
     const textBlocks = new Set<number>()
+    const blockOf = new Map<number, number>() // 스트림의 블록 번호 → blocks 배열 안 자리(인용이 어느 글 블록에서 왔는지 적는 데 쓴다)
     for await (const ev of stream) {
       if (ev.type === 'content_block_start') {
         const b = ev.content_block
         if (b.type === 'text') {
           textBlocks.add(ev.index)
           blocks.push('')
+          blockOf.set(ev.index, blocks.length - 1)
         }
         else if (b.type === 'server_tool_use') {
           queries.set(ev.index, '')
@@ -152,7 +154,7 @@ export async function runAnswer(o: AnswerOpts, emit: (e: AnswerEvent) => void): 
         if (d.type === 'text_delta') splitter.feed(d.text)
         else if (d.type === 'input_json_delta' && queries.has(ev.index)) queries.set(ev.index, queries.get(ev.index) + d.partial_json)
         else if (d.type === 'citations_delta' && d.citation.type === 'web_search_result_location') {
-          citations.push({ url: d.citation.url, title: d.citation.title ?? '', citedText: d.citation.cited_text })
+          citations.push({ url: d.citation.url, title: d.citation.title ?? '', citedText: d.citation.cited_text, block: blockOf.get(ev.index) })
         }
       } else if (ev.type === 'content_block_stop' && textBlocks.has(ev.index)) {
         splitter.flush()

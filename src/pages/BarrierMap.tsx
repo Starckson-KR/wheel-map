@@ -71,9 +71,10 @@ import {
 import { Sentences } from '../components/Sentences'
 import SituationChips from '../components/SituationChips'
 import SheetHandle from '../components/SheetHandle'
-import { BUS_NEAR_M, NEAR_M, chipOf, chipOrder, chipSummary, countNear, nearestM, pressChip, type ChipId, type SummaryCounts } from '../lib/layerPresets'
+import { BUS_NEAR_M, NEAR_M, chipOf, chipOrder, chipSummary, countNear, nearestM, pressChip, startLayers, afterWeather, type ChipId, type SummaryCounts } from '../lib/layerPresets'
 import { useWeather } from '../lib/weather/store'
-import { toiletAccessible } from '../lib/publicLayers'
+import { DEFAULT_LAYERS, toiletAccessible } from '../lib/publicLayers'
+import { showAiPill } from '../lib/aiSearch/examples'
 import { Wordmark } from '../components/Wordmark'
 import { CENTER_DEADBAND_PX, centerDelta, compassHeading, easeOut, isStepNear, lerpLatLng, smoothHeading } from '../lib/routing/followNav.ts'
 import { prefersCalm } from '../lib/viewPrefs'
@@ -267,10 +268,20 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
   const [pgStages, setPgStages] = useState<ProgressStage[]>(PROGRESS_ORDER)
   const [focusIds, setFocusIds] = useState<string[]>([])
   // AI 검색이 「가맹점 지도 보기」처럼 레이어를 켜 달라고 하면(layer=voucher|toilet) 그 레이어를 켠 채로 연다.
+  const weather = useWeather()
   const [layers, setLayers] = useState<LayerState>(() => {
-    const l = loadLayers()
+    // 저장된 레이어가 날씨 칩 묶음인데 지금 그 날씨가 아니면 기본값으로 연다(직접 고른 조합은 그대로)
+    const l = startLayers(loadLayers(), weather, DEFAULT_LAYERS)
     return start.layer === 'voucher' ? { ...l, voucher: true } : start.layer === 'toilet' ? { ...l, toilet: true } : start.layer === 'facility' ? { ...l, facility: true } : l
   })
+  // 날씨가 처음 도착하면 한 번만, 사용자가 아직 레이어를 바꾸지 않았을 때 저장된 날씨 칩을 다시 판단한다
+  const firstLayers = useRef(layers)
+  const weatherSeen = useRef(false)
+  useEffect(() => {
+    if (!weather || weatherSeen.current) return
+    weatherSeen.current = true
+    setLayers((cur) => afterWeather(cur, firstLayers.current, weather, DEFAULT_LAYERS))
+  }, [weather])
   const [layerOpen, setLayerOpen] = useState(false)
   const [pubData, setPubData] = useState<Partial<Record<PubLayerId, PubDataset>>>({})
   const [pubError, setPubError] = useState<Partial<Record<PubLayerId, boolean>>>({})
@@ -449,7 +460,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
         if (!center) throw new Error('지도 중심 주소를 찾지 못함')
         const map = new k.maps.Map(container.current, { center, level: Math.min(4, PUB_MAX_LEVEL) })
         // 레이어를 켜 달라고 온 경우(layer=…)와, 저장돼 있던 상황 칩이 복원된 경우는 점이 보이는 확대(PUB_MAX_LEVEL 이하)로 열어야 해서 전체 보기로 넓히지 않는다.
-        const chipRestored = chipOf(loadLayers()) !== null
+        const chipRestored = chipOf(startLayers(loadLayers(), weather, DEFAULT_LAYERS)) !== null
         if (located.length > 0 && !start.report && !start.layer && !chipRestored) {
           const bounds = new k.maps.LatLngBounds()
           for (const b of located) {
@@ -1579,6 +1590,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
     }
   }, [merryLook])
   useEffect(() => () => window.clearTimeout(merryTimer.current), [])
+  const engineOn = useMapSheet((s) => s.engine === 'on')
   const openSearch = () => {
     if (!searchOpen) openList('place', homeQ)
   }
@@ -1676,7 +1688,6 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
   // 핵심 3칸(어려운 곳·버스 불편·주의=지날 때 주의+주의 구역)에 이미 나온 분류는 펼침 목록에서 뺀다: 같은 숫자가 두 번 나오지 않게
   const restCats = CATEGORY_ORDER.filter((c) => c !== 'hard' && c !== 'boarding' && c !== 'caution' && c !== 'zone' && hereCount(c) > 0)
   // 상황 칩: 지금 켜진 레이어가 어떤 칩의 묶음과 같으면 그 칩이 골라진 것으로 보인다. 날씨가 비·눈이면 「비 오는 날」이 맨 앞.
-  const weather = useWeather()
   // 칩은 한 번에 하나만 켜진다(다른 칩을 누르면 바뀌고, 같은 칩을 다시 누르면 꺼진다)
   const picked = useMemo(() => chipOf(layers), [layers])
   const chips = useMemo(() => chipOrder(weather), [weather])
@@ -2038,6 +2049,26 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
         </Suspense>
       )}
       <div className={'bm-main' + (glOn ? ' bm-gl' : '')}>
+        <a
+          href="#map-skip"
+          className="map-skip"
+          onClick={(e) => {
+            // 지도 위 점 수십 개를 건너뛰고 지도 다음의 첫 조작 요소로 포커스를 옮긴다
+            e.preventDefault()
+            // 휴대폰에서 1px로 접힌 줄 안의 「홈으로」처럼 눈에 안 보이는 요소는 건너뛴다
+            const shown = (x: HTMLElement) => {
+              for (let p: HTMLElement | null = x; p && !p.classList.contains('hm-panel'); p = p.parentElement) {
+                const r = p.getBoundingClientRect()
+                if (r.width <= 1 || r.height <= 1) return false
+              }
+              return !x.closest('[inert]')
+            }
+            const next = [...document.querySelectorAll<HTMLElement>('.hm-panel :is(button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])):not([disabled])')].find(shown)
+            next?.focus()
+          }}
+        >
+          지도 건너뛰기
+        </a>
         <div ref={container} className="map" role="application" aria-label="이의있음!" />
         {glOn && overlay?.guide && (
           <Suspense fallback={null}>
@@ -2088,7 +2119,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
                   className="hm-search-input"
                   value={searchOpen ? view0.q : homeQ}
                   placeholder={view0.want === 'from' ? '어디서 출발하세요?' : '어디로 갈까요?'}
-                  aria-label={view0.want === 'from' ? '출발 검색' : view0.want === 'to' ? '도착 검색' : '장소 검색'}
+                  aria-label={view0.want === 'from' ? '출발 검색' : view0.want === 'to' ? '도착 검색' : engineOn ? '장소 검색, 질문도 할 수 있어요' : '장소 검색'}
                   aria-controls="map-search-results"
                   aria-expanded={searchOpen}
                   enterKeyHint="search"
@@ -2105,6 +2136,9 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
                   onCompositionEnd={(e) => tryMerry(e.currentTarget.value, false)}
                   onKeyDown={(e) => e.key === 'Escape' && closeSearchByUser()}
                 />
+                {showAiPill(engineOn, searchOpen) && (
+                  <span className="hm-search-ai" aria-hidden="true" onClick={() => { openSearch(); searchInput.current?.focus() }}>AI</span>
+                )}
                 {searchOpen && (
                   <button type="button" className="hm-search-x" aria-label={view0.q ? '글자 지우기' : '검색 닫기'} onClick={view0.q ? clearQuery : closeSearchByUser}>
                     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">

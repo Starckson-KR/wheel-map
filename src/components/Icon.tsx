@@ -11,6 +11,7 @@ const P: Record<string, string> = {
   cross: 'M3 8h18M3 12h18M3 16h18',
   enter: 'M14 3h5v18h-5M4 12h11M11 8l4 4-4 4',
   help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01',
+  message: 'M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.5 16.5L20 20',
   chev: 'M9 6l6 6-6 6',
   chevL: 'M15 6l-6 6 6 6',

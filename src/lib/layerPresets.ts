@@ -49,6 +49,28 @@ export function pressChip(id: ChipId, prev: LayerState): LayerState {
   return next
 }
 
+/**
+ * 새로 열 때 시작 레이어. 저장된 레이어가 날씨 칩(「비 오는 날」·「더운 날」) 묶음과 똑같은데 지금 날씨가 그 날씨가 아니면
+ * 저장값 대신 기본값으로 시작한다. 날씨를 아직 모르면(null) 저장값을 그대로 쓴다(날씨가 오면 afterWeather가 다시 판단).
+ * 사용자가 직접 고른 다른 조합은 그대로 되살린다.
+ */
+export function startLayers(saved: LayerState, w: WeatherNow | null, base: LayerState): LayerState {
+  if (!w) return saved
+  const c = chipOf(saved)
+  if (c === 'rain' && !(w && isWet(w))) return { ...base }
+  if (c === 'hot' && !isHot(w)) return { ...base }
+  return saved
+}
+
+/**
+ * 날씨가 처음 도착했을 때의 재판단. 아직 사용자가 레이어를 바꾸지 않았을 때만(지금 값이 처음 시작값과 같은 객체) startLayers로 다시 본다.
+ * 날씨가 없거나 사용자가 바꿨으면 지금 값을 그대로 돌려준다.
+ */
+export function afterWeather(current: LayerState, initial: LayerState, w: WeatherNow | null, base: LayerState): LayerState {
+  if (!w || current !== initial) return current
+  return startLayers(current, w, base)
+}
+
 export const isHot = (w: WeatherNow | null) => !!w && !isWet(w) && w.tempC >= HIGH_TEMP_C
 
 /** 칩 순서. 비·눈이면 「비 오는 날」이 맨 앞, 더우면 그 자리에 「더운 날」이 대신 나와 맨 앞에 선다. */

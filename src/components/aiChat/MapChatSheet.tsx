@@ -5,14 +5,13 @@ import Icon from '../Icon'
 import { ask, newChat, retryLast, useChat } from '../../lib/aiSearch/chatStore'
 import { AI_ANSWER_URL } from '../../lib/config'
 import { ensureEngineProbe, sheetActions, sheetShown, sheetTurns, useMapSheet } from '../../lib/aiSearch/mapSheet'
+import { EXAMPLES } from '../../lib/aiSearch/examples'
 import { openGuide } from '../../lib/usageGuide'
 import ChatInput from './ChatInput'
 import { Reply } from './ChatTurnView'
 import FollowChips from './FollowChips'
 import LiveStatus from './LiveStatus'
 import MapActions from './MapActions'
-
-const EXAMPLES = ['휠체어로 병원 갈 때 차를 부를 수 있나요?', '장애인 주차표지는 어디서 신청해요?', '경사로가 막혔는데 어디에 알려요?']
 
 export default function MapChatSheet({ active, suspended, onRoute }: { active: boolean; suspended: boolean; onRoute: (to: string | null, from: string | null) => void }) {
   const chatOpen = useChat((s) => s.open)

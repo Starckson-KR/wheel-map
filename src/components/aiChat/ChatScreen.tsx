@@ -3,13 +3,12 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from '../Icon'
 import { ask, closeChat, newChat, retryLast, useChat } from '../../lib/aiSearch/chatStore'
+import { EXAMPLES } from '../../lib/aiSearch/examples'
 import type { Turn } from '../../lib/aiSearch/chatTypes'
 import ChatInput from './ChatInput'
 import ChatTurnView from './ChatTurnView'
 import FollowChips from './FollowChips'
 import LiveStatus from './LiveStatus'
-
-const EXAMPLES = ['휠체어로 병원 갈 때 차를 부를 수 있나요?', '장애인 주차표지는 어디서 신청해요?', '경사로가 막혔는데 어디에 알려요?']
 
 // 맨 아래에서 이만큼 안쪽이면 「맨 아래를 보고 있다」로 친다
 const STICK_PX = 48

@@ -718,3 +718,40 @@ test('dropHollow: 값 없이 「접수는 이에요.」로 끝난 문장만 걷�
   assert.equal(dropHollow('접수는 24시간이에요. 요금은 660원이에요.'), '접수는 24시간이에요. 요금은 660원이에요.')
   assert.equal(dropHollow('이에요 같은 말은 없어요. 06~23시는 즉시전화로 접수해요.'), '이에요 같은 말은 없어요. 06~23시는 즉시전화로 접수해요.')
 })
+
+test('assembleAnswer: 되풀이로 걷힌 블록에 붙어 있던 인용은 출처 카드에 남지 않는다', () => {
+  const r = assembleAnswer({
+    need: '',
+    answerText: '',
+    blocks: ['불법주차는 안전신문고 앱이나 120 전화로 신고할 수 있어요', '장애인 의료비 지원 대상은 소득이 낮은 가구입니다.'],
+    tail: '{"kind":"answer"}',
+    citations: [
+      { url: 'https://www.gov.kr/a', title: '정부24', citedText: '안전신문고 앱', block: 0 },
+      { url: 'https://www.bokjiro.go.kr/b', title: '복지로', citedText: '장애인 의료비 지원 대상은 소득이 낮은 가구입니다.', block: 1 },
+    ],
+    searched: true,
+  })
+  assert.equal(r.kind, 'answer')
+  assert.deepEqual(r.sources.map((s) => s.domain), ['gov.kr'])
+})
+
+test('assembleAnswer: dropRepeats가 걷어 낸 문장의 블록 인용은 빠지고, 남은 문장의 인용은 모두 남는다', () => {
+  const r = assembleAnswer({
+    need: '',
+    answerText: '',
+    blocks: [
+      '불법주차는 안전신문고 앱으로 신고해요',
+      '복지로 의료비 지원 대상은 소득이 낮은 가구입니다.',
+      ' 사진 두 장을 올려야 해요',
+    ],
+    tail: '{"kind":"answer"}',
+    citations: [
+      { url: 'https://www.gov.kr/a', title: '정부24', citedText: '안전신문고 앱', block: 0 },
+      { url: 'https://www.bokjiro.go.kr/b', title: '복지로', citedText: '복지로 의료비 지원 대상은 소득이 낮은 가구입니다.', block: 1 },
+      { url: 'https://www.bukgu.gwangju.kr/c', title: '북구', citedText: '사진 두 장', block: 2 },
+    ],
+    searched: true,
+  })
+  assert.ok(!r.answer.includes('의료비'))
+  assert.deepEqual(r.sources.map((s) => s.domain), ['gov.kr', 'bukgu.gwangju.kr'])
+})

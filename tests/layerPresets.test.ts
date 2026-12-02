@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { CHIPS, LAYER_GROUPS, LAYER_KEYS, applyChip, chipOf, chipOrder, chipSummary, countNear, nearestM, pressChip, type ChipId, type LayerKey } from '../src/lib/layerPresets.ts'
+import { CHIPS, LAYER_GROUPS, LAYER_KEYS, applyChip, chipOf, chipOrder, chipSummary, countNear, nearestM, pressChip, startLayers, afterWeather, type ChipId, type LayerKey } from '../src/lib/layerPresets.ts'
 import type { LayerState, PubItem } from '../src/lib/publicLayers.ts'
 
 // publicLayers.ts는 JSON을 동적으로 불러와 시험에서 직접 쓰지 않는다. 기본값(길 가기)은 여기에 같은 모양으로 적는다.
@@ -109,4 +109,33 @@ test('칩은 한 번에 하나: 다른 칩을 누르면 바뀌고, 켜진 칩을
   assert.deepEqual(onKeys(pressChip('bus', { ...rain, shade: true })), [...CHIPS.bus.on].sort())
   // 어느 칩이든 한 번 누르면 그 칩 하나만 골라진다
   for (const a of Object.keys(CHIPS) as ChipId[]) for (const b of Object.keys(CHIPS) as ChipId[]) if (a !== b) assert.equal(chipOf(pressChip(b, pressChip(a, OFF))), b)
+})
+
+test('새로 열 때: 저장된 날씨 칩은 지금 그 날씨일 때만 되살리고, 직접 고른 조합은 그대로 둔다', () => {
+  const base = applyChip('walk', OFF)
+  const rain = applyChip('rain', OFF)
+  const hot = applyChip('hot', OFF)
+  const clear = { tempC: 12, condition: 'clear' } as const
+  assert.deepEqual(startLayers(rain, clear, base), base) // 맑은데 저장은 비 오는 날 → 기본값
+  assert.equal(startLayers(rain, null, base), rain) // 날씨를 모르면 저장값 그대로
+  assert.equal(chipOf(startLayers(rain, { tempC: 14, condition: 'rain' }, base)), 'rain') // 지금 비 → 그대로
+  assert.deepEqual(startLayers(hot, clear, base), base)
+  assert.equal(chipOf(startLayers(hot, { tempC: 35, condition: 'clear' }, base)), 'hot')
+  assert.deepEqual(startLayers(hot, { tempC: 35, condition: 'rain' }, base), base) // 더워도 비가 오면 더운 날은 아니다
+  // 다른 칩과 직접 고른 조합은 날씨와 상관없이 그대로
+  const bus = applyChip('bus', OFF)
+  const mine = { ...rain, shade: true }
+  assert.equal(startLayers(bus, clear, base), bus)
+  assert.equal(startLayers(mine, clear, base), mine)
+})
+
+test('날씨가 처음 도착했을 때 재판단: 아직 안 바꿨을 때만, 날씨가 없으면 그대로', () => {
+  const base = applyChip('walk', OFF)
+  const rain = applyChip('rain', OFF)
+  const clear = { tempC: 12, condition: 'clear' } as const
+  assert.deepEqual(afterWeather(rain, rain, clear, base), base) // 맑음인데 저장은 비 오는 날 → 기본값
+  assert.equal(afterWeather(rain, rain, { tempC: 14, condition: 'rain' }, base), rain) // 비 → 유지
+  assert.equal(afterWeather(rain, rain, null, base), rain) // 날씨 없음 → 유지
+  const touched = applyChip('rain', OFF) // 시작값과 다른 객체 = 사용자가 바꿈
+  assert.equal(afterWeather(touched, rain, clear, base), touched)
 })

@@ -1169,7 +1169,8 @@ details.rt-more > summary {
 .bm button.rt-why::before,
 .bm .rt-pick button::before { content: ''; position: absolute; }
 .bm button.rt-g-start::before { inset: -2px 0; }
-.bm button.rt-why::before { inset: -7px 0; }
+.bm button.rt-why { min-height: 44px; } /* 누르는 줄은 보이는 높이도 44px(글줄 p.rt-why는 30px 그대로) */
+.bm button.rt-why::before { inset: 0; }
 .bm .rt-pick button::before { inset: -4px 0; }
 /* 큰 화면: 손잡이가 없어 결과 머리줄이 위 메뉴에 붙던 것, 내 위치 버튼이 범례를 덮던 것 */
 @media (min-width: 768px) {

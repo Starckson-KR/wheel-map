@@ -47,7 +47,7 @@ export type AnswerFinal = {
   clarify?: { question: string; options: string[] }
   notice: string
 }
-export type Citation = { url: string; title: string; citedText: string }
+export type Citation = { url: string; title: string; citedText: string; block?: number }
 export type HistoryTurn = { q: string; a: string }
 
 export function buildAnswerSystem(): string {
@@ -394,6 +394,27 @@ export function fixLabelPhrases(text: string): string {
 // 마크다운 별표와 숫자를 감싼 대괄호는 지운다(출처 말투가 묻어 나온 것).
 const tidy = (t: string) => t.replace(/\*+/g, '').replace(/\[([\d][\d\s-]*)\]/g, '$1').replace(/안전신문고앱/g, '안전신문고 앱').replace(/\s+/g, ' ').trim()
 
+// 인용(citation)은 어느 글 블록에서 왔는지(block) 기록돼 있다. 그 블록의 글이 최종 답에 거의 남지 않았으면 그 인용은 뺀다.
+// 블록 번호가 없는 인용과 글이 남은 블록의 인용은 모두 지킨다. 다 빠지게 되면(판단이 애매하면) 원래대로 둔다.
+const BLOCK_KEPT_RATIO = 0.35
+export function keepCitationsOfKeptBlocks(citations: Citation[], blocks: string[] | undefined, answer: string): Citation[] {
+  if (!blocks || !citations.some((c) => c.block !== undefined)) return citations
+  const answerGrams = bigrams(answer)
+  const survives = new Map<number, boolean>()
+  const blockSurvives = (i: number): boolean => {
+    const hit = survives.get(i)
+    if (hit !== undefined) return hit
+    const g = bigrams(tidy(blocks[i] ?? ''))
+    let n = 0
+    for (const x of g) if (answerGrams.has(x)) n++
+    const ok = g.size === 0 || n / g.size >= BLOCK_KEPT_RATIO
+    survives.set(i, ok)
+    return ok
+  }
+  const kept = citations.filter((c) => c.block === undefined || blockSurvives(c.block))
+  return kept.some((c) => siteOf(c.url)) ? kept : citations
+}
+
 export type RawParts = {
   need: string
   answerText: string // 마지막 검색 뒤에 쓴 글(표시 제외)
@@ -408,10 +429,11 @@ export type RawParts = {
 // answer는 「검색을 했고, 본문이 있고, 허용 사이트 출처가 하나 이상」일 때만 인정한다. 아니면 not_found로 내린다(본문은 버린다).
 export function assembleAnswer(p: RawParts): AnswerFinal {
   const tail = (p.tail ? extractJson(p.tail) : null) as Record<string, unknown> | null
-  const sources = cleanSources(p.citations)
   const joined = tidy(p.blocks ? joinBlocks(p.blocks) : p.answerText.replace(/\s+/g, ' ').trim())
   const citedTexts = p.citations.filter((c) => siteOf(c.url)).map((c) => c.citedText)
   const answer = fixLabelPhrases(dropRepeats(joined, citedTexts)).slice(0, MAX_ANSWER_CHARS)
+  // 답에서 걷힌 글 블록에 붙어 있던 인용은 출처 카드에서도 뺀다(걸러 낸 뒤 남는 인용이 없으면 거르지 않는다).
+  const sources = cleanSources(keepCitationsOfKeptBlocks(p.citations, p.blocks, answer))
   const need = cleanNeed(p.need)
   const said = tail && typeof tail.kind === 'string' ? tail.kind : null
   const grounded = p.searched && !!answer && sources.length > 0

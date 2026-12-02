@@ -8,6 +8,7 @@ import { Sentences } from './Sentences'
 import Icon from './Icon'
 import RecommendList from './RecommendList'
 import { useMapSheet } from '../lib/aiSearch/mapSheet'
+import { SEARCH_CHIPS, showAskChips } from '../lib/aiSearch/examples'
 
 type Props = {
   k: typeof kakao | null
@@ -95,6 +96,18 @@ export default function PlaceSearchPanel({ k, query, want, auto, onNoMatch, onPl
     </li>
   )
 
+  // 입력이 빈 화면의 예시 질문 칩(누르면 그 문장으로 「물어보기」)
+  const chips = showAskChips(engineOn, !!onAsk, view) && (
+    <div className="ps-chips" role="group" aria-label="예시 질문">
+      {SEARCH_CHIPS.map((t) => (
+        <button key={t} type="button" className="ps-chip" onClick={() => onAsk?.(t)}>
+          <Icon name="message" size={16} />
+          <span>{t}</span>
+        </button>
+      ))}
+    </div>
+  )
+
   return (
     <div className="ps" id="map-search-results" role="region" aria-label="장소 검색 결과" aria-live="polite">
       {want === 'from' && (
@@ -111,6 +124,7 @@ export default function PlaceSearchPanel({ k, query, want, auto, onNoMatch, onPl
       {want === 'from' && here.msg && <Sentences as="p" className="ps-note" role="alert">{here.msg}</Sentences>}
       {view === 'recommend' && onPair && <RecommendList onPair={onPair} />}
       {view === 'recommend' && want !== 'from' && <ul className="ps-list">{mapRow}</ul>}
+      {chips}
       {view === 'loading' && <p className="ps-note" role="status">찾고 있어요…</p>}
       {view === 'empty' && <Sentences as="p" className="ps-note">검색 결과가 없어요.</Sentences>}
       {view === 'error' && <Sentences as="p" className="ps-note" role="alert">검색하지 못했어요. 잠시 뒤에 다시 해 주세요.</Sentences>}

@@ -241,14 +241,16 @@ function FlowBody({ flow, busy, onFlow, onOther, renderActions }: { flow: FlowTu
       )}
       <SourceCards sources={v.sources} />
       {renderActions(v.actions)}
-      <div className="ac-ai">
-        <div className="ac-chips">
-          {v.chips.map((c) => (
-            <button key={c.next} type="button" className="ac-chip ac-chip-line" disabled={busy} onClick={() => onFlow?.(flow, c.next, c.label)}>{c.label}</button>
-          ))}
-          {other}
-        </div>
-      </div>
+      <ul className="ac-bubs" aria-label="이어 묻기">
+        {v.chips.map((c) => (
+          <li key={c.next}>
+            <button type="button" className="ac-bub" disabled={busy} onClick={() => onFlow?.(flow, c.next, c.label)}>{c.label}</button>
+          </li>
+        ))}
+        <li>
+          <button type="button" className="ac-bub" disabled={busy} onClick={() => onOther?.(flow.root)}>{OTHER}</button>
+        </li>
+      </ul>
     </>
   )
 }

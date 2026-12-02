@@ -29,7 +29,8 @@ export const shouldOpenHomeChat = (p: { aiOn: boolean; engine: 'unknown' | 'on' 
 // (자판이 예시 질문을 가린다는 12/2 사용자 지적). 홈에서 글을 치다가 열렸거나 마우스·키보드 기기면 입력칸으로.
 export const chatFocusTarget = (p: { typing: boolean; coarse: boolean }): 'input' | 'title' => (p.typing || !p.coarse ? 'input' : 'title')
 
-export const newTurn = (id: number, q: string): Turn => ({ id, q, phase: 'working', steps: [], text: '' })
+// sent: 말풍선(q)과 엔진에 보낸 말이 다를 때만(흐름이 엔진으로 넘긴 질문). 다시 묻기가 같은 말을 보낸다.
+export const newTurn = (id: number, q: string, sent?: string): Turn => ({ id, q, phase: 'working', steps: [], text: '', ...(sent && sent !== q ? { sent } : {}) })
 
 const pending = (steps: Step[]) => steps.some((s) => !s.done)
 const settled = (steps: Step[]) => steps.filter((s) => s.done)
@@ -63,15 +64,15 @@ export function applyEvent(turn: Turn, e: AnswerEvent): Turn {
 
 export const failTurn = (turn: Turn, reason: AnswerFail): Turn => ({ ...turn, phase: 'failed', fail: reason, steps: [], text: '' })
 
-export const appTurn = (id: number, q: string, result: AppResult): Turn => ({ ...newTurn(id, q), phase: 'done', app: result })
+export const appTurn = (id: number, q: string, result: AppResult, sent?: string): Turn => ({ ...newTurn(id, q, sent), phase: 'done', app: result })
 
 // 엔진이 답한 턴 가운데 본문이 있는 것만, 최근 2개
 export function historyOf(turns: Turn[]): { q: string; a: string }[] {
   const out: { q: string; a: string }[] = []
   for (const t of turns) {
     if (t.phase !== 'done' || !t.final) continue
-    if (t.final.kind === 'answer' && t.final.answer) out.push({ q: t.q, a: t.final.answer })
-    else if (t.final.kind === 'clarify' && t.final.clarify) out.push({ q: t.q, a: t.final.clarify.question })
+    if (t.final.kind === 'answer' && t.final.answer) out.push({ q: t.sent ?? t.q, a: t.final.answer })
+    else if (t.final.kind === 'clarify' && t.final.clarify) out.push({ q: t.sent ?? t.q, a: t.final.clarify.question })
   }
   return out.slice(-2)
 }

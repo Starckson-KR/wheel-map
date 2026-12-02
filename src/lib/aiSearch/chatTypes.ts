@@ -54,6 +54,7 @@ export type FlowTurn = { topic: string; flowId: string; root: string; emergency?
 export type Turn = {
   id: number
   q: string
+  sent?: string // 엔진에 보낸 말(말풍선 q와 다를 때만)
   phase: 'working' | 'done' | 'failed'
   steps: Step[] // working 동안만 보인다
   text: string // 흘러나오는 답 글자(끝나면 final.answer)

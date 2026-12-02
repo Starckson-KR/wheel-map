@@ -177,6 +177,8 @@ export default function ChatScreen({ onHelp, seed, origin }: { onHelp: () => voi
                     onHelp={() => { closeChat(); onHelp() }}
                   />
                 ))}
+                {/* 이어 묻기 말풍선: 마지막 답 카드 바로 아래, 대화 흐름 안(오른쪽 정렬) */}
+                <FollowChips bubble items={appFollow.length ? appFollow : follow} disabled={busy} onPick={appFollow.length ? (t) => void ask(t, { from: 'chat' }) : pick} />
               </m.div>
             )}
           </AnimatePresence>
@@ -184,7 +186,6 @@ export default function ChatScreen({ onHelp, seed, origin }: { onHelp: () => voi
 
         {!empty && (
           <m.footer className="ac-foot" {...mo.foot}>
-            <FollowChips items={appFollow.length ? appFollow : follow} disabled={busy} onPick={appFollow.length ? (t) => void ask(t, { from: 'chat' }) : pick} />
             <ChatInput inputRef={input} placeholder={placeholderFor(last)} busy={busy} onSend={send} />
           </m.footer>
         )}

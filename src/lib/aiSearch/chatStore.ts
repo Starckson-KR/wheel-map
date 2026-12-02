@@ -51,10 +51,11 @@ export function createChat(deps: ChatDeps = defaultDeps) {
   }
 
   // noFlow: 질문 흐름을 건너뛰고 엔진으로 직행(「다른 걸 찾아요」·흐름이 엔진으로 보낸 질문)
-  async function ask(text: string, opts: { from: 'home' | 'chat'; direct?: boolean; noFlow?: boolean }): Promise<AskOutcome> {
+  async function ask(text: string, opts: { from: 'home' | 'chat'; direct?: boolean; noFlow?: boolean; shown?: string }): Promise<AskOutcome> {
     const clean = cleanQuestion(text)
     if (!clean || get().busy) return { kind: 'none' }
     const { from, direct, noFlow } = opts
+    const shown = opts.shown ? cleanQuestion(opts.shown) : clean // 말풍선에 보일 글(엔진에는 clean을 보낸다)
     const mine = epoch
     const stale = () => mine !== epoch
     const id = ++turnSeq
@@ -67,7 +68,7 @@ export function createChat(deps: ChatDeps = defaultDeps) {
       set((s) => ({ open: true, turns: [...s.turns, turn] }))
     }
     set({ busy: true })
-    if (from === 'chat' || direct) addTurn(newTurn(id, clean)) // 내 질문이 곧바로 보이게
+    if (from === 'chat' || direct) addTurn(newTurn(id, shown, clean)) // 내 질문이 곧바로 보이게
 
     try {
       let r: Understood | undefined
@@ -99,7 +100,7 @@ export function createChat(deps: ChatDeps = defaultDeps) {
         if (stale()) return { kind: 'none' }
         if (!shouldUseEngine(r, ans)) {
           if (from === 'home') return { kind: 'app', result: { r, ans } }
-          patch(id, () => appTurn(id, clean, { r: r!, ans }))
+          patch(id, () => appTurn(id, shown, { r: r!, ans }, clean))
           return { kind: 'chat' }
         }
       }
@@ -114,7 +115,7 @@ export function createChat(deps: ChatDeps = defaultDeps) {
         signal: mineCtl.signal,
         onOpen: () => {
           if (stale() || added) return
-          addTurn(newTurn(id, clean)) // 엔진이 열린 뒤에야 대화 화면을 연다
+          addTurn(newTurn(id, shown, clean)) // 엔진이 열린 뒤에야 대화 화면을 연다
         },
         onEvent: (e) => {
           if (!stale()) patch(id, (t) => applyEvent(t, e))
@@ -142,13 +143,13 @@ export function createChat(deps: ChatDeps = defaultDeps) {
           if (stale()) return { kind: 'none' }
         }
         const done = rr
-        if (done) patch(id, () => appTurn(id, clean, { r: done, ans }))
+        if (done) patch(id, () => appTurn(id, shown, { r: done, ans }, clean))
         else patch(id, (t) => failTurn(t, 'error'))
         return { kind: 'chat' }
       }
       if (out.status === 'fail') {
         if (added) patch(id, (t) => failTurn(t, out.reason))
-        else addTurn(failTurn(newTurn(id, clean), out.reason))
+        else addTurn(failTurn(newTurn(id, shown, clean), out.reason))
       }
       return { kind: 'chat' }
     } finally {
@@ -162,7 +163,7 @@ export function createChat(deps: ChatDeps = defaultDeps) {
     if (get().busy) return { kind: 'none' }
     const fs = deps.flows ? await deps.flows() : null
     const step = fs ? stepTo(fs, from, next, (deps.now ?? Date.now)()) : { kind: 'engine' as const }
-    if (step.kind === 'engine') return ask(engineQuestion(from.root, label), { from: 'chat', direct: true, noFlow: true })
+    if (step.kind === 'engine') return ask(engineQuestion(from.root, label), { from: 'chat', direct: true, noFlow: true, shown: label })
     const id = ++turnSeq
     set0(id, label, step.flow)
     return { kind: 'chat' }
@@ -186,7 +187,7 @@ export function createChat(deps: ChatDeps = defaultDeps) {
     const last = get().turns[get().turns.length - 1]
     if (!last || last.phase !== 'failed' || get().busy) return { kind: 'none' }
     set((s) => ({ turns: s.turns.slice(0, -1) }))
-    return ask(last.q, { from: 'chat', direct: true })
+    return ask(last.sent ?? last.q, { from: 'chat', direct: true, shown: last.q, noFlow: !!last.sent })
   }
 
   return { useChat, ask, openChat, newChat, closeChat, retryLast, pickFlow }

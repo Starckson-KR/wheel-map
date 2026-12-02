@@ -196,6 +196,24 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
 .bm.ac-root button.ac-chip:disabled { color: var(--grey-500); }
 .bm.ac-root button.ac-chip:focus-visible { box-shadow: var(--focus-ring); }
 
+/* 이어 묻기 말풍선(시안 followchips-1202 #5): 줄마다 따로 파란 점선 말풍선, 내 말풍선처럼 오른쪽 정렬·같은 모서리. 손가락이 겹쳐 눌리지 않게 8px 띄운다(사용자 변경). */
+.ac-bubs { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.bm.ac-root button.ac-bub {
+  min-height: 48px;
+  max-width: 292px;
+  padding: 10px 16px;
+  border: 1.5px dashed var(--blue-500);
+  border-radius: 18px 18px 4px 18px;
+  background: var(--bg);
+  color: var(--ac-link);
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: right;
+}
+.bm.ac-root button.ac-bub:disabled { color: var(--grey-500); border-color: var(--grey-300); }
+.bm.ac-root button.ac-bub:focus-visible { box-shadow: var(--focus-ring); }
+
 /* 출처 카드 */
 .ac-src { display: grid; grid-template-columns: 1fr; gap: var(--s-2); width: 100%; }
 .ac-src li { min-width: 0; }

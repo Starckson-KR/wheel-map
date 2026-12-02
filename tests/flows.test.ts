@@ -308,6 +308,8 @@ test('저장소: 만료된 칸·엔진 칸은 그 질문을 엔진으로 보낸�
   await mk.ask('북구에 24시간 하는 병원', { from: 'chat' })
   await mk.pickFlow(mk.useChat.getState().turns[0].flow!, 'h_moon_north', '아이가 아파요')
   assert.deepEqual(a.calls.engine, ['북구에 24시간 하는 병원 아이가 아파요'])
+  assert.equal(mk.useChat.getState().turns.at(-1)?.q, '아이가 아파요') // 말풍선에는 고른 칸 이름만
+  assert.equal(mk.useChat.getState().turns.at(-1)?.sent, '북구에 24시간 하는 병원 아이가 아파요')
   // 엔진 칸
   const b = chatWith()
   await b.chat.ask('비 올 때 다니기 좋은 길', { from: 'chat' })

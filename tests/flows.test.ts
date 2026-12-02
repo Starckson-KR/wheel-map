@@ -112,9 +112,9 @@ test('찾기: 맞으면 안 되는 질문은 흐름으로 가지 않는다 (30�
 })
 
 test('찾기: 엘리베이터 위치·지하철역 질문은 고장 신고(rep_elevator)로 가지 않고, 장소 없는 질문·지하철역 고장은 원래대로', () => {
-  for (const q of ['엘리베이터 위치', '엘리베이터 있는 지하철역', '지하철 엘리베이터 어디 있어요', '엘리베이터 어디 있어요', '엘리베이터 있는 역']) assert.notEqual(findFlow(set, q)?.flow.id, 'rep_elevator', q)
+  for (const q of ['엘리베이터 위치', '엘리베이터 있는 지하철역', '지하철 엘리베이터 어디 있어요', '엘리베이터 어디 있어요', '엘리베이터 있는 역']) assert.equal(findFlow(set, q), null, q)
   assert.equal(findFlow(set, '엘리베이터 있는 병원')?.flow.id, 'hosp_wheelchair')
-  for (const q of ['지하철역 엘리베이터 고장', '지하철역 엘리베이터가 고장 났어요']) assert.equal(findFlow(set, q)?.flow.id, 'rep_elevator', q)
+  for (const q of ['지하철역 엘리베이터 고장', '지하철역 엘리베이터가 고장 났어요', '전철역 엘리베이터 고장 신고']) assert.equal(findFlow(set, q)?.flow.id, 'rep_elevator', q)
   const before: [string, string][] = [['야간에 진료하는 데', 'hosp_night_hospital'], ['일요일에 진료 보는 곳', 'hosp_weekend'], ['일요일에 문 연 곳', 'hosp_weekend'], ['토요일에 하는 곳', 'hosp_weekend'], ['밤에 아이 데리고 갈 곳', 'hosp_kid_night']]
   for (const [q, id] of before) assert.equal(findFlow(set, q)?.flow.id, id, q)
   assert.notEqual(findFlow(set, '휠체어로 갈 수 있는 곳')?.flow.id, 'bus_how')

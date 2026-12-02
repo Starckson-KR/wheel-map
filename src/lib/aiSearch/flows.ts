@@ -47,6 +47,7 @@ const LOCATE_RE = /위치|어디|있는|있나|있어/
 const PROBLEM_RE = /고장|신고|멈|파손|망가|깨졌|깨진|안\s*돼|안돼|민원/
 
 const NO_PLACE_FACTOR = 0.99
+const ASKS_WHERE = /위치|어디|있는\s*역/
 const TIE = 0.015 // 이 안쪽 차이는 같은 점수로 본다
 
 export function makeFlowSet(files: FlowFile[]): FlowSet {
@@ -95,7 +96,8 @@ export function matchScore(raw: string, set: FlowSet): { form: Form; score: numb
     const rev = form.bg.size ? hit / form.bg.size : 0
     const base = fwd + rev > 0 ? (2 * fwd * rev) / (fwd + rev) : 0
     // 질문 꼴에는 장소가 있는데 질문엔 없으면 조금 깎는다(장소 없는 질문도 맞되, 장소가 같은 꼴보다 앞서지 않게)
-    return { form, score: form.places.size && !qPlaces.size ? base * NO_PLACE_FACTOR : base }
+    if (form.places.size && !qPlaces.size) return { form, score: ASKS_WHERE.test(raw) ? 0 : base * NO_PLACE_FACTOR } // 위치를 묻는데 장소가 없으면 장소가 있는 꼴과는 맞추지 않는다
+    return { form, score: base }
   })
 }
 

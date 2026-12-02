@@ -6,6 +6,7 @@ import { ask, newChat, retryLast, useChat } from '../../lib/aiSearch/chatStore'
 import { AI_ANSWER_URL } from '../../lib/config'
 import { ensureEngineProbe, sheetActions, sheetShown, sheetTurns, useMapSheet } from '../../lib/aiSearch/mapSheet'
 import { EXAMPLES } from '../../lib/aiSearch/examples'
+import { appFollowups } from '../../lib/aiSearch/appFollow'
 import { openGuide } from '../../lib/usageGuide'
 import ChatInput from './ChatInput'
 import { Reply } from './ChatTurnView'
@@ -65,6 +66,7 @@ export default function MapChatSheet({ active, suspended, onRoute }: { active: b
     void ask(text, { from: 'chat', direct })
   }
   const follow = last?.phase === 'done' && last.final && (last.final.kind === 'answer' || last.final.kind === 'not_found') ? last.final.followups : []
+  const appFollow = last?.phase === 'done' && last.app ? appFollowups(last.app, last.q) : []
   const placeholder = !last ? '궁금한 걸 적어 보세요' : working ? '답을 쓰는 중이에요' : last.phase === 'failed' || last.final?.kind === 'out_of_scope' || last.final?.kind === 'not_found' ? '다른 말로 물어보세요' : last.final?.kind === 'clarify' ? '직접 적어도 돼요' : '이어서 물어보세요'
 
   if (mode === 'peek') {
@@ -141,7 +143,7 @@ export default function MapChatSheet({ active, suspended, onRoute }: { active: b
       </div>
 
       <div className="ms-foot">
-        <FollowChips items={follow} disabled={busy} onPick={(text) => send(text, true)} />
+        <FollowChips items={appFollow.length ? appFollow : follow} disabled={busy} onPick={(text) => send(text, !appFollow.length)} />
         <ChatInput inputRef={input} placeholder={placeholder} busy={busy} onSend={(text) => send(text, false)} />
       </div>
     </section>

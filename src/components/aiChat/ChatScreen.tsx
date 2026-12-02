@@ -7,6 +7,7 @@ import { ask, closeChat, newChat, retryLast, useChat } from '../../lib/aiSearch/
 import { HOME_EXAMPLES } from '../../lib/aiSearch/examples'
 import type { Turn } from '../../lib/aiSearch/chatTypes'
 import { chatFocusTarget } from '../../lib/aiSearch/chat'
+import { appFollowups } from '../../lib/aiSearch/appFollow'
 import { calmFor, chatMotion, flyKeyFor, foldPx, originInset, rootMotion } from '../../lib/aiSearch/chatMotion'
 import type { Box } from '../../lib/aiSearch/chatMotion'
 import { prefersCalm } from '../../lib/viewPrefs'
@@ -121,6 +122,8 @@ export default function ChatScreen({ onHelp, seed, origin }: { onHelp: () => voi
   const send = (text: string) => void ask(text, { from: 'chat' })
   const flyKey = flyKeyFor(calm, picked.current, HOME_EXAMPLES)
   const follow = last?.phase === 'done' && last.final && (last.final.kind === 'answer' || last.final.kind === 'not_found') ? last.final.followups : []
+  // 앱 카드로 끝난 답 아래의 꼬리 칩: 앱 자료가 답하는 문장이라 분류부터 거쳐 묻는다
+  const appFollow = last?.phase === 'done' && last.app ? appFollowups(last.app, last.q) : []
 
   return createPortal(
     <>
@@ -179,7 +182,7 @@ export default function ChatScreen({ onHelp, seed, origin }: { onHelp: () => voi
 
         {!empty && (
           <m.footer className="ac-foot" {...mo.foot}>
-            <FollowChips items={follow} disabled={busy} onPick={pick} />
+            <FollowChips items={appFollow.length ? appFollow : follow} disabled={busy} onPick={appFollow.length ? (t) => void ask(t, { from: 'chat' }) : pick} />
             <ChatInput inputRef={input} placeholder={placeholderFor(last)} busy={busy} onSend={send} />
           </m.footer>
         )}

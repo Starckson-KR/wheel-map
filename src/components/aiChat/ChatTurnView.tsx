@@ -7,6 +7,7 @@ import type { AnswerAction, Turn } from '../../lib/aiSearch/chatTypes'
 import type { ChatMotion } from '../../lib/aiSearch/chatMotion'
 import ActionButtons from './ActionButtons'
 import AppResultView from './AppResultView'
+import QuickCards from './QuickCards'
 import SourceCards from './SourceCards'
 
 const LEAD_MAX = 60
@@ -47,7 +48,17 @@ export default function ChatTurnView({ turn, last, busy, onPick, onRetry, onHelp
 }
 
 /** renderActions·onRoute: 지도 시트에서 바로 하기 버튼을 다르게 놓고, 길찾기를 화면 이동 없이 이어 받는다 */
-export function Reply({ turn, last, busy, onPick, onRetry, onHelp, onRoute, renderActions = (a) => <ActionButtons actions={a} /> }: Props & { onRoute?: (to: string | null, from: string | null) => void; renderActions?: (actions: AnswerAction[]) => ReactNode }) {
+export function Reply(props: Props & { onRoute?: (to: string | null, from: string | null) => void; renderActions?: (actions: AnswerAction[]) => ReactNode }) {
+  // 「급할 때 바로」 카드는 분류·답과 상관없이 질문 낱말만 보고 맨 위에 둔다. 아래에 원래 답이 이어진다.
+  return (
+    <>
+      <QuickCards question={props.turn.q} />
+      <ReplyBody {...props} />
+    </>
+  )
+}
+
+function ReplyBody({ turn, last, busy, onPick, onRetry, onHelp, onRoute, renderActions = (a) => <ActionButtons actions={a} /> }: Props & { onRoute?: (to: string | null, from: string | null) => void; renderActions?: (actions: AnswerAction[]) => ReactNode }) {
   if (turn.phase === 'working') {
     return (
       <>

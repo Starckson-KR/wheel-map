@@ -71,7 +71,7 @@ import {
 import { Sentences } from '../components/Sentences'
 import SituationChips from '../components/SituationChips'
 import SheetHandle from '../components/SheetHandle'
-import { BUS_NEAR_M, NEAR_M, chipOf, chipOrder, chipSummary, countNear, nearestM, pressChip, startLayers, afterWeather, type ChipId, type SummaryCounts } from '../lib/layerPresets'
+import { BUS_NEAR_M, NEAR_M, applyChip, chipOf, chipOrder, chipSummary, countNear, nearestM, pressChip, startLayers, afterWeather, type ChipId, type SummaryCounts } from '../lib/layerPresets'
 import { useWeather } from '../lib/weather/store'
 import { DEFAULT_LAYERS, toiletAccessible } from '../lib/publicLayers'
 import { showAiPill } from '../lib/aiSearch/examples'
@@ -229,6 +229,8 @@ function topCoverOf(mapEl: HTMLElement | null): number {
   return Math.max(0, Math.round(bottom - mb.top))
 }
 
+const CHIP_FROM_LAYER: Record<string, ChipId | undefined> = { 'chip-toilet': 'toilet', 'chip-rain': 'rain', 'chip-hot': 'hot' }
+
 export default function BarrierMap({ intent = '', active = true }: { intent?: string; active?: boolean }) {
   const [start] = useState(() => {
     const q = new URLSearchParams(intent)
@@ -272,6 +274,9 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
   const [layers, setLayers] = useState<LayerState>(() => {
     // 저장된 레이어가 날씨 칩 묶음인데 지금 그 날씨가 아니면 기본값으로 연다(직접 고른 조합은 그대로)
     const l = startLayers(loadLayers(), weather, DEFAULT_LAYERS)
+    // 「급할 때 바로」 버튼: layer=chip-toilet|rain|hot은 그 상황 칩을 켠 채로 연다
+    const chip = CHIP_FROM_LAYER[start.layer ?? '']
+    if (chip) return applyChip(chip, l)
     return start.layer === 'voucher' ? { ...l, voucher: true } : start.layer === 'toilet' ? { ...l, toilet: true } : start.layer === 'facility' ? { ...l, facility: true } : l
   })
   // 날씨가 처음 도착하면 한 번만, 사용자가 아직 레이어를 바꾸지 않았을 때 저장된 날씨 칩을 다시 판단한다
@@ -280,6 +285,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
   useEffect(() => {
     if (!weather || weatherSeen.current) return
     weatherSeen.current = true
+    if (CHIP_FROM_LAYER[start.layer ?? '']) return // 버튼으로 켠 칩은 날씨가 달라도 되돌리지 않는다
     setLayers((cur) => afterWeather(cur, firstLayers.current, weather, DEFAULT_LAYERS))
   }, [weather])
   const [layerOpen, setLayerOpen] = useState(false)

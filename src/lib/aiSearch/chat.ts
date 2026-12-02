@@ -1,5 +1,6 @@
 import { TO } from '../nav'
 import { buildHash } from './intents'
+import { needsOutsideApp } from './outsideApp'
 import type { Understood } from './client'
 import type { AskAnswer, Topic } from './knowledge'
 import type { ActionTarget, AnswerAction, AnswerEvent, AnswerFail, AppResult, Step, Turn } from './chatTypes'
@@ -15,7 +16,9 @@ export function shouldUseEngine(r: Understood, ans: AskAnswer | null): boolean {
   if (r.source !== 'ai') return false
   if (r.intent !== 'ask' && r.intent !== 'unknown') return false
   const topic = r.slots.topic
-  return !(ans?.found && ans.topic === topic && (PLACE_TOPICS as readonly string[]).includes(topic ?? ''))
+  if (!(ans?.found && ans.topic === topic && (PLACE_TOPICS as readonly string[]).includes(topic ?? ''))) return true
+  // 앱 자료가 답하지 못하는 조건(24시간·야간·응급 등)이 있으면 장소 주제여도 엔진으로. 화장실은 개방시간 거르기가 있어 앱 자료로 둔다.
+  return topic !== 'toilet' && needsOutsideApp(r.question)
 }
 
 // 홈 검색창을 누르거나 글을 칠 때 대화 화면을 열지. AI 검색이 꺼졌거나 답변 엔진이 꺼져 있다고 확인됐으면 열지 않고 홈에서 키워드 카드로 처리한다.

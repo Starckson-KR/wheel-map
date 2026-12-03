@@ -1,4 +1,4 @@
-import { LOCK_FAILS, SESSION_DAYS, afterFailure, hashPin, isLocked, nameKey, normalizeName, randomHex, safeEqual, sha256Hex, validPin } from './auth.ts'
+import { LOCK_FAILS, LOCK_MS, SESSION_DAYS, NAME_DELAY_BASE_MS, NAME_DELAY_MAX_MS, NAME_FREE_FAILS, NAME_HARD_DEV, NAME_HARD_USER, NAME_WINDOW_MS, TRUST_MS, hashPin, nameKey, normalizeName, randomHex, safeEqual, sha256Hex, validPin } from './auth.ts'
 import type { Throttle } from './auth.ts'
 import { mergeReport, neighborConfirm } from './merge.ts'
 import { MAX_PREFS_BYTES, cleanPrefs } from './prefs.ts'
@@ -11,13 +11,12 @@ export const MAX_REPORT_BYTES = 64 * 1024
 export const MAX_PHOTO_BYTES = 400 * 1024
 export const MAX_AUTH_BYTES = 1024
 export const DEFAULT_WRITE_LIMIT = 300
-const NAME_FAIL_LIMIT = 30 // 이름 하나에 대한 전체(IP 무관) 실패 상한
 const SIGNUP_LIMIT = 20 // IP당 10분 가입 시도 상한
 const PAGE = 200
 const MAX_DELETED = 2000
 const MAX_IDS = 20000
 
-export type Deps = { now?: () => number } & NotifyDeps
+export type Deps = { now?: () => number; sleep?: (ms: number) => Promise<void> } & NotifyDeps
 
 export const isAccountPath = (p: string) => p.startsWith('/auth/') || p === '/prefs' || p === '/reports' || p.startsWith('/reports/') || p.startsWith('/photos/')
 
@@ -62,10 +61,29 @@ export async function putThrottle(db: D1Db, key: string, t: Throttle) {
     .bind(key, t.fails, t.windowStart, t.lockedUntil)
     .run()
 }
+// 시도 횟수를 SQL 한 문장으로 올리고 올린 뒤의 값을 돌려받는다(읽고-나서-쓰기 경쟁 없음).
+// lockAt > 0이면 횟수가 lockAt에 닿을 때 LOCK_MS 동안 잠금 시각을 건다(이미 잠겨 있으면 늘리지 않는다). 0이면 잠그지 않는다.
+const SAME_WINDOW_EXPIRED = '(?2 - window_start > ?3 OR (locked_until > 0 AND locked_until <= ?2))'
+export async function bumpThrottle(db: D1Db, key: string, now: number, windowMs: number, lockAt: number): Promise<Throttle> {
+  const r = await db
+    .prepare(
+      `INSERT INTO throttle(key, fails, window_start, locked_until) VALUES(?1, 1, ?2, CASE WHEN ?4 > 0 AND 1 >= ?4 THEN ?2 + ?5 ELSE 0 END)
+       ON CONFLICT(key) DO UPDATE SET
+         fails = CASE WHEN ${SAME_WINDOW_EXPIRED} THEN 1 ELSE fails + 1 END,
+         window_start = CASE WHEN ${SAME_WINDOW_EXPIRED} THEN ?2 ELSE window_start END,
+         locked_until = CASE WHEN ${SAME_WINDOW_EXPIRED} THEN (CASE WHEN ?4 > 0 AND 1 >= ?4 THEN ?2 + ?5 ELSE 0 END)
+                            WHEN locked_until > ?2 THEN locked_until
+                            WHEN ?4 > 0 AND fails + 1 >= ?4 THEN ?2 + ?5
+                            ELSE locked_until END
+       RETURNING fails, window_start AS windowStart, locked_until AS lockedUntil`,
+    )
+    .bind(key, now, windowMs, lockAt, LOCK_MS)
+    .first<Throttle>()
+  return r as Throttle
+}
+// 가입 시도 상한 등: 올리면서 한도에 닿았는지 바로 알려 준다.
 async function recordFailure(db: D1Db, key: string, now: number, limit: number): Promise<Throttle> {
-  const t = afterFailure(await getThrottle(db, key), now, limit)
-  await putThrottle(db, key, t)
-  return t
+  return bumpThrottle(db, key, now, LOCK_MS, limit)
 }
 
 // 잘못된 퍼센트 부호면 null(예외 대신 400으로 답하려고)
@@ -115,8 +133,9 @@ async function takeQuota(db: D1Db, user: AuthedUser, now: number, limit: number)
 
 const AUTH_FAIL_MSG = '이름 또는 비밀번호가 맞지 않아요.'
 const LOCKED_MSG = '잠시 후에 다시 시도해 주세요. (10분 뒤에 풀려요)'
+const NAME_LOCKED_MSG = '이 이름으로 시도가 너무 많아요. 평소 쓰던 기기로 해 보시거나 내일 다시 해 주세요.'
 
-async function handleAuth(request: Request, env: Env, db: D1Db, path: string, origin: string, now: number): Promise<Response> {
+async function handleAuth(request: Request, env: Env, db: D1Db, path: string, origin: string, now: number, deps: Deps = {}): Promise<Response> {
   if (path === '/auth/me') {
     if (request.method !== 'GET') return fail(405, 'method_not_allowed', '허용되지 않는 요청이에요.', origin)
     const a = await authenticate(db, request, now)
@@ -142,6 +161,7 @@ async function handleAuth(request: Request, env: Env, db: D1Db, path: string, or
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown'
   const kPair = await sha256Hex(`pair|${nk}|${ip}`)
   const kName = await sha256Hex(`name|${nk}`)
+  const kTrust = await sha256Hex(`trust|${nk}|${ip}`)
 
   if (path === '/auth/signup') {
     const kIp = await sha256Hex(`signup|${ip}`)
@@ -161,19 +181,30 @@ async function handleAuth(request: Request, env: Env, db: D1Db, path: string, or
     return reply({ ok: true, token, user: { id, name } }, 200, origin)
   }
 
-  // 로그인
-  const [tPair, tName] = [await getThrottle(db, kPair), await getThrottle(db, kName)]
-  if (isLocked(tPair, now) || isLocked(tName, now)) return fail(429, 'locked', LOCKED_MSG, origin)
+  // 로그인. 비밀번호 해시를 계산하기 전에 시도 횟수부터 한 문장으로 올리고, 돌려받은 값으로 막을지 정한다.
+  //  - 「이름+IP」: LOCK_FAILS번째 시도까지는 확인하고, 그 뒤는 잠금(10분). 실제 이용 차단은 이것뿐이다.
+  //  - 「이름 전체」: 하루 창. NAME_FREE_FAILS까지는 그대로, 넘으면 시도마다 지연이 두 배씩 길어지고, 상한을 넘으면 확인 없이 막는다.
+  //    단, 이 이름으로 이미 로그인에 성공했던 IP(믿는 IP)에서 온 시도는 지연·상한을 받지 않아 남이 대신 소진시켜도 본인은 들어온다.
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
+  const pair = await bumpThrottle(db, kPair, now, LOCK_MS, LOCK_FAILS)
+  if (pair.lockedUntil > now && pair.fails > LOCK_FAILS) return fail(429, 'locked', LOCKED_MSG, origin)
+  const nameTry = await bumpThrottle(db, kName, now, NAME_WINDOW_MS, 0)
   const user = await db.prepare('SELECT id, name, role, pin_hash AS pinHash, salt FROM users WHERE name_key = ?').bind(nk).first<{ id: string; name: string; role: string; pinHash: string; salt: string }>()
+  const trusted = !!(await db.prepare('SELECT 1 AS x FROM throttle WHERE key = ? AND locked_until > ?').bind(kTrust, now).first())
+  if (!trusted) {
+    const hard = user?.role === 'dev' ? NAME_HARD_DEV : NAME_HARD_USER
+    if (nameTry.fails > hard) return fail(429, 'locked', NAME_LOCKED_MSG, origin)
+    if (nameTry.fails > NAME_FREE_FAILS) await sleep(Math.min(NAME_DELAY_BASE_MS * 2 ** (nameTry.fails - NAME_FREE_FAILS - 1), NAME_DELAY_MAX_MS))
+  }
   // 이름이 없어도 같은 시간만큼 해시 계산을 해서, 응답 시간으로 이름 존재 여부를 알 수 없게 한다.
   const computed = await hashPin(pin, user?.salt ?? '0'.repeat(32))
   if (!user || !safeEqual(computed, user.pinHash)) {
-    const a = await recordFailure(db, kPair, now, LOCK_FAILS)
-    const c = await recordFailure(db, kName, now, NAME_FAIL_LIMIT)
-    if (a.lockedUntil > now || c.lockedUntil > now) return fail(429, 'locked', LOCKED_MSG, origin)
+    if (pair.lockedUntil > now) return fail(429, 'locked', LOCKED_MSG, origin)
     return fail(401, 'invalid', AUTH_FAIL_MSG, origin)
   }
   await db.prepare('DELETE FROM throttle WHERE key = ?').bind(kPair).run()
+  await db.prepare('UPDATE throttle SET fails = MAX(fails - 1, 0) WHERE key = ?').bind(kName).run() // 성공한 시도는 이름 전체 횟수에서 뺀다
+  await db.prepare('INSERT INTO throttle(key, fails, window_start, locked_until) VALUES(?,0,?,?) ON CONFLICT(key) DO UPDATE SET window_start=excluded.window_start, locked_until=excluded.locked_until').bind(kTrust, now, now + TRUST_MS).run()
   const token = await newSession(db, user.id, now)
   void env
   return reply({ ok: true, token, user: { id: user.id, name: user.name, role: user.role } }, 200, origin)
@@ -351,7 +382,7 @@ export async function handleAccount(request: Request, env: Env, origin: string, 
   const now = (deps.now ?? Date.now)()
   const path = new URL(request.url).pathname
   try {
-    if (path.startsWith('/auth/')) return await handleAuth(request, env, db, path, origin, now)
+    if (path.startsWith('/auth/')) return await handleAuth(request, env, db, path, origin, now, deps)
     const a = await authenticate(db, request, now)
     if (!a) return fail(401, 'unauthorized', '다시 로그인해 주세요.', origin)
     if (path === '/prefs') return await handlePrefs(request, env, db, a.user, origin, now, deps)

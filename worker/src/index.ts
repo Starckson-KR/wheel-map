@@ -29,7 +29,7 @@ const MODEL_TIMEOUT_MS = 6000 // 첫 호출과 재시도를 합친 총 제한(�
 const MIN_RETRY_MS = 1500 // 남은 시간이 이보다 적으면 재시도하지 않는다
 
 type Limiter = ReturnType<typeof createRateLimiter>
-type Deps = { limiter?: Limiter; answerLimiter?: Limiter; now?: () => number; fetch?: typeof fetch; waitUntil?: (p: Promise<unknown>) => void }
+type Deps = { limiter?: Limiter; answerLimiter?: Limiter; now?: () => number; fetch?: typeof fetch; waitUntil?: (p: Promise<unknown>) => void; sleep?: (ms: number) => Promise<void> }
 
 let sharedLimiter: { key: string; limiter: Limiter } | null = null
 function getLimiter(env: Env): Limiter {
@@ -90,7 +90,7 @@ export async function handle(request: Request, env: Env, deps: Deps = {}): Promi
   if (isBisPath(path)) return handleBis(request, env, origin as string, { now: deps.now, fetch: deps.fetch })
   if (isTransitPath(path)) return handleTransit(request, env, origin as string, { now: deps.now, fetch: deps.fetch })
   if (isWeatherPath(path)) return handleWeather(request, env, origin as string, { now: deps.now, fetch: deps.fetch })
-  if (isAccountPath(path)) return handleAccount(request, env, origin as string, { now: deps.now, waitUntil: deps.waitUntil })
+  if (isAccountPath(path)) return handleAccount(request, env, origin as string, { now: deps.now, waitUntil: deps.waitUntil, sleep: deps.sleep })
   // AI 답변(웹 검색, 유료): ANSWER_ENABLED="1"일 때만 살아 있다. 꺼져 있으면 아래로 내려가 지금과 똑같이 답한다(POST는 404 not_found).
   if (isAnswerPath(path) && env.ANSWER_ENABLED === '1') return handleAnswer(request, env, origin as string, { now: deps.now, fetch: deps.fetch, answerLimiter: deps.answerLimiter })
   if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405, origin)

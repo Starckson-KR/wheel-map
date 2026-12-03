@@ -6,6 +6,14 @@ export const PBKDF2_ITERATIONS = 100000 // Workers WebCrypto의 상한
 export const SESSION_DAYS = 30
 export const LOCK_FAILS = 5
 export const LOCK_MS = 10 * 60 * 1000
+// 이름 전체(IP 무관) 시도: 하루 창. 잠그지 않고 지연을 늘리다가, 상한을 넘으면 믿는 IP가 아닌 시도만 막는다.
+export const NAME_WINDOW_MS = 24 * 60 * 60 * 1000
+export const NAME_FREE_FAILS = 10 // 이 횟수까지는 지연 없음
+export const NAME_DELAY_BASE_MS = 1000 // 11번째 시도 1초, 12번째 2초, 4초… 
+export const NAME_DELAY_MAX_MS = 20 * 1000
+export const NAME_HARD_USER = 100 // 하루 이 횟수를 넘으면 믿는 IP 밖의 시도는 확인 없이 막음
+export const NAME_HARD_DEV = 30 // 관리자 계정은 더 낮게
+export const TRUST_MS = 30 * 24 * 60 * 60 * 1000 // 로그인에 성공한 이름+IP를 믿는 기간
 
 export function normalizeName(raw: unknown): string | null {
   if (typeof raw !== 'string') return null

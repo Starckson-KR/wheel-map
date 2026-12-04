@@ -763,12 +763,13 @@ html .al-chips:has(> :nth-child(3):last-child) > .al-chip { padding: 0 var(--s-2
 .hp-mine { position: relative; display: flex; flex-direction: column; gap: 16px; --hp-a-blue: #1d4ed8; --hp-a-ink: #0f172a; --hp-a-sub: #475569; --hp-a-line: #dbe2ef; --hp-a-off: #94a3b8; --hp-a-ring: #bfd0ff; --hp-a-dot-bg: #fff; }
 :root[data-theme='dark'] .hp-mine { --hp-a-ink: var(--text-strong); --hp-a-sub: var(--text-sub); --hp-a-line: var(--line); --hp-a-off: var(--text-sub); --hp-a-ring: rgb(147 176 255 / 0.45); --hp-a-dot-bg: var(--bg); }
 .bm button.hp-go {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  display: block;
+  flex: 1 1 0;
   width: 100%;
-  height: 236px;
-  padding: 24px 22px 22px;
+  min-height: 120px;
+  max-height: 236px;
+  container-type: size;
+  padding: 0;
   border-radius: 20px;
   background: var(--hp-a-blue);
   color: #fff;
@@ -776,7 +777,16 @@ html .al-chips:has(> :nth-child(3):last-child) > .al-chip { padding: 0 var(--s-2
   box-shadow: 0 8px 20px rgb(29 78 216 / 0.28);
 }
 .bm button.hp-go:focus-visible { box-shadow: 0 8px 20px rgb(29 78 216 / 0.28), var(--focus-ring); } /* 카드 그림자가 공통 포커스 고리를 덮지 않게 둘 다 */
-.hp-go-ic { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 16px; background: rgb(255 255 255 / 0.16); }
+.hp-go-in { box-sizing: border-box; display: grid; height: 100%; padding: 24px 22px 22px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto auto; grid-template-areas: 'ic' '.' 't' 's'; }
+.hp-go-ic { grid-area: ic; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 16px; background: rgb(255 255 255 / 0.16); }
+.hp-go-t { grid-area: t; }
+.hp-go-s { grid-area: s; }
+/* 카드가 낮을 때(약 185px 아래): 카메라를 「제보하기」 오른쪽으로 옮기고 글은 그대로 */
+@container (max-height: 184px) {
+  .hp-go-in { padding: 16px 20px; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; grid-template-areas: 't ic' 's s'; align-content: center; column-gap: 12px; }
+  .hp-go-ic { width: 44px; height: 44px; border-radius: 12px; align-self: center; }
+  .hp-go-ic svg { width: 28px; height: 28px; }
+}
 .bm.pg.pg .hp-mine .hp-go-t { display: block; font-size: 38px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
 .bm.pg.pg .hp-mine .hp-go-s { display: block; font-size: 16px; font-weight: 600; opacity: 0.92; margin-top: 4px; }
 .bm button.hp-mine-go {
@@ -902,6 +912,17 @@ body:has(.ms-settings) .tabbar > * { visibility: hidden; }
 
 /* 홈 한 화면: 아래 여백을 줄여(하단 탭 위 16px) 390×844에서 스크롤 없이 보이게 한다 */
 .hp-scroll > .pg-col.hp { padding-top: calc(var(--safe-top) + var(--s-3)); padding-bottom: var(--s-4); }
+/* 12/4 한 화면(휴대폰 390×664까지): 세로 간격을 12px로 줄이고, 남는 높이는 「제보하기」 카드가 채운다(120~236px).
+   카드가 236px에 닿고도 남는 높이는 맨 아래(탭 막대 위)로 간다. 글자 크기·누르는 칸 44px은 그대로 */
+.hp-scroll > .pg-col.hp { min-height: 100%; gap: var(--s-3); }
+.hp-scroll > .pg-col.hp > .hp-rest { flex: 1 0 auto; gap: var(--s-3); }
+.hp-scroll > .pg-col.hp { padding-bottom: var(--s-3); }
+.hp-scroll > .pg-col.hp > .pg-top + .wx-reveal { margin-top: -4px; } /* 로고와 날씨 줄 사이 8px */
+.hp-rest > .hp-mine { flex: 1 0 auto; gap: var(--s-3); max-height: calc(236px + var(--s-3) + 76px); }
+.bm .hp-mine button.hp-mine-go { padding-block: 10px; }
+.hp-ask-wrap .hp-ai { row-gap: 0; } /* 빈 안내 줄(aria-live)이 grid 간격 12px를 먹지 않게, 글이 생기면 위 간격을 준다 */
+.hp-ask-wrap .hp-ai-live:not(:empty) { margin-top: var(--s-3); }
+.hp-sh .hp-link { margin-block: -8px; } /* 「편집」은 누르는 칸 44px 그대로, 줄 높이에만 덜 끼게 */
 
 /* 전체메뉴 묶음 */
 .hs-group + .hs-group { margin-top: var(--s-2); }

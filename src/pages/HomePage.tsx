@@ -367,11 +367,12 @@ export default function HomePage() {
 
           {/* 12/4 시안 A: 화면 폭 큰 「제보하기」 카드 + 가장 최근 내 제보의 처리 단계 점 줄(움직임 없음) */}
           <section className="hp-mine" aria-label="제보">
+            {/* 12/4 한 화면: 카드 높이는 남는 높이만큼(120~236px). 낮으면 카메라를 「제보하기」 옆으로(home.css 컨테이너 질의) */}
             <button type="button" className="hp-go" onClick={() => go(TO.newReport)}>
-              <span className="hp-go-ic" aria-hidden="true">
-                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
-              </span>
-              <span>
+              <span className="hp-go-in">
+                <span className="hp-go-ic" aria-hidden="true">
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+                </span>
                 <span className="hp-go-t">제보하기</span>
                 <span className="hp-go-s">{FAN_ITEMS.filter((f) => f.type).map((f) => f.label).join(' · ')}</span>
               </span>

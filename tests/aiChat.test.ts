@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createSseParser, verifyEvent, streamAnswer } from '../src/lib/aiSearch/answerClient.ts'
-import { applyEvent, newTurn, historyOf, shouldUseEngine, actionTarget, splitLead, failTurn, shownActions } from '../src/lib/aiSearch/chat.ts'
+import { applyEvent, newTurn, historyOf, shouldUseEngine, actionTarget, splitLead, failTurn, shownActions, classifyFailure } from '../src/lib/aiSearch/chat.ts'
 import { leaveChat } from '../src/lib/aiSearch/leave.ts'
 import { createChat } from '../src/lib/aiSearch/chatStore.ts'
 import type { AnswerEvent, AnswerFinal, Turn } from '../src/lib/aiSearch/chatTypes.ts'
@@ -482,6 +482,47 @@ test('retryLast: 실패한 마지막 턴을 지우고 같은 질문을 엔진으
   assert.deepEqual(await c.retryLast(), { kind: 'none' }) // 마지막이 failed가 아니면 아무 일 없음
 })
 
+// ---------- 12/3 높음 수정: 분류 실패 화면(다-15) ----------
+const found = (topic: AskAnswer['topic']): AskAnswer => ({ topic, cards: [], total: 1, go: [], found: true })
+const notFound: AskAnswer = { topic: undefined, cards: [], total: 0, go: [], found: false }
+test('classifyFailure: 망·시간 초과·오류·한도로 키워드에 넘어갔고 앱 자료도 못 찾았을 때만 그 까닭', () => {
+  for (const reason of ['offline', 'timeout', 'error', 'limit'] as const) {
+    assert.equal(classifyFailure(U('unknown', 'keyword', reason), null), reason)
+    assert.equal(classifyFailure(U('ask', 'keyword', reason), notFound), reason)
+    assert.equal(classifyFailure(U('ask', 'keyword', reason), found('toilet')), null) // 앱 자료를 찾았으면 그 답
+    assert.equal(classifyFailure(U('route', 'keyword', reason), null), null) // 옮겨 갈 화면을 찾았으면 그대로
+  }
+  assert.equal(classifyFailure(U('unknown', 'keyword', 'off'), null), null) // AI를 끈 건 실패가 아님
+  assert.equal(classifyFailure(U('unknown', 'keyword', 'blocked'), null), null)
+  assert.equal(classifyFailure(U('unknown'), null), null)
+})
+test('ask: chat에서 분류가 실패하고(지연·오류·429·망 끊김) 앱 자료도 없으면 실패 안내 턴, 다시 묻기는 분류 없이 엔진으로', async () => {
+  for (const reason of ['timeout', 'error', 'limit', 'offline'] as const) {
+    const c = mkChat({ r: U('unknown', 'keyword', reason) })
+    assert.deepEqual(await c.ask('주민등록등본 무료로 떼는 법', { from: 'chat' }), { kind: 'chat' })
+    const t = c.useChat.getState().turns[0]
+    assert.deepEqual([t.phase, t.fail, t.app], ['failed', reason, undefined], reason)
+    assert.equal(c.calls.stream, 0)
+    assert.equal(c.useChat.getState().busy, false)
+    await c.retryLast()
+    const s = c.useChat.getState()
+    assert.deepEqual([s.turns.length, s.turns[0].phase, s.turns[0].q], [1, 'done', '주민등록등본 무료로 떼는 법'], reason)
+    assert.deepEqual([c.calls.understand, c.calls.stream], [1, 1], reason)
+  }
+})
+test('ask: 분류가 실패해도 키워드로 앱 자료를 찾았으면 앱 답 턴 그대로', async () => {
+  const c = mkChat({ r: U('ask', 'keyword', 'timeout', 'toilet'), ans: found('toilet') })
+  await c.ask('화장실 어디', { from: 'chat' })
+  const t = c.useChat.getState().turns[0]
+  assert.deepEqual([t.phase, t.fail, !!t.app], ['done', undefined, true])
+})
+test('ask: direct + 엔진 꺼짐에서 다시 분류했는데 실패면 실패 안내(그 까닭)', async () => {
+  const c = mkChat({ r: U('unknown', 'keyword', 'limit'), stream: async () => ({ status: 'off' }) })
+  await c.ask('질문', { from: 'chat', direct: true })
+  const t = c.useChat.getState().turns[0]
+  assert.deepEqual([t.phase, t.fail], ['failed', 'limit'])
+})
+
 // ---------- 홈 검색창에서 대화 화면 열기 ----------
 test('shouldOpenHomeChat: AI가 켜져 있고 엔진이 꺼진 게 아니면 연다(모름도 연다)', async () => {
   const { shouldOpenHomeChat } = await import('../src/lib/aiSearch/chat.ts')
@@ -513,4 +554,114 @@ test('chatFocusTarget: 휴대폰에서 눌러 열면 제목, 글을 치다 열�
   assert.equal(chatFocusTarget({ typing: false, coarse: true }), 'title')
   assert.equal(chatFocusTarget({ typing: true, coarse: true }), 'input')
   assert.equal(chatFocusTarget({ typing: false, coarse: false }), 'input')
+})
+
+// ---------- 카드 앞 AI 한마디(lead)·앞 대화 이어받기 ----------
+type LeadFn = NonNullable<Parameters<typeof createChat>[0]['lead']>
+function leadChat(over: { lead?: LeadFn; r?: Understood; ans?: AskAnswer | null; aiOn?: boolean; leadMs?: number; seen?: { ctx: (string | undefined)[] } } = {}) {
+  const calls = { lead: 0, engine: 0, bodies: [] as { question: string; history: unknown; kind: string; cards: number }[] }
+  const seen = over.seen ?? { ctx: [] }
+  const ans: AskAnswer = over.ans === undefined ? { topic: 'toilet', cards: [{ id: 'a', title: '북구청 화장실', answer: '1층에 있어요', meta: '약 240m', source: '북구', lat: 35.1, lng: 126.9 }], total: 1, go: [], found: true } : (over.ans as AskAnswer)
+  const c = createChat({
+    understand: async (_t, ctx) => {
+      seen.ctx.push(ctx)
+      return over.r ?? U('ask', 'ai', undefined, 'toilet')
+    },
+    answerAsk: async () => ans,
+    streamAnswer: async () => {
+      calls.engine++
+      return { status: 'off' }
+    },
+    answerUrl: 'https://x.test',
+    now: () => 1234,
+    aiOn: () => over.aiOn ?? true,
+    leadMs: over.leadMs,
+    lead: over.lead ?? (async (o) => {
+      calls.lead++
+      calls.bodies.push({ question: o.question, history: o.history, kind: o.input.kind, cards: o.input.cards.length })
+      return '가까운 곳이 하나 있어요.'
+    }),
+  })
+  return { ...c, calls, seen }
+}
+
+test('ask(chat): 한마디가 오면 앱 카드 턴에 lead가 붙는다', async () => {
+  const c = leadChat()
+  await c.ask('북구청 근처 장애인 화장실', { from: 'chat' })
+  const t = c.useChat.getState().turns[0]
+  assert.deepEqual([t.phase, t.lead, !!t.app], ['done', { text: '가까운 곳이 하나 있어요.', at: 1234 }, true])
+  assert.deepEqual(c.calls.bodies[0], { question: '북구청 근처 장애인 화장실', history: [], kind: '장애인화장실', cards: 1 })
+  assert.equal(c.useChat.getState().busy, false)
+})
+
+test('ask(chat): 기다리는 동안은 회색 대기(working)·busy, 끝나면 풀린다', async () => {
+  let release: (v: string | null) => void = () => {}
+  const c = leadChat({ lead: () => new Promise((r) => (release = r)) })
+  const p = c.ask('북구청 근처 장애인 화장실', { from: 'chat' })
+  await new Promise((r) => setTimeout(r, 5))
+  const mid = c.useChat.getState()
+  assert.deepEqual([mid.busy, mid.turns[0].phase, mid.turns[0].app], [true, 'working', undefined])
+  release('여기예요.')
+  await p
+  assert.equal(c.useChat.getState().turns[0].lead?.text, '여기예요.')
+})
+
+test('ask(chat): lead가 null·던짐·시간 초과면 카드만', async () => {
+  for (const [lead, ms] of [[async () => null, undefined], [async () => { throw new Error('x') }, undefined], [() => new Promise<string>((r) => setTimeout(() => r('늦은 글이에요.'), 200)), 30]] as [LeadFn, number | undefined][]) {
+    const c = leadChat({ lead, leadMs: ms })
+    await c.ask('북구청 근처 장애인 화장실', { from: 'chat' })
+    const t = c.useChat.getState().turns[0]
+    assert.deepEqual([t.phase, t.lead, !!t.app], ['done', undefined, true])
+    assert.equal(c.useChat.getState().busy, false)
+  }
+})
+
+test('ask: 응급·home·aiOn false·키워드·못 찾음이면 lead를 부르지 않는다', async () => {
+  const a = leadChat()
+  await a.ask('가슴이 너무 아파요', { from: 'chat' })
+  assert.equal(a.calls.lead, 0)
+  assert.equal(a.useChat.getState().turns[0].lead, undefined)
+  const b = leadChat()
+  const out = await b.ask('북구청 근처 장애인 화장실', { from: 'home' })
+  assert.equal(out.kind, 'app')
+  assert.equal(b.calls.lead, 0)
+  const d = leadChat({ aiOn: false })
+  await d.ask('북구청 근처 장애인 화장실', { from: 'chat' })
+  assert.equal(d.calls.lead, 0)
+  assert.ok(d.useChat.getState().turns[0].app)
+  const e = leadChat({ r: { ...U('route'), source: 'keyword' }, ans: null })
+  await e.ask('북구청 가는 길', { from: 'chat' })
+  assert.equal(e.calls.lead, 0)
+  const f = leadChat({ ans: { topic: 'toilet', cards: [], total: 0, go: [], found: false }, r: U('ask', 'ai', undefined, 'toilet') })
+  await f.ask('이상한 걸 찾아요', { from: 'chat' })
+  assert.equal(f.calls.lead, 0)
+})
+
+test('ask(chat): 이동 의도(길찾기)에도 한마디, 두 번째 질문엔 앞 대화(context)를 분류에 넘긴다', async () => {
+  const c = leadChat({ r: U('route'), ans: null })
+  await c.ask('북구청 가는 길', { from: 'chat' })
+  assert.equal(c.calls.bodies[0].kind, '바로 가기')
+  assert.equal(c.seen.ctx[0], undefined) // 첫 질문은 앞 대화 없음
+  await c.ask('거기까지 버스로는?', { from: 'chat' })
+  assert.match(c.seen.ctx[1]!, /^앞 질문: 북구청 가는 길 \/ 앞 답: /)
+  assert.ok(c.seen.ctx[1]!.length <= 160)
+  assert.deepEqual((c.calls.bodies[1].history as { q: string }[]).map((h) => h.q), ['북구청 가는 길']) // 앱 차례도 history에
+  const h = leadChat({ r: U('route'), ans: null })
+  await h.ask('북구청 가는 길', { from: 'home' })
+  assert.equal(h.seen.ctx[0], undefined)
+})
+
+test('ask(chat): lead를 기다리는 중 newChat하면 새 대화에 섞이지 않는다', async () => {
+  let release: (v: string | null) => void = () => {}
+  let sig: AbortSignal | undefined
+  const c = leadChat({ lead: (o) => { sig = o.signal; return new Promise((r) => (release = r)) } })
+  const p = c.ask('북구청 근처 장애인 화장실', { from: 'chat' })
+  await new Promise((r) => setTimeout(r, 5))
+  c.newChat()
+  assert.equal(sig?.aborted, true)
+  release('늦게 온 글이에요.')
+  const out = await p
+  assert.equal(out.kind, 'none')
+  const s = c.useChat.getState()
+  assert.deepEqual([s.turns.length, s.busy], [0, false])
 })

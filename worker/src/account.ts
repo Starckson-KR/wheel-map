@@ -11,7 +11,8 @@ export const MAX_REPORT_BYTES = 64 * 1024
 export const MAX_PHOTO_BYTES = 400 * 1024
 export const MAX_AUTH_BYTES = 1024
 export const DEFAULT_WRITE_LIMIT = 300
-const SIGNUP_LIMIT = 20 // IP당 10분 가입 시도 상한
+export const DEFAULT_SIGNUP_LIMIT = 20 // IP당 10분 가입 시도 상한(환경변수 SIGNUP_LIMIT이 양수면 그 값. 발표 모드에서 올린다)
+export const signupLimit = (env: Env) => (Number(env.SIGNUP_LIMIT) > 0 ? Math.floor(Number(env.SIGNUP_LIMIT)) : DEFAULT_SIGNUP_LIMIT)
 const PAGE = 200
 const MAX_DELETED = 2000
 const MAX_IDS = 20000
@@ -165,7 +166,7 @@ async function handleAuth(request: Request, env: Env, db: D1Db, path: string, or
 
   if (path === '/auth/signup') {
     const kIp = await sha256Hex(`signup|${ip}`)
-    const t = await recordFailure(db, kIp, now, SIGNUP_LIMIT)
+    const t = await recordFailure(db, kIp, now, signupLimit(env))
     if (t.lockedUntil > now) return fail(429, 'locked', '가입 시도가 너무 많아요. 잠시 뒤에 다시 해 주세요.', origin)
     const exists = await db.prepare('SELECT 1 AS x FROM users WHERE name_key = ?').bind(nk).first()
     if (exists) return fail(409, 'taken', '이미 쓰고 있는 이름이에요. 다른 이름으로 해 주세요.', origin)

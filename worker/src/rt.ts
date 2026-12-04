@@ -9,7 +9,8 @@ import type { D1Db, Env } from './types'
 //  - GET  /rt?ticket=… (Upgrade: websocket) : 티켓을 한 번 쓰고 허브(Durable Object)에 연결한다. 출처는 index.ts에서 이미 확인했다.
 //  - 「바뀌었다」 신호 보내기는 notify.ts.
 export const TICKET_TTL_MS = 30_000
-export const TICKET_PER_MINUTE = 20
+export const TICKET_PER_MINUTE = 20 // 환경변수 RT_TICKET_PER_MINUTE이 양수면 그 값(발표 모드)
+export const ticketPerMinute = (env: Env) => (Number(env.RT_TICKET_PER_MINUTE) > 0 ? Math.floor(Number(env.RT_TICKET_PER_MINUTE)) : TICKET_PER_MINUTE)
 export const isRtPath = (p: string) => p === '/rt' || p === '/rt/ticket'
 
 async function issueTicket(db: D1Db, userId: string, now: number): Promise<string> {
@@ -35,7 +36,7 @@ export async function handleRt(request: Request, env: Env, origin: string, deps:
       const a = await authenticate(db, request, now)
       if (!a) return fail(401, 'unauthorized', '다시 로그인해 주세요.', origin)
       const ip = request.headers.get('cf-connecting-ip') ?? 'unknown'
-      if (!(await windowAllowed(db, 'rt', ip, now, TICKET_PER_MINUTE))) return fail(429, 'rate_limited', '잠시 뒤에 다시 해 주세요.', origin)
+      if (!(await windowAllowed(db, 'rt', ip, now, ticketPerMinute(env)))) return fail(429, 'rate_limited', '잠시 뒤에 다시 해 주세요.', origin)
       return reply({ ok: true, ticket: await issueTicket(db, a.user.id, now), ttl: TICKET_TTL_MS / 1000 }, 200, origin)
     }
     // /rt: WebSocket 연결

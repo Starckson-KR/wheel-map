@@ -1,8 +1,10 @@
 import { TO } from '../nav'
 import { buildHash } from './intents'
 import { needsOutsideApp } from './outsideApp'
+import { isGenericPlace } from './handoff'
 import type { Understood } from './client'
 import type { AskAnswer, Topic } from './knowledge'
+import { turnSummary } from './lead'
 import type { ActionTarget, AnswerAction, AnswerEvent, AnswerFail, AppResult, Step, Turn } from './chatTypes'
 
 // 대화 상태를 다루는 순수 함수들(React·fetch 없음).
@@ -19,6 +21,40 @@ export function shouldUseEngine(r: Understood, ans: AskAnswer | null): boolean {
   if (!(ans?.found && ans.topic === topic && (PLACE_TOPICS as readonly string[]).includes(topic ?? ''))) return true
   // 앱 자료가 답하지 못하는 조건(24시간·야간·응급 등)이 있으면 장소 주제여도 엔진으로. 화장실은 개방시간 거르기가 있어 앱 자료로 둔다.
   return topic !== 'toilet' && needsOutsideApp(r.question)
+}
+
+// 대화 화면에서 이동(화면 바로 가기)으로 분류된 장소 찾기 질문을 앱 자료 카드로 답할지: 화장실 찾기(toilet_find)는 화장실 자료,
+// 저상버스(bus)는 정류장을 찾는 말일 때만 정류장 자료. 가는 길·도착 시간·앞 대화의 장소(「거기까지 버스로는?」)처럼 이동이 목적이면 이동 카드 그대로(null).
+const BUS_TRAVEL_RE = /가는|가려|갈래|갈려|갈수|가요|가나요|가면|까지|타고|도착|언제|몇\s*분|몇\s*번|노선|시간|거기|그곳|그리로/
+export function placeTopicOf(r: Understood): Topic | null {
+  if (r.source !== 'ai') return null
+  if (r.intent === 'toilet_find') return 'toilet'
+  if (r.intent !== 'bus') return null
+  if (BUS_TRAVEL_RE.test(r.question)) return null
+  const place = r.slots.place
+  if (place && !r.question.replace(/\s+/g, '').includes(place.replace(/\s+/g, ''))) return null // 앞 대화에서 이어받은 장소
+  return 'bus'
+}
+// 앱 자료로 장소를 찾을 질문이면 찾을 주제·검색어(분류가 장소 주제로 ask를 골랐거나, 위의 이동 의도). 아니면 null.
+export function placeAskOf(r: Understood): { topic?: string; query?: string } | null {
+  if (r.source !== 'ai') return null
+  if (r.intent === 'ask') return (PLACE_TOPICS as readonly string[]).includes(r.slots.topic ?? '') ? { topic: r.slots.topic, query: r.slots.query } : null
+  const topic = placeTopicOf(r)
+  return topic ? { topic } : null
+}
+
+// 앱 자료가 실제 장소를 찾았는가(고정 안내 카드 「저상버스 도착 정보」는 자료가 아니다)
+export const isPlaceData = (ans: AskAnswer | null): ans is AskAnswer =>
+  !!ans?.found && !!ans.topic && (PLACE_TOPICS as readonly string[]).includes(ans.topic) && ans.cards.length > 0 && ans.cards.every((c) => c.source !== '앱 안내')
+
+// 분류가 망 끊김·시간 초과·오류·한도로 실패해 키워드로 넘어갔는데 앱 자료도 못 찾았으면, 「잘 모르겠어요」(질문이 잘못된 줄 안다) 대신
+// 그 까닭의 실패 안내와 「다시 묻기」를 보인다. 다시 묻기는 분류를 건너뛰고 엔진으로 묻는다(retryLast). 키워드로 옮겨 갈 화면을 찾았으면 그대로 둔다.
+const CLASSIFY_FAILS: readonly string[] = ['offline', 'timeout', 'limit', 'error']
+export function classifyFailure(r: Understood, ans: AskAnswer | null): AnswerFail | null {
+  if (r.source !== 'keyword' || !r.reason || !CLASSIFY_FAILS.includes(r.reason)) return null
+  if (ans?.found) return null
+  if (r.intent !== 'ask' && r.intent !== 'unknown') return null
+  return r.reason as AnswerFail
 }
 
 // 홈 검색창을 누르거나 글을 칠 때 대화 화면을 열지. AI 검색이 꺼졌거나 답변 엔진이 꺼져 있다고 확인됐으면 열지 않고 홈에서 키워드 카드로 처리한다.
@@ -66,21 +102,25 @@ export const failTurn = (turn: Turn, reason: AnswerFail): Turn => ({ ...turn, ph
 
 export const appTurn = (id: number, q: string, result: AppResult, sent?: string): Turn => ({ ...newTurn(id, q, sent), phase: 'done', app: result })
 
-// 엔진이 답한 턴 가운데 본문이 있는 것만, 최근 2개
+// 끝난 턴 가운데 말할 거리가 있는 것만, 최근 2개: 엔진 답·되묻기, 앱 카드 턴(요약), 질문 흐름 턴(요약)
 export function historyOf(turns: Turn[]): { q: string; a: string }[] {
   const out: { q: string; a: string }[] = []
   for (const t of turns) {
-    if (t.phase !== 'done' || !t.final) continue
-    if (t.final.kind === 'answer' && t.final.answer) out.push({ q: t.sent ?? t.q, a: t.final.answer })
-    else if (t.final.kind === 'clarify' && t.final.clarify) out.push({ q: t.sent ?? t.q, a: t.final.clarify.question })
+    if (t.phase !== 'done') continue
+    const q = t.sent ?? t.q
+    if (t.final) {
+      if (t.final.kind === 'answer' && t.final.answer) out.push({ q, a: t.final.answer })
+      else if (t.final.kind === 'clarify' && t.final.clarify) out.push({ q, a: t.final.clarify.question })
+    } else {
+      const a = turnSummary(t)
+      if (a) out.push({ q, a })
+    }
   }
   return out.slice(-2)
 }
 
-// 목적지가 장소 이름이 아니라 종류 이름(병원·약국…)이면 길찾기 후보가 엉뚱한 곳(동물병원 등)으로 채워진다.
-// 그런 길찾기 버튼은 만들지 않는다(장소를 지어내지 않는다). worker/src/answerCore.ts에도 같은 걸러냄이 있다.
-export const GENERIC_PLACES: readonly string[] = ['병원', '종합병원', '큰병원', '의원', '약국', '학교', '은행', '마트', '시장', '관공서', '복지관', '편의점', '식당', '카페']
-export const isGenericPlace = (to: string | undefined): boolean => !!to && GENERIC_PLACES.includes(to.replace(/\s+/g, ''))
+// 종류 이름(병원·약국…) 걸러냄은 저상버스 주소(intents.ts)도 같이 써서 handoff.ts로 옮겼다(intents ↔ chat 순환 가져오기를 피함)
+export { GENERIC_PLACES, isGenericPlace } from './handoff'
 export const shownActions = (actions: AnswerAction[]): AnswerAction[] => actions.filter((a) => !(a.id === 'route' && isGenericPlace(a.to)))
 
 // 지도 시트의 자리 나누기: 전화가 아닌 앞 두 개는 두 칸 타일, 전화는 줄, 나머지는 그 아래 줄

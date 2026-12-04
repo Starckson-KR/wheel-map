@@ -4,7 +4,7 @@ import Icon from '../components/Icon'
 import { PressButton, RiseLi, Swap } from '../components/motionKit'
 import { useRiseOnce } from '../lib/useRiseOnce'
 import { FADE, FADE_OUT, SPRING } from '../lib/motionTokens'
-import DemoTools, { MockStrip } from '../components/DemoTools'
+import { MockStrip } from '../components/MockStrip'
 import ViewSettings from '../components/ViewSettings'
 import { DATA_SOURCES } from '../lib/dataSources'
 import DevAdmin from '../components/DevAdmin'
@@ -14,11 +14,11 @@ import { readDevReturn } from '../lib/devReturn'
 import SheetHandle from '../components/SheetHandle'
 import { loadBarriers } from '../lib/seed'
 import { TO, go } from '../lib/nav'
-import { EXTRA_TILES, FIXED_TILES, HOME_EXTRA_KEY, mineLines, parseHomeExtra, summarizeMine } from '../lib/homeSummary'
-import { useReports } from '../lib/reportStore'
+import { DEFAULT_LAST_TILE, EXTRA_TILES, FIXED_TILES, HOME_EXTRA_KEY, MINE_STEPS, latestMine, mineLines, parseHomeExtra, summarizeMine } from '../lib/homeSummary'
+import { FAN_ITEMS } from '../lib/tabs'
+import { STATUS_LABEL, useReports } from '../lib/reportStore'
 import { openGuide } from '../lib/usageGuide'
 import { confirmSheet, toast } from '../lib/uiStore'
-import { CountText } from '../components/CountUp'
 import AiSearch from '../components/AiSearch'
 import { loadPubDataset } from '../lib/publicLayers'
 import { pickCandidates } from '../lib/demoLarge'
@@ -26,8 +26,9 @@ import { Sentences } from '../components/Sentences'
 import { useXmas } from '../lib/useXmas'
 import { dismissXmasGift, tapStep, type TapState } from '../lib/xmas'
 import { prefersCalm } from '../lib/viewPrefs'
-import XmasSnow, { type SnowHandle } from '../components/XmasSnow'
-import XmasGift from '../components/XmasGift'
+import type { SnowHandle } from '../components/XmasSnow'
+import '../styles/xmas.css' // 눈·선물 상자를 따로 받게 바꿔도 CSS 순서가 그대로이도록 같은 자리에서 불러 둔다
+import { LazyDemoTools as DemoTools, LazyXmasGift as XmasGift, LazyXmasSnow as XmasSnow, preloadXmasHome } from '../components/lazyParts'
 import { Wordmark } from '../components/Wordmark'
 import { usePullRefresh } from '../components/usePullRefresh'
 import { WeatherLine } from '../components/WeatherBits'
@@ -217,6 +218,7 @@ export default function HomePage() {
   const [extraId, setExtraId] = useState<string | null>(() => parseHomeExtra(readExtra())?.id ?? null)
   const [picker, setPicker] = useState(false)
   const extra = parseHomeExtra(extraId)
+  const lastTile = extra ?? DEFAULT_LAST_TILE
   const saveExtra = (id: string | null) => {
     setExtraId(id)
     setPicker(false)
@@ -275,11 +277,15 @@ export default function HomePage() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const indRef = useRef<HTMLDivElement>(null)
-  const { refresh } = usePullRefresh({ scrollRef, bodyRef, indRef, onRefresh: () => setTick((t) => t + 1) })
+  usePullRefresh({ scrollRef, bodyRef, indRef, onRefresh: () => setTick((t) => t + 1) })
   // AI 검색의 「이용 안내」 결과도 사용법 슬라이드를 연다
   const openHelp = openGuide
 
   const mine = useMemo(() => mineLines(summarizeMine(reports, userId)), [reports, userId, tick])
+  const mineTotal = useMemo(() => reports.filter((r) => r.userId === userId).length, [reports, userId, tick])
+  const latest = useMemo(() => latestMine(reports, userId), [reports, userId, tick])
+  const latestId = latest?.report.seedId ?? latest?.report.barrierId
+  const latestPlace = (latestId && BARRIERS.find((b) => b.id === latestId)?.name) || latest?.report.type || ''
 
   // 크리스마스 「첫눈」: 켜짐 기간에 로고를 연달아 5번 누르면 눈이 내리고, 내리는 중에 한 번 더 누르면 그친다
   const xmas = useXmas()
@@ -294,6 +300,7 @@ export default function HomePage() {
   const tapRef = useRef<TapState>({ n: 0, t: 0 })
   useEffect(() => {
     if (!xmas.on) setSnow(false)
+    else preloadXmasHome() // 눈·선물 상자 묶음을 곧바로 받아 둔다(첫 화면 연출을 닫기 전에 준비되게)
   }, [xmas.on])
   const onLogoTap = (btn: HTMLButtonElement) => {
     if (!xmas.on) return
@@ -353,19 +360,33 @@ export default function HomePage() {
 
           <m.div className="hp-rest" layout="position" transition={SPRING.screen}>
 
-          <section className="hp-ask-wrap" aria-labelledby="h-q">
-            <h2 id="h-q" className="hp-q">어디가 불편하세요?</h2>
+          {/* 12/4: 「어디가 불편하세요?」 제목은 뺐다(검색창 안 글 「무엇이 필요하세요?」가 같은 일을 한다) */}
+          <section className="hp-ask-wrap" aria-label="무엇이 필요하세요?">
             <AiSearch onHelp={openHelp} home />
           </section>
 
-          <section className="hp-mine" aria-labelledby="h-mine">
-            <PressButton type="button" className="hp-mine-go" onClick={() => go('#/report?section=mine')}>
-              <span id="h-mine" className="hp-mine-t">내 제보</span>
-              <span id="h-mine-n" className="hp-mine-n"><CountText text={mine.big} /></span>
-              {mine.sub && <span className="hp-mine-s">{mine.sub}</span>}
-              <span className="hp-mine-chev" aria-hidden="true"><Icon name="chev" size={20} /></span>
-            </PressButton>
-            <button type="button" className="hp-mine-re" aria-label="내 제보 새로고침" onClick={refresh}><Icon name="refresh" size={20} /></button>
+          {/* 12/4 시안 A: 화면 폭 큰 「제보하기」 카드 + 가장 최근 내 제보의 처리 단계 점 줄(움직임 없음) */}
+          <section className="hp-mine" aria-label="제보">
+            <button type="button" className="hp-go" onClick={() => go(TO.newReport)}>
+              <span className="hp-go-ic" aria-hidden="true">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+              </span>
+              <span>
+                <span className="hp-go-t">제보하기</span>
+                <span className="hp-go-s">{FAN_ITEMS.filter((f) => f.type).map((f) => f.label).join(' · ')}</span>
+              </span>
+            </button>
+            <button type="button" className="hp-mine-go" onClick={() => go('#/report?section=mine')}>
+              <span id="h-mine" className="hp-mine-t">{latest ? `내 제보 ${mineTotal}건` : '내 제보'}</span>
+              {latest && (
+                <span className="hp-mine-dots" role="img" aria-label={latest.step >= 0 ? `처리 단계 ${MINE_STEPS}단계 중 ${latest.step + 1}단계` : '처리 단계 시작 전'}>
+                  {Array.from({ length: MINE_STEPS }, (_, i) => (
+                    <i key={i} className={i < latest.step ? '' : i === latest.step ? 'now' : 'off'} />
+                  ))}
+                </span>
+              )}
+              <span className="hp-mine-s">{latest ? `${latestPlace} · ${STATUS_LABEL[latest.report.status]}` : mine.big}</span>
+            </button>
           </section>
 
           <section className="hp-svc" aria-labelledby="h-svc">
@@ -382,27 +403,20 @@ export default function HomePage() {
                   </PressButton>
                 </RiseLi>
               ))}
-              {/* 여섯 번째 칸: 고르거나 비우면 이전 칸은 작아지며 사라지고 새 칸이 살짝 커지며 나타난다 */}
+              {/* 네 번째 칸: 「편집」에서 고른 칸, 고르지 않았으면 「담당 기관」. 바뀌면 이전 칸은 작아지며 사라지고 새 칸이 살짝 커지며 나타난다 */}
               <RiseLi key={'extra' + tick} className="hp-tile-slot" first={riseTiles || tick > 0} i={FIXED_TILES.length}>
                 <AnimatePresence mode="popLayout" initial={false}>
                   <m.div
-                    key={extra?.id ?? 'add'}
+                    key={lastTile.id}
                     className="hp-tile-swap"
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1, transition: { scale: SPRING.screen, opacity: FADE } }}
                     exit={{ opacity: 0, scale: 0.94, transition: FADE_OUT }}
                   >
-                    {extra ? (
-                      <PressButton type="button" className="hp-tile" onClick={() => openTile(extra.to)}>
-                        <span className="hp-tile-ic"><Icon name={extra.icon} size={26} /></span>
-                        <span className="hp-tile-t">{extra.label}</span>
-                      </PressButton>
-                    ) : (
-                      <PressButton type="button" className="hp-tile hp-tile-add" aria-haspopup="dialog" onClick={() => setPicker(true)}>
-                        <span className="hp-tile-ic"><Icon name="plus" size={26} /></span>
-                        <span className="hp-tile-t">추가</span>
-                      </PressButton>
-                    )}
+                    <PressButton type="button" className="hp-tile" onClick={() => openTile(lastTile.to)}>
+                      <span className="hp-tile-ic"><Icon name={lastTile.icon} size={26} /></span>
+                      <span className="hp-tile-t">{lastTile.label}</span>
+                    </PressButton>
                   </m.div>
                 </AnimatePresence>
               </RiseLi>
@@ -432,11 +446,10 @@ export default function HomePage() {
         {picker && (
           <ListSheet
             key="extra"
-            title="여섯 번째 칸"
-            items={EXTRA_TILES.map(({ id, icon, label }) => ({ id, icon, label }))}
-            selectedId={extra?.id}
-            onPick={saveExtra}
-            onClear={extra ? () => saveExtra(null) : undefined}
+            title="네 번째 칸"
+            items={[DEFAULT_LAST_TILE, ...EXTRA_TILES].map(({ id, icon, label }) => ({ id, icon, label }))}
+            selectedId={lastTile.id}
+            onPick={(id) => saveExtra(id === DEFAULT_LAST_TILE.id ? null : id)}
             onClose={() => setPicker(false)}
           />
         )}

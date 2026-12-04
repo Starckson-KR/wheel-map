@@ -2,23 +2,13 @@ import Icon from '../Icon'
 import { leaveChat } from '../../lib/aiSearch/leave'
 import { targetFor } from '../../lib/aiSearch/intents'
 import type { MovableIntent, Slots } from '../../lib/aiSearch/intents'
-import type { Topic } from '../../lib/aiSearch/knowledge'
+import { TOPIC_LABEL } from '../../lib/aiSearch/lead'
 import type { AppResult } from '../../lib/aiSearch/chatTypes'
 import { WeatherAnswer } from '../WeatherBits'
 
 // 앱 기능으로 답한 결과의 안쪽 내용. 홈 결과 카드와 대화 말풍선이 같이 쓴다(바깥 틀은 부르는 쪽이 그린다).
 const SLOT_NAME = { type: '종류', place: '장소', from: '출발', to: '도착' } as const
 type ShownSlot = keyof typeof SLOT_NAME
-
-const TOPIC_LABEL: Record<Topic, string> = {
-  benefit: '혜택·행사',
-  toilet: '장애인화장실',
-  facility: '편의시설',
-  voucher: '상품권 가맹점',
-  bus: '버스 정류장',
-  agency: '담당 기관',
-  howto: '제보·이용 방법',
-}
 
 /** onRoute: 길찾기를 화면 이동 없이 이어 받을 때(지도 시트) */
 export default function AppResultView({ result, onHelp, onRoute }: { result: AppResult; onHelp: () => void; onRoute?: (to: string | null, from: string | null) => void }) {

@@ -38,6 +38,10 @@ export interface Env {
   ANSWER_PER_MINUTE?: string // IP별 분당 횟수(없으면 5)
   ANSWER_DAILY_LIMIT?: string // 메모리 하루 상한(없으면 200). 실제 지출 상한은 아래 D1 기준
   ANSWER_DAILY_CAP?: string // D1 하루 상한, 한국 시간 날짜 기준(없으면 100)
+  // 카드 위 AI 한마디(POST /lead, 웹 검색 없음): ANSWER_ENABLED='1'과 함께 켜지고, '0'이면 꺼진다.
+  LEAD_ENABLED?: string
+  LEAD_PER_MINUTE?: string // IP별 분당 횟수(없으면 10)
+  LEAD_DAILY_LIMIT?: string // 메모리 하루 상한(없으면 300)
   ALLOWED_ORIGINS?: string
   RATE_PER_MINUTE?: string
   DAILY_LIMIT?: string
@@ -55,4 +59,7 @@ export interface Env {
   TRANSIT_RELAY_SECRET?: string
   // 날씨 중계: IP별 분당 요청 수(없으면 30)
   WEATHER_PER_MINUTE?: string
+  // 가입 시도 IP당 10분 상한(없으면 20), 실시간 연결 티켓 IP당 분당(없으면 20). 발표 모드에서만 올린다.
+  SIGNUP_LIMIT?: string
+  RT_TICKET_PER_MINUTE?: string
 }

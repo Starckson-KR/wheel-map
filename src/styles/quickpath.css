@@ -1,6 +1,7 @@
 /* 급할 때 바로: 대화 턴 맨 위의 바로 하기 버튼(응급·위협은 눈에 띄게, 나머지는 보통) */
 .qp { display: flex; flex-direction: column; gap: var(--s-2); width: min(330px, 100%); }
-.bm.ac-root .qp-btn {
+.bm.ac-root .qp-btn,
+.hp-ai-card .qp-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -18,9 +19,15 @@
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--t-press) var(--ease-out);
 }
-.bm.ac-root .qp-alert { background: var(--danger); color: #fff; }
-.bm.ac-root .qp-normal { background: var(--primary-weak); color: var(--ac-link); }
+.bm.ac-root .qp-alert,
+.hp-ai-card .qp-alert { background: var(--danger); color: #fff; }
+.bm.ac-root .qp-normal,
+.hp-ai-card .qp-normal { background: var(--primary-weak); color: var(--ac-link, var(--blue-700)); }
 .qp-btn svg { flex: none; }
-.bm.ac-root .qp-btn:active { transform: scale(0.97); }
-.bm.ac-root .qp-btn:focus-visible { box-shadow: var(--focus-ring); outline: none; }
+.bm.ac-root .qp-btn:active,
+.hp-ai-card .qp-btn:active { transform: scale(0.97); }
+.bm.ac-root .qp-btn:focus-visible,
+.hp-ai-card .qp-btn:focus-visible { box-shadow: var(--focus-ring); outline: none; }
 .ac-sheet .qp { width: 100%; }
+/* 홈 결과 카드(AI 검색 꺼짐·엔진 꺼짐일 때)에도 같은 모양으로 맨 위에 */
+.hp-ai-card .qp { width: 100%; margin-bottom: var(--s-3); }

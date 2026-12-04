@@ -220,7 +220,7 @@ export default function TabBar({ page }: { page: PageId }) {
             {page === t.page && <m.span layoutId="tabbar-ind" className="tabbar-ind" transition={SPRING.quick} aria-hidden="true" />}
             {/* 누르면 아이콘이 작아졌다가 손을 뗄 때 살짝 튕겨 돌아온다(B3). 움직임 때문에 초점을 받을 수 있어 감추지 않고(그림은 감춰져 있다) 버튼으로 넘긴다 */}
             <m.span className="tb-ic" tabIndex={-1} whileTap={{ scale: 0.82 }} transition={SPRING.pop} onFocus={(e) => e.currentTarget.closest('button')?.focus({ preventScroll: true })}>
-              <Icon name={t.icon} size={22} />
+              <Icon name={t.icon} size={24} />
             </m.span>
             <span>{t.label}</span>
           </button>

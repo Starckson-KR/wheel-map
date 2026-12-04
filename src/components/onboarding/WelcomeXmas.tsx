@@ -307,7 +307,7 @@ export default function WelcomeXmas({ onStart }: { onStart: () => void }) {
       </div>
       <div className="ob-body ob-welcome ob-x">
         <span className="ob-x-iconbox">
-          <img className="ob-welcome-icon" ref={iconRef} src={`${import.meta.env.BASE_URL}icons/icon-512.png`} alt="" width={160} height={160} />
+          <img className="ob-welcome-icon" ref={iconRef} src={`${import.meta.env.BASE_URL}icons/welcome-icon-512.webp`} alt="" width={160} height={160} />
           <svg className="ob-x-hat" ref={hatRef} viewBox="0 0 100 80" aria-hidden="true" focusable="false">
             <path fill="#d8392f" d="M16 60C18 34 38 10 58 12c16 2 28 18 30 36-8-8-14-12-20-12 4 8 8 16 10 24Z" />
             <path fill="#a9241c" d="M58 12c16 2 28 18 30 36-8-8-14-12-20-12-2-10-6-18-10-24Z" />

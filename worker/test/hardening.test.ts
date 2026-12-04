@@ -100,3 +100,60 @@ test('날씨 분당 한도: WEATHER_PER_MINUTE로 바꿀 수 있고, 없으면 3
   for (let i = 0; i < 30; i++) assert.notEqual((await b.call('GET', '/weather')).status, 429)
   assert.equal((await b.call('GET', '/weather')).status, 429)
 })
+
+// ---- 발표 모드: IP 기준 제한은 환경변수가 없으면 평소 값, 있으면 그 값 ----
+const nonsenseAsk = (a: ReturnType<typeof setup>, path: string, ip: string) => a.call('POST', path, { json: { question: 'ㄱㄴ' }, ip })
+
+test('가입 IP 한도: SIGNUP_LIMIT 없으면 20번째 시도에서 잠그고, 값이 있으면 그 값', async () => {
+  const a = setup()
+  const st: number[] = []
+  for (let i = 0; i < 20; i++) st.push((await a.call('POST', '/auth/signup', { json: { name: `가${i}`, pin: '1234' }, ip: '7.7.7.1' })).status)
+  assert.ok(st.slice(0, 19).every((s) => s === 200))
+  assert.equal(st[19], 429)
+  const b = setup({ SIGNUP_LIMIT: '3' })
+  const sb: number[] = []
+  for (let i = 0; i < 3; i++) sb.push((await b.call('POST', '/auth/signup', { json: { name: `나${i}`, pin: '1234' }, ip: '7.7.7.2' })).status)
+  assert.deepEqual(sb, [200, 200, 429])
+  const c = setup({ SIGNUP_LIMIT: '100' })
+  for (let i = 0; i < 30; i++) assert.equal((await c.call('POST', '/auth/signup', { json: { name: `다${i}`, pin: '1234' }, ip: '7.7.7.3' })).status, 200)
+})
+
+test('가입·티켓 한도 읽기: 값이 없거나 잘못되면 평소 값', async () => {
+  const { signupLimit, DEFAULT_SIGNUP_LIMIT } = await import('../src/account.ts')
+  const { ticketPerMinute, TICKET_PER_MINUTE } = await import('../src/rt.ts')
+  for (const bad of [undefined, '', '0', '-5', 'abc']) {
+    assert.equal(signupLimit({ SIGNUP_LIMIT: bad } as never), DEFAULT_SIGNUP_LIMIT)
+    assert.equal(ticketPerMinute({ RT_TICKET_PER_MINUTE: bad } as never), TICKET_PER_MINUTE)
+  }
+  assert.equal(DEFAULT_SIGNUP_LIMIT, 20)
+  assert.equal(TICKET_PER_MINUTE, 20)
+  assert.equal(signupLimit({ SIGNUP_LIMIT: '100' } as never), 100)
+  assert.equal(ticketPerMinute({ RT_TICKET_PER_MINUTE: '60' } as never), 60)
+})
+
+test('질문 분류 분당 한도: RATE_PER_MINUTE 없으면 10, 있으면 그 값', async () => {
+  const a = setup()
+  const st: number[] = []
+  for (let i = 0; i < 11; i++) st.push((await nonsenseAsk(a, '/', '7.7.8.1')).status)
+  assert.ok(st.slice(0, 10).every((s) => s !== 429))
+  assert.equal(st[10], 429)
+  const b = setup({ RATE_PER_MINUTE: '13', DAILY_LIMIT: '777' })
+  const sb: number[] = []
+  for (let i = 0; i < 14; i++) sb.push((await nonsenseAsk(b, '/', '7.7.8.2')).status)
+  assert.ok(sb.slice(0, 13).every((s) => s !== 429))
+  assert.equal(sb[13], 429)
+})
+
+test('AI 답변 분당 한도: ANSWER_PER_MINUTE 없으면 5, 있으면 그 값', async () => {
+  const base = { ANSWER_ENABLED: '1', ANTHROPIC_API_KEY: 'test-key' }
+  const a = setup(base)
+  const st: number[] = []
+  for (let i = 0; i < 6; i++) st.push((await nonsenseAsk(a, '/answer', '7.7.9.1')).status)
+  assert.ok(st.slice(0, 5).every((s) => s !== 429))
+  assert.equal(st[5], 429)
+  const b = setup({ ...base, ANSWER_PER_MINUTE: '8', ANSWER_DAILY_LIMIT: '399' })
+  const sb: number[] = []
+  for (let i = 0; i < 9; i++) sb.push((await nonsenseAsk(b, '/answer', '7.7.9.2')).status)
+  assert.ok(sb.slice(0, 8).every((s) => s !== 429))
+  assert.equal(sb[8], 429)
+})

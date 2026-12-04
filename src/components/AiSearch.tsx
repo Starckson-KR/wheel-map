@@ -12,6 +12,7 @@ import { MAX_QUESTION_CHARS, cleanQuestion, hasPersonalInfo } from '../lib/aiSea
 import { Sentences } from './Sentences'
 import AppResultView from './aiChat/AppResultView'
 import ChatScreen from './aiChat/ChatScreen'
+import QuickCards from './aiChat/QuickCards'
 
 // 홈 검색창: 질문을 쓰면 알맞은 화면을 「안내」한다. 자동으로 이동하지 않고, 사용자가 버튼을 눌러야 이동한다.
 // 앱 기능으로 풀리는 질문은 아래 결과 카드로, 공공 사이트에서 찾아야 하는 질문은 대화 화면(ChatScreen)으로 간다.
@@ -174,6 +175,8 @@ export default function AiSearch({ onHelp }: { onHelp: () => void; home?: boolea
         )}
         {st.kind === 'done' && (
           <div className="hp-ai-card">
+            {/* 119·112 같은 급한 말이면 분류·엔진과 상관없이 맨 위에 빨간 카드(대화 화면과 같은 판별) */}
+            <QuickCards question={st.r.question} />
             {/* 키워드로 넘어간 까닭은 홈 카드에서만 알린다 */}
             {reason && (
               <p className="hp-ai-meta">

@@ -1,5 +1,5 @@
 import { TO } from '../nav'
-import { placeFromQuery, typeFromQuery, withQuery } from './handoff'
+import { isGenericPlace, placeFromQuery, typeFromQuery, withQuery } from './handoff'
 
 // AI 검색창의 의도 목록과 이동 대상. 모델은 이 목록의 id만 고를 수 있고, 주소와 안내 문구는 모두 여기(앱)에 고정돼 있다.
 export const AI_INTENTS = ['report_new', 'receipt_lookup', 'my_reports', 'route', 'bus', 'progress', 'my_score', 'agency', 'alerts', 'help', 'toilet_find', 'ask', 'weather', 'unknown'] as const
@@ -64,11 +64,19 @@ const RANK_RE = /등수|몇\s*등|\d\s*등|순위|랭킹|위예요|위에요/
 
 export type Target = { intent: MovableIntent; label: string; hash: string | null; note?: string }
 
+// 저상버스 화면의 도착지로 채울 장소. 검증을 못 넘거나 종류 이름(병원·약국…)이면 null(채우지 않는다)
+export function busPlace(slots: Slots = {}): string | null {
+  const p = placeFromQuery(slots.place)
+  return p && !isGenericPlace(p) ? p : null
+}
+
 // 이동 주소에 검증된 빈칸을 쿼리로 더한다. 허용 밖 값은 버리므로 쿼리가 없으면 기본 주소 그대로다.
 export function buildHash(intent: MovableIntent, slots: Slots = {}): string | null {
   const base = HASH[intent]
   if (base === null) return null
   if (intent === 'report_new') return withQuery(base, { type: typeFromQuery(slots.type) ?? undefined })
+  // 저상버스: 물은 장소를 도착지로 채워 연다(길찾기와 같은 to. 경로 계산은 하지 않고 도착 검색칸만 채운다)
+  if (intent === 'bus') return withQuery(base, { to: busPlace(slots) ?? undefined })
   if (intent === 'route') {
     const from = placeFromQuery(slots.from) ?? undefined
     const to = placeFromQuery(slots.to) ?? undefined
@@ -90,6 +98,10 @@ export function noteFor(intent: MovableIntent, slots: Slots = {}): string | unde
   const h = buildHash(intent, slots)
   if (h === null) return undefined
   if (intent === 'toilet_find') return '장애인화장실이 표시된 지도를 열어요'
+  if (intent === 'bus') {
+    const to = busPlace(slots)
+    return to ? `도착 ${withRo(to)} 저상버스 길찾기를 열어요` : undefined
+  }
   if (intent === 'report_new') {
     const t = typeFromQuery(slots.type)
     return t ? `${t} 유형으로 제보 화면을 열어요` : undefined

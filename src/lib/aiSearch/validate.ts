@@ -35,6 +35,10 @@ export function cleanQuestion(raw: string): string {
   return maskPersonal(stripControl(raw)).slice(0, MAX_QUESTION_CHARS)
 }
 
+// 분류에 넘기는 앞 대화 한 줄: 제어문자 제거 → 개인정보 가리기 → 160자
+export const MAX_CONTEXT_CHARS = 160
+export const cleanContext = (raw: string): string => maskPersonal(stripControl(raw)).slice(0, MAX_CONTEXT_CHARS)
+
 // 유형 값이 질문의 낱말로 뒷받침되는지 본다(모델이 엉뚱한 유형을 고르는 경우를 걸러 낸다). 앱 유형 목록 12개 기준.
 const TYPE_HINTS: Record<string, RegExp> = {
   '계단·턱': /계단|턱|단차/,
@@ -64,11 +68,13 @@ function cleanSlot(v: unknown): string | null {
 }
 
 // 빈칸 검증: 허용 키만, 길이·문자 검사. type은 앱의 제보 유형 목록에 있는 값만, 나머지는 사용자가 쓴 글에 실제로 있는 구절만.
-export function verifySlots(intent: AiIntent, given: unknown, question: string): Slots {
+// place·from·to는 질문 또는 앞 대화 요약(context)에 있으면 통과한다(「거기까지 버스로는?」). 나머지는 질문만 본다.
+export function verifySlots(intent: AiIntent, given: unknown, question: string, context = ''): Slots {
   const out: Slots = {}
   if (!given || typeof given !== 'object' || Array.isArray(given)) return out
   const g = given as Record<string, unknown>
   const q = compact(question)
+  const qc = context ? q + compact(context) : q
   for (const k of SLOT_KEYS[intent] as readonly SlotKey[]) {
     const raw = g[k]
     if (k === 'topic') {
@@ -82,7 +88,7 @@ export function verifySlots(intent: AiIntent, given: unknown, question: string):
       continue
     }
     const v = cleanSlot(raw)
-    if (v && q.includes(compact(v))) out[k] = v
+    if (v && (k === 'place' || k === 'from' || k === 'to' ? qc : q).includes(compact(v))) out[k] = v
   }
   if (out.from && out.to && out.from === out.to) {
     delete out.from
@@ -93,7 +99,7 @@ export function verifySlots(intent: AiIntent, given: unknown, question: string):
 
 // Worker 응답 전체를 검증한다. 형식이 깨졌거나(null) Worker가 실패를 알린 경우 호출한 쪽이 키워드 폴백을 쓴다.
 // 허용 목록 밖 의도는 unknown, 신뢰도가 0.3 미만이어도 unknown.
-export function verifyResponse(body: unknown, question: string): Verified | null {
+export function verifyResponse(body: unknown, question: string, context = ''): Verified | null {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null
   const b = body as Record<string, unknown>
   if (b.ok !== true || b.fallback === true) return null
@@ -101,5 +107,5 @@ export function verifyResponse(body: unknown, question: string): Verified | null
   const intent: AiIntent = isIntent(b.intent) ? b.intent : 'unknown'
   const c = typeof b.confidence === 'number' && Number.isFinite(b.confidence) ? Math.min(1, Math.max(0, b.confidence)) : 0.5
   if (intent === 'unknown' || c < 0.3) return { intent: 'unknown', slots: {}, confidence: c }
-  return { intent, slots: verifySlots(intent, b.slots, question), confidence: c }
+  return { intent, slots: verifySlots(intent, b.slots, question, context), confidence: c }
 }

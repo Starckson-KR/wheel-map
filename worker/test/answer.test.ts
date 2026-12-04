@@ -817,3 +817,46 @@ test('출처 이름: 새 공공 의료 사이트는 첫 화면의 기관 이름 
   assert.equal(siteOf('https://www.nfa.go.kr/')?.name, '소방청')
   assert.equal(siteOf('https://www.hira.or.kr/main.do')?.name, '건강보험심사평가원')
 })
+
+// ---- 12/3 높음 수정: 응급 119·112(다-10·다-11) ----
+const EGEN = 'https://www.e-gen.or.kr/egen/egenmain.do'
+test('응급: 지시문에 119·112를 먼저 안내하는 규칙이 있다', () => {
+  const s = buildAnswerSystem()
+  assert.ok(s.includes('[응급'), '응급 절')
+  assert.ok(s.includes('지금 바로 119에 전화하세요.') && s.includes('{"id":"call","phone":"119"}'))
+  assert.ok(s.includes('지금 바로 112에 신고하세요.') && s.includes('{"id":"call","phone":"112"}'))
+  assert.ok(s.includes('가슴 통증') && s.includes('되묻지도 않는다'))
+})
+test('응급: 119·112 전화는 출처에 없어도 허용, 다른 번호는 여전히 출처에 있을 때만', () => {
+  assert.deepEqual(cleanActions([{ id: 'call', phone: '119' }, { id: 'call', phone: '112' }, { id: 'call', phone: '062-570-0336' }], new Set()), [{ id: 'call', phone: '119' }, { id: 'call', phone: '112' }])
+})
+test('응급: 본문이 119를 말하면 출처 조각에 119가 없어도 119 버튼을 맨 앞에 붙인다(「피가 안 멈춰요」)', () => {
+  const cite = { url: EGEN, title: '응급처치', citedText: '깨끗한 천으로 상처를 압박' }
+  const r = assembleAnswer({ need: '', answerText: '지금 바로 119에 신고하세요. 깨끗한 천으로 상처를 눌러요.', tail: '{"kind":"answer","actions":[{"id":"agency"}]}', citations: [cite], searched: true })
+  assert.equal(r.kind, 'answer')
+  assert.deepEqual(r.actions, [{ id: 'call', phone: '119' }, { id: 'agency' }])
+  // 모델이 준 119는 겹치지 않는다
+  const r2 = assembleAnswer({ need: '', answerText: '지금 바로 119에 전화하세요. 천으로 눌러요.', tail: '{"kind":"answer","actions":[{"id":"call","phone":"119"}]}', citations: [cite], searched: true })
+  assert.deepEqual(r2.actions, [{ id: 'call', phone: '119' }])
+})
+test('응급: 119 버튼과 출처에 있는 병원 번호 버튼을 같이 붙인다(「가슴이 너무 아파요」)', () => {
+  const cite = { url: EGEN, title: '응급실', citedText: '광주현대병원 062-570-0336' }
+  const text = '지금 바로 119에 전화하세요. 가까운 응급실은 광주현대병원이고 전화는 062-570-0336이에요.'
+  const r = assembleAnswer({ need: '', answerText: text, tail: '{"kind":"answer"}', citations: [cite], searched: true })
+  assert.deepEqual(r.actions, [{ id: 'call', phone: '119' }, { id: 'call', phone: '062-570-0336' }])
+})
+test('응급: 「112개 정류장」「119번 버스」 같은 숫자는 전화 버튼이 아니다', () => {
+  const cite = { url: GJTSC, title: 't', citedText: '정류장 112개' }
+  const r = assembleAnswer({ need: '', answerText: '북구에는 저상버스 정류장이 112개 있어요. 119번 버스도 다녀요.', tail: '{"kind":"answer"}', citations: [cite], searched: true })
+  assert.deepEqual(r.actions, [])
+})
+test('응급: 출처를 못 찾아도 응급 첫 문장과 119 버튼은 남기고 나머지 본문은 버린다', () => {
+  const r = assembleAnswer({ need: '', answerText: '지금 바로 119에 전화하세요. 출처 없는 문장이에요.', tail: '{"kind":"not_found"}', citations: [], searched: true })
+  assert.deepEqual([r.kind, r.answer, r.sources.length], ['answer', '지금 바로 119에 전화하세요.', 0])
+  assert.deepEqual(r.actions, [{ id: 'call', phone: '119' }])
+  const t = assembleAnswer({ need: '', answerText: '지금 바로 112에 신고하세요.', tail: '{"kind":"answer"}', citations: [], searched: false })
+  assert.deepEqual([t.kind, t.actions], ['answer', [{ id: 'call', phone: '112' }]])
+  // 응급 첫 문장이 아니면 예전처럼 not_found
+  const n = assembleAnswer({ need: '', answerText: '병원은 여기예요.', tail: '{"kind":"answer"}', citations: [], searched: true })
+  assert.equal(n.kind, 'not_found')
+})

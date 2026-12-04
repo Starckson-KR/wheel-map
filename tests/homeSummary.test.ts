@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { summarizeMine, mineLines, parseHomeExtra, EXTRA_TILES, FIXED_TILES } from '../src/lib/homeSummary.ts'
+import { summarizeMine, mineLines, parseHomeExtra, latestMine, EXTRA_TILES, FIXED_TILES, DEFAULT_LAST_TILE, HOME_TILE_MAX, MINE_STEPS } from '../src/lib/homeSummary.ts'
 import { TAB_ITEMS } from '../src/lib/tabs.ts'
 import { TAB_ORDER } from '../src/lib/motionTokens.ts'
 import { TO, parseHash } from '../src/lib/nav.ts'
@@ -37,15 +37,32 @@ test('내 제보 요약: 처리 중이 없어도 제보가 있으면 숫자를 �
   assert.deepEqual(mineLines(s), { big: '0건 처리 중', sub: '확인 대기 0 · 고쳐짐 1' })
 })
 
-test('자주 쓰는 서비스: 고정 5칸, 6번째 후보는 중복 없이 고정 칸과 겹치지 않는다', () => {
-  assert.equal(FIXED_TILES.length, 5)
-  const ids = [...FIXED_TILES, ...EXTRA_TILES].map((t) => t.id)
+test('자주 쓰는 서비스: 고정 3칸 + 마지막 칸(기본 담당 기관) = 4칸, 후보는 중복 없이 고정 칸과 겹치지 않는다', () => {
+  assert.equal(FIXED_TILES.length + 1, HOME_TILE_MAX)
+  assert.equal(HOME_TILE_MAX, 4)
+  assert.deepEqual([...FIXED_TILES, DEFAULT_LAST_TILE].map((t) => t.label), ['길찾기', '혜택알림', '접수번호 찾기', '담당 기관'])
+  assert.equal(FIXED_TILES.some((t) => t.id === 'report'), false) // 「제보」는 위 「제보하기」 카드와 겹쳐 뺐다
+  const ids = [...FIXED_TILES, DEFAULT_LAST_TILE, ...EXTRA_TILES].map((t) => t.id)
   assert.equal(new Set(ids).size, ids.length)
   assert.equal(FIXED_TILES.find((t) => t.id === 'receipt')?.to, '#/report?section=receipt')
   assert.equal(FIXED_TILES.find((t) => t.id === 'route')?.to, TO.route)
+  assert.equal(DEFAULT_LAST_TILE.to, TO.agency)
 })
 
-test('6번째 칸 저장값: 목록에 있는 것만 인정', () => {
+test('홈 내 제보 점 줄: 가장 최근 내 제보의 단계(확인 완료~재확인 5칸), 단계 밖이면 -1, 없으면 null', () => {
+  const L = (userId: string, status: string, createdAt: string) => ({ userId, status, createdAt }) as { userId: string; status: never; createdAt: string }
+  assert.equal(MINE_STEPS, 5)
+  assert.equal(latestMine([], 'u1'), null)
+  const list = [L('u1', 'rechecked', '2026-11-01'), L('u1', 'resolved', '2026-11-20'), L('u2', 'pending', '2026-12-01')]
+  assert.deepEqual(latestMine(list, 'u1'), { report: list[1], step: 3 })
+  assert.equal(latestMine([L('u1', 'filed', '2026-12-01')], 'u1')?.step, 1)
+  assert.equal(latestMine([L('u1', 'assigned', '2026-12-01')], 'u1')?.step, 1)
+  assert.equal(latestMine([L('u1', 'pending', '2026-12-01')], 'u1')?.step, -1)
+  assert.equal(latestMine([L('u1', 'rejected', '2026-12-01')], 'u1')?.step, -1)
+  assert.equal(latestMine(list, 'u3'), null)
+})
+
+test('마지막 칸 저장값: 목록에 있는 것만 인정', () => {
   assert.equal(parseHomeExtra('progress')?.label, '개선 현황')
   assert.equal(parseHomeExtra('bus'), null) // 지운 「저상버스 도착」 칸: 예전에 골랐어도 비워진다
   assert.equal(parseHomeExtra('route'), null)

@@ -61,6 +61,7 @@ export type Turn = {
   final?: AnswerFinal // 엔진이 답한 턴
   app?: AppResult // 앱 기능으로 답한 턴(대화 안에서 친 질문이 이동 의도 등일 때)
   flow?: FlowTurn // 미리 만든 질문 흐름으로 답한 턴(AI 호출 없음)
+  lead?: { text: string; at: number } // 앱 카드 앞에 붙는 AI 한마디(at = 받은 시각 ms, 글자 흐름의 기준)
   fail?: AnswerFail // phase가 failed일 때
 }
 

@@ -18,8 +18,11 @@ export const isTopic = (v: unknown): v is Topic => typeof v === 'string' && (TOP
 
 export type Card = { id: string; title: string; answer: string; meta?: string; source: string; sourceUrl?: string; lat?: number; lng?: number }
 export type Go = { label: string; hash: string }
-export type AskAnswer = { topic: Topic | null; cards: Card[]; total: number; go: Go[]; found: boolean }
+// near: 카드 거리의 기준(「내 위치」, 「북구청 정류장」). 거리를 재지 않았으면 없다.
+export type AskAnswer = { topic: Topic | null; cards: Card[]; total: number; go: Go[]; found: boolean; near?: string }
 export type LatLng = { lat: number; lng: number }
+// 거리를 잴 기준점. label이 있으면 카드 거리 앞에 「○○에서」를 붙인다(내 위치면 없음). key: 기준이 된 정류장 이름(같은 이름 정류장은 거리를 쓰지 않는다)
+type Origin = LatLng & { label?: string; key?: string }
 
 export type KnowledgeData = {
   benefits?: Benefit[]
@@ -183,7 +186,8 @@ const dedupeCards = (cards: Card[]): Card[] => {
 const known = (v: string) => !!v && v !== '확인 필요' && !v.startsWith('TODO')
 
 // 질문 속 장소 낱말(OO동·OO대·OO로 …)이 자료의 이름·주소에 실제로 있으면 그 자료만 남긴다. 어느 자료에도 없거나 거의 전부에 있으면 걸러 내지 않는다.
-const PLACE_RE = /^[가-힣0-9]{2,}(동|구|길|역|대|대학교|대학|시장|공원|구청|청사|센터|병원|아파트|마을|단지|사거리|터미널|교)$|^[가-힣0-9]{2,}(대로|로)$/
+// 「북구청·동구청」처럼 한 글자 + 구청도 장소다.
+const PLACE_RE = /^[가-힣0-9]{2,}(동|구|길|역|대|대학교|대학|시장|공원|구청|청사|센터|병원|아파트|마을|단지|사거리|터미널|교)$|^[가-힣0-9]{2,}(대로|로)$|^[가-힣]구청$/
 const NOT_PLACE = new Set(['교환대', '접수대', '안내대', '세면대', '계산대', '진열대', '승강대', '경사로', '아파트', '대학교', '복지센터', '진입로', '접근로', '미끄럼방지', '엘리베이터', '이용할수', '갈수있는', '인도', '차도'])
 export function placeWords(question: string): string[] {
   const out: string[] = []
@@ -196,7 +200,7 @@ export function placeWords(question: string): string[] {
   return out
 }
 // 동·역·대학·병원 이름처럼 분명한 장소 낱말이 자료 어디에도 없으면, 엉뚱한 곳을 보여 주지 않고 결과를 비운다.
-const STRICT_PLACE_RE = /^[가-힣0-9]{2,}(동|역|대|대학교|대학|병원|시장|공원|구청|아파트|센터)$/
+const STRICT_PLACE_RE = /^[가-힣0-9]{2,}(동|역|대|대학교|대학|병원|시장|공원|구청|아파트|센터)$|^[가-힣]구청$/
 function placeFilter<T>(items: T[], question: string, text: (t: T) => string): T[] {
   let cur = items
   for (const w of placeWords(question)) {
@@ -206,6 +210,60 @@ function placeFilter<T>(items: T[], question: string, text: (t: T) => string): T
   }
   return cur
 }
+
+// ---------- 「○○ 근처」의 기준 장소 ----------
+// 「북구청 근처」「전남대 후문 근처」「북구청에서 가까운」의 ○○(한 낱말, 앞 낱말과 붙인 두 낱말). 내 위치를 뜻하는 말(내·여기…)은 뺀다.
+const NEAR_CUE_RE = /^(근처|주변|부근|인근|옆|앞|건너편|맞은편)/
+const ATTACHED_NEAR_RE = /^([가-힣a-z0-9]{2,}?)(근처|주변|부근|인근)$/
+const SELF_WORDS = new Set(['내', '제', '나', '저', '여기', '여기서', '요기', '이', '이곳', '거기', '그곳', '지금', '현재', '바로', '우리', '이근방', '집앞'])
+function nearTargets(question: string): string[] {
+  const ws = question.toLowerCase().trim().split(/\s+/).map((w) => w.replace(/[^가-힣a-z0-9]/g, '')).filter(Boolean)
+  const out: string[] = []
+  const add = (prev: string | undefined, word: string) => {
+    const one = stripJosa(word)
+    if (!one || SELF_WORDS.has(word) || SELF_WORDS.has(one)) return
+    if (prev && !SELF_WORDS.has(prev)) out.push(prev + one)
+    out.push(one)
+  }
+  for (let i = 0; i < ws.length; i++) {
+    const w = ws[i]
+    const m = ATTACHED_NEAR_RE.exec(w)
+    if (m) add(ws[i - 1], m[1])
+    else if (NEAR_CUE_RE.test(w) && i > 0) add(ws[i - 2], ws[i - 1])
+    else if (/^가까(운|이|워)/.test(w) && i > 0 && /에서$/.test(ws[i - 1])) add(ws[i - 2], ws[i - 1])
+  }
+  return out
+}
+
+// 질문이 내 위치가 아닌 다른 장소를 말하는가(「북구청 근처」「용봉동」). 그러면 내 위치(GPS)로 거리를 재지 않는다.
+export const namesPlace = (question: string): boolean => nearTargets(question).length > 0 || placeWords(question).length > 0
+// 장소를 짚은 질문인가(「근처」「가까운」이거나 장소 이름이 있다): 대화에서 질문 흐름보다 앱 자료를 먼저 찾는 기준
+export const hasPlaceCue = (question: string): boolean => wantsNearby(question) || namesPlace(question)
+
+const stopKey = (name: string) => squash(name.replace(/\([^)]*\)/g, '')).replace(/[^가-힣a-z0-9]/g, '')
+const AREA_RE = /(동|구|시|군|읍|면|리)$/ // 넓은 지역 이름은 기준점이 아니라 주소로 거른다(placeFilter)
+const ANCHOR_SPREAD_M = 400 // 같은 이름 정류장(방향별)이 이보다 멀리 흩어져 있으면 어느 곳인지 몰라 기준으로 쓰지 않는다
+export type Anchor = { name: string; key: string; lat: number; lng: number }
+
+// 「○○ 근처」의 ○○가 버스정류장 이름과 똑같으면 그 정류장 좌표(방향별 정류장의 가운데)를 기준점으로 쓴다. 앱 자료(정류장 좌표)에 있는 값만 쓴다.
+export function findAnchor(question: string, stops: PubDataset | undefined): Anchor | null {
+  if (!stops) return null
+  for (const t of nearTargets(question)) {
+    const key = stopKey(t)
+    if (key.length < 2 || AREA_RE.test(key)) continue
+    const same = stops.items.filter((i) => i.lat != null && i.lng != null && stopKey(i.name) === key)
+    if (!same.length) continue
+    let spread = 0
+    for (const a of same) for (const b of same) spread = Math.max(spread, distanceM(a.lat as number, a.lng as number, b.lat as number, b.lng as number))
+    if (spread > ANCHOR_SPREAD_M) continue
+    const lat = same.reduce((s, i) => s + (i.lat as number), 0) / same.length
+    const lng = same.reduce((s, i) => s + (i.lng as number), 0) / same.length
+    return { name: same[0].name.replace(/\([^)]*\)/g, '').trim(), key, lat, lng }
+  }
+  return null
+}
+// 질문에서 기준 장소 낱말을 지운다(그 낱말로 이름·주소를 거르지 않게: 「북구청 근처」는 이름에 북구청이 든 곳이 아니라 북구청 가까이 있는 곳)
+const withoutAnchor = (q: string, a: Anchor): string => q.replace(new RegExp([...a.key].join('\\s*'), 'gi'), ' ').replace(/\s+/g, ' ').trim()
 
 // 가까운 순(위치를 아는 경우), 아니면 주어진 점수 순
 function pickCards<T extends { lat: number | null; lng: number | null }>(items: T[], origin: LatLng | undefined, score: (i: T) => number): T[] {
@@ -217,9 +275,12 @@ export function distanceText(m: number): string {
   if (m < 1000) return `약 ${Math.max(10, Math.round(m / 10) * 10)}m`
   return `약 ${(m / 1000).toFixed(1)}km`
 }
-function metaOf(address: string, item: { lat: number | null; lng: number | null }, origin?: LatLng): string | undefined {
+function metaOf(address: string, item: { lat: number | null; lng: number | null }, origin?: Origin, noDistance = false): string | undefined {
   const parts: string[] = []
-  if (origin && item.lat != null && item.lng != null) parts.push(distanceText(distanceM(origin.lat, origin.lng, item.lat, item.lng)))
+  if (origin && !noDistance && item.lat != null && item.lng != null) {
+    const d = distanceText(distanceM(origin.lat, origin.lng, item.lat, item.lng))
+    parts.push(origin.label ? `${origin.label}에서 ${d}` : d)
+  }
   if (address) parts.push(address.replace(/^(전남광주통합특별시|광주광역시|광주)\s*/, ''))
   return parts.length ? parts.join(' · ') : undefined
 }
@@ -317,7 +378,10 @@ function searchToilets(q: string, d: KnowledgeData, origin?: LatLng): Hit {
   const cards = ordered.slice(0, MAX_CARDS).map((i): Card => {
     const n = Number(f(i)['장애인용위생시설합계'] ?? 0)
     const time = clean(f(i)['개방시간'])
-    const bits = [clean(f(i)['구분명']), n > 0 ? `장애인용 시설 ${n}개` : '', /상시|24/.test(time) ? '상시 개방' : '', clean(f(i)['기저귀교환대유무']) === 'Y' ? '기저귀 교환대 있음' : ''].filter(Boolean)
+    const always = /상시|24/.test(time)
+    const detail = clean(f(i)['개방시간상세'])
+    const hours = !always && /\d{1,2}:\d{2}/.test(detail) && detail.length <= 24 ? `${detail} 개방` : '' // 자료에 적힌 개방 시간 그대로
+    const bits = [clean(f(i)['구분명']), n > 0 ? `장애인용 시설 ${n}개` : '', always ? '상시 개방' : hours, clean(f(i)['기저귀교환대유무']) === 'Y' ? '기저귀 교환대 있음' : ''].filter(Boolean)
     return { id: i.id, title: i.name, lat: i.lat ?? undefined, lng: i.lng ?? undefined, answer: bits.join(' · '), meta: metaOf(i.address, i, origin), source: ds.source }
   })
   return { cards, total: pool.length }
@@ -390,24 +454,35 @@ function searchVouchers(q: string, d: KnowledgeData, origin?: LatLng): Hit {
   return { cards, total: pool.length }
 }
 
-function searchBus(q: string, d: KnowledgeData, origin?: LatLng): Hit {
+const NEAREST_STOP_MAX_M = 3000 // 「근처 정류장」인데 가장 가까운 정류장이 이보다 멀면(북구 밖 등) 거리 목록을 보이지 않는다
+function searchBus(q: string, d: KnowledgeData, origin?: Origin): Hit {
   const ds = d.busStops
   const places = placeWords(q)
+  const stopCards = (ordered: PubItem[]): Card[] => {
+    const seen = new Set<string>()
+    const cards: Card[] = []
+    for (const i of ordered) {
+      if (seen.has(i.name)) continue
+      seen.add(i.name)
+      const self = !!origin?.key && stopKey(i.name) === origin.key // 기준 정류장 자신에는 거리를 쓰지 않는다
+      cards.push({ id: i.id, title: i.name, answer: `${clean(i.fields['행정동']) || '북구'} 버스정류장`, meta: metaOf(i.address, i, origin, self), source: ds?.source ?? '버스정류장' })
+      if (cards.length >= MAX_CARDS) break
+    }
+    return cards
+  }
   if (ds && places.length) {
     const stops = placeFilter(ds.items.filter((i) => i.lat != null && i.lng != null), q, (i) => `${i.name} ${clean(i.fields['행정동'])} ${i.address}`)
     // 장소 낱말이 하나도 자료에 안 맞으면 placeFilter가 그대로 돌려주므로, 실제로 맞는지 다시 확인한다.
     const real = stops.filter((i) => places.some((p) => squash(`${i.name} ${clean(i.fields['행정동'])} ${i.address}`).includes(p)))
-    if (real.length) {
-      const ordered = pickCards(real, origin, () => 0)
-      const seen = new Set<string>()
-      const cards: Card[] = []
-      for (const i of ordered) {
-        if (seen.has(i.name)) continue
-        seen.add(i.name)
-        cards.push({ id: i.id, title: i.name, answer: `${clean(i.fields['행정동']) || '북구'} 버스정류장`, meta: metaOf(i.address, i, origin), source: ds.source })
-        if (cards.length >= MAX_CARDS) break
-      }
-      return { cards, total: real.length }
+    if (real.length) return { cards: stopCards(pickCards(real, origin, () => 0)), total: real.length }
+  }
+  // 장소 낱말은 없지만 기준점(내 위치·「북구청 근처」의 북구청 정류장)을 알면 가까운 정류장
+  if (ds && !places.length && origin && inKorea(origin)) {
+    const ordered = pickCards(ds.items.filter((i) => i.lat != null && i.lng != null), origin, () => 0)
+    const first = ordered[0]
+    if (first && distanceM(origin.lat, origin.lng, first.lat as number, first.lng as number) <= NEAREST_STOP_MAX_M) {
+      const cards = stopCards(ordered)
+      return { cards, total: cards.length }
     }
   }
   // 장소를 못 짚으면 앱 화면 안내(고정 문구)
@@ -467,19 +542,38 @@ function searchTopic(topic: Topic, q: string, o: AskOptions): (Hit & { go?: Go[]
   }
 }
 
+// 거리를 잴 기준점: 「○○ 근처」의 ○○가 정류장 이름이면 그 정류장, 다른 장소를 말했으면 없음(내 위치로 재지 않는다), 아니면 받은 위치(내 위치).
+function originFor(question: string, o: AskOptions): { origin?: Origin; anchor: Anchor | null } {
+  const nearby = wantsNearby(question)
+  const anchor = nearby ? findAnchor(question, o.data.busStops) : null
+  if (anchor) return { origin: { lat: anchor.lat, lng: anchor.lng, label: `${anchor.name} 정류장`, key: anchor.key }, anchor }
+  if (nearby && namesPlace(question)) return { origin: undefined, anchor: null }
+  return { origin: o.origin, anchor: null }
+}
+
 // 질문에 앱 자료로 답한다. 자료에 없으면 found=false로 돌려주고 문장을 지어내지 않는다.
 export function askKnowledge(question: string, o: AskOptions): AskAnswer {
-  const q = `${question} ${o.query ?? ''}`.trim()
+  const { origin, anchor } = originFor(question, o)
+  const raw = `${question} ${o.query ?? ''}`.trim()
+  const q = anchor ? withoutAnchor(raw, anchor) : raw
   const topics = candidateTopics(question, o.topic)
+  const oo: AskOptions = { ...o, origin }
   for (const t of topics) {
-    const hit = searchTopic(t, q, o)
-    if (hit && hit.cards.length) return { topic: t, cards: hit.cards, total: hit.total, go: hit.go?.length ? hit.go : goFor(t, hit.cards, o.origin, wantsNearby(question)), found: true }
+    const hit = searchTopic(t, q, oo)
+    if (hit && hit.cards.length) {
+      const near = origin && hit.cards.some((c) => c.meta && /약 [\d.]+(m|km)/.test(c.meta)) ? (origin.label ?? '내 위치') : undefined
+      return { topic: t, cards: hit.cards, total: hit.total, go: hit.go?.length ? hit.go : goFor(t, hit.cards, origin, wantsNearby(question)), found: true, ...(near ? { near } : {}) }
+    }
   }
   return { topic: topics[0] ?? null, cards: [], total: 0, go: topics[0] ? GO[topics[0]] : [], found: false }
 }
 
 // 위치가 필요한 질문인가(「근처」「가까운」 같은 말)
 export const wantsNearby = (question: string): boolean => /근처|가까|주변|내\s*위치|여기서|이\s*근방|바로\s*앞/.test(question)
+
+// 「북구청 근처」처럼 기준 장소를 말한 장소 질문인가(기준점을 찾으려면 정류장 자료가 필요하다)
+export const needsAnchor = (question: string, topics: Topic[]): boolean =>
+  topics.some((t) => t === 'toilet' || t === 'facility' || t === 'voucher' || t === 'bus') && wantsNearby(question) && nearTargets(question).length > 0
 
 // 자료를 어떤 순서로 불러야 하는지(주제별 필요한 자료 이름)
 export function dataNeeds(topics: Topic[]): ('toilets' | 'facilities' | 'vouchers' | 'busStops')[] {

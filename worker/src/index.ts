@@ -21,15 +21,17 @@ import { handleTransit, isTransitPath } from './transit.ts'
 import { handleWeather, isWeatherPath } from './weather.ts'
 import { askClaude } from './claude.ts'
 import { handleAnswer, isAnswerPath } from './answer.ts'
+import { handleLead, isLeadPath } from './lead.ts'
 import type { ApiBody } from './intents.ts'
 import type { Env } from './types'
 
 const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it' // 이전 모델(qwen3-30b-a3b-fp8)은 2026-11-20에 종료됐다(오류 5028)
 const MODEL_TIMEOUT_MS = 6000 // 첫 호출과 재시도를 합친 총 제한(앱은 6.5초까지 기다린다)
 const MIN_RETRY_MS = 1500 // 남은 시간이 이보다 적으면 재시도하지 않는다
+const MAX_CONTEXT_CHARS = 160 // 앞 대화 한 줄 요약(context)의 글자 수 상한
 
 type Limiter = ReturnType<typeof createRateLimiter>
-type Deps = { limiter?: Limiter; answerLimiter?: Limiter; now?: () => number; fetch?: typeof fetch; waitUntil?: (p: Promise<unknown>) => void; sleep?: (ms: number) => Promise<void> }
+type Deps = { limiter?: Limiter; answerLimiter?: Limiter; leadLimiter?: Limiter; now?: () => number; fetch?: typeof fetch; waitUntil?: (p: Promise<unknown>) => void; sleep?: (ms: number) => Promise<void> }
 
 let sharedLimiter: { key: string; limiter: Limiter } | null = null
 function getLimiter(env: Env): Limiter {
@@ -93,6 +95,8 @@ export async function handle(request: Request, env: Env, deps: Deps = {}): Promi
   if (isAccountPath(path)) return handleAccount(request, env, origin as string, { now: deps.now, waitUntil: deps.waitUntil, sleep: deps.sleep })
   // AI 답변(웹 검색, 유료): ANSWER_ENABLED="1"일 때만 살아 있다. 꺼져 있으면 아래로 내려가 지금과 똑같이 답한다(POST는 404 not_found).
   if (isAnswerPath(path) && env.ANSWER_ENABLED === '1') return handleAnswer(request, env, origin as string, { now: deps.now, fetch: deps.fetch, answerLimiter: deps.answerLimiter })
+  // 카드 위 AI 한마디(웹 검색 없음): ANSWER_ENABLED="1"이고 LEAD_ENABLED가 "0"이 아닐 때만 살아 있다. 꺼져 있으면 아래로 내려가 404 not_found.
+  if (isLeadPath(path) && env.ANSWER_ENABLED === '1' && env.LEAD_ENABLED !== '0') return handleLead(request, env, origin as string, { now: deps.now, fetch: deps.fetch, leadLimiter: deps.leadLimiter })
   if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405, origin)
   if (path !== '/' && path !== '/intent') return json({ ok: false, error: 'not_found' }, 404, origin)
 
@@ -117,8 +121,11 @@ export async function handle(request: Request, env: Env, deps: Deps = {}): Promi
   if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return json(fallbackBody('too_large'), 413, origin)
 
   let question: unknown
+  let rawContext: unknown
   try {
-    question = (JSON.parse(text) as { question?: unknown }).question
+    const parsed = JSON.parse(text) as { question?: unknown; context?: unknown }
+    question = parsed.question
+    rawContext = parsed.context
   } catch {
     return json(fallbackBody('bad_request'), 400, origin)
   }
@@ -130,6 +137,10 @@ export async function handle(request: Request, env: Env, deps: Deps = {}): Promi
   // 뜻 없는 입력(자음·모음뿐, 한글 음절 2개 미만)은 모델을 부르지 않고 바로 unknown.
   if (isNonsense(cleaned)) return json(okBody({ intent: 'unknown', slots: {}, confidence: 0.9 }), 200, origin)
 
+  // 선택: 앞 차례 한 줄 요약(앱이 보낸다). 문자열이 아니면 무시하고, 정리한 뒤 160자로 자른다. 있으면 모델에는 앞 대화와 지금 질문을 함께 보낸다.
+  const context = typeof rawContext === 'string' ? [...sanitizeQuestion(rawContext)].slice(0, MAX_CONTEXT_CHARS).join('').trim() : ''
+  const userContent = context ? `<앞 대화>\n${context}\n</앞 대화>\n지금 질문: ${cleaned}` : cleaned
+
   const startedAt = Date.now()
   const model = env.AI_MODEL || DEFAULT_MODEL
   const ask = async (strict: boolean, timeoutMs: number): Promise<unknown> => {
@@ -139,7 +150,7 @@ export async function handle(request: Request, env: Env, deps: Deps = {}): Promi
         env.AI.run(model, {
           messages: [
             { role: 'system', content: buildSystemPrompt(strict) },
-            { role: 'user', content: cleaned },
+            { role: 'user', content: userContent },
           ],
           max_tokens: 120,
           temperature: 0,
@@ -162,7 +173,7 @@ export async function handle(request: Request, env: Env, deps: Deps = {}): Promi
     if (!useClaude) return ask(strict, timeoutMs)
     const t0 = Date.now()
     try {
-      return (await askClaude({ apiKey: env.ANTHROPIC_API_KEY as string, model: env.ANTHROPIC_MODEL, system: buildSystemPrompt(strict), question: cleaned, timeoutMs, fetch: deps.fetch })).text
+      return (await askClaude({ apiKey: env.ANTHROPIC_API_KEY as string, model: env.ANTHROPIC_MODEL, system: buildSystemPrompt(strict), question: userContent, timeoutMs, fetch: deps.fetch })).text
     } catch (e) {
       logError('claude_error', e)
       const left = timeoutMs - (Date.now() - t0)
@@ -179,7 +190,7 @@ export async function handle(request: Request, env: Env, deps: Deps = {}): Promi
     return json(fallbackBody('model_error'), 200, origin)
   }
 
-  let result = parseModelOutput(output, cleaned)
+  let result = parseModelOutput(output, cleaned, context)
   let retried = false
   if (!result) {
     // JSON이 깨졌으면 "JSON만"을 강조해 1회만 다시 부른다(총 8초 안). 재시도도 하루 호출량에 센다.
@@ -188,7 +199,7 @@ export async function handle(request: Request, env: Env, deps: Deps = {}): Promi
       retried = true
       if (!dev) limiter.charge((deps.now ?? Date.now)())
       try {
-        result = parseModelOutput(await askAny(true, left), cleaned)
+        result = parseModelOutput(await askAny(true, left), cleaned, context)
       } catch (e) {
         logError(e instanceof Error && e.message === 'timeout' ? 'model_timeout' : 'model_error', e)
       }

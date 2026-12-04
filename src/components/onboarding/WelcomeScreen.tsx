@@ -16,7 +16,7 @@ export default function WelcomeScreen({ onStart }: { onStart: () => void }) {
         <WelcomeMap />
       </div>
       <div className="ob-body ob-welcome">
-        <img className="ob-welcome-icon" src={`${import.meta.env.BASE_URL}icons/icon-512.png`} alt="" width={160} height={160} />
+        <img className="ob-welcome-icon" src={`${import.meta.env.BASE_URL}icons/welcome-icon-512.webp`} alt="" width={160} height={160} />
         <h1 className="ob-welcome-name" aria-label="이의있음!">
           <Wordmark decorative />
         </h1>

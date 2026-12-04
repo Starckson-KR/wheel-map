@@ -39,15 +39,21 @@ export function WeatherLine() {
     <Reveal show={!!w}>
       {w && h && (
         <p className="wx-line" key={`${h.main}|${h.extra}`}>
-          <span className="wx-ic"><Icon name={iconOf(w.condition)} size={18} /></span>
+          <span className="wx-ic"><Icon name={iconOf(w.condition)} size={22} /></span>
           <span className="fx-fade">
-            {h.main}
+            {splitTemp(h.main).map((t, i) => (i === 1 ? <b key={i} className="wx-temp">{t}</b> : t))}
             {h.extra && <span className="wx-extra"> · {h.extra}</span>}
           </span>
         </p>
       )}
     </Reveal>
   )
+}
+
+/** 「용봉동 9° 구름 많음」 → ['용봉동 ', '9°', ' 구름 많음'](기온만 굵게). 기온이 없으면 통째로 하나 */
+const splitTemp = (s: string): string[] => {
+  const m = /-?\d+(?:\.\d+)?°/.exec(s)
+  return m ? [s.slice(0, m.index), m[0], s.slice(m.index + m[0].length)] : [s]
 }
 
 /** 길찾기 경로 카드 위 주의 한 줄: 비·눈·높은 기온일 때만 보인다. */

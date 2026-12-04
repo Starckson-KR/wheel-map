@@ -118,7 +118,7 @@ export function chatMotion(calm: boolean, getPicked: () => number = () => -1, ge
       ask: {},
       label: {},
       ex: {},
-      list: { exit: { opacity: 0, transition: CALM_OUT } },
+      list: { animate: { opacity: 1, transition: CALM_IN }, exit: { opacity: 0, transition: CALM_OUT } },
       rise: { initial: { opacity: 0 }, animate: { opacity: 1, transition: CALM_IN } },
       reply: { initial: { opacity: 0 }, animate: { opacity: 1, transition: CALM_IN } },
       fly: null,
@@ -172,7 +172,8 @@ export function chatMotion(calm: boolean, getPicked: () => number = () => -1, ge
         return { opacity: 0, x: s.x, transition: { duration: 0.18, delay: s.delay, ease: EASE_OUT } }
       },
     },
-    list: { exit: { opacity: 0, transition: FADE_OUT } },
+    // 사라지는 도중에 다시 나타나면(「새 대화」 직후 곧바로 물음) 투명한 채 굳지 않게 「다시 보이기」 값을 같이 둔다(12/3 점검 가-8)
+    list: { animate: { opacity: 1, transition: FADE }, exit: { opacity: 0, transition: FADE_OUT } },
     rise: {
       initial: { opacity: 0, y: RISE_NEAR, scale: 0.92 },
       animate: { opacity: 1, y: 0, scale: 1, transition: { y: SPRING.screen, scale: SPRING.screen, opacity: FADE } },

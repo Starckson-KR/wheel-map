@@ -8,7 +8,10 @@ import { answerAsk as answerAskDefault } from './knowledgeData'
 import type { AskAnswer } from './knowledge'
 import { cleanQuestion } from './validate'
 import { streamAnswer as streamDefault } from './answerClient'
-import { appTurn, applyEvent, failTurn, historyOf, newTurn, shouldUseEngine } from './chat'
+import { fetchLead, contextOf, leadInput, shouldLead, LEAD_TIMEOUT_MS } from './lead'
+import type { LeadHistory, LeadInput } from './lead'
+import { appTurn, applyEvent, classifyFailure, failTurn, historyOf, isPlaceData, newTurn, placeAskOf, shouldUseEngine } from './chat'
+import { hasPlaceCue } from './knowledge'
 import type { AskOutcome, ChatState, FlowTurn, Turn } from './chatTypes'
 import { loadFlows } from './flowsData'
 import { engineQuestion, findFlow, startTurn, stepTo } from './flows'
@@ -16,18 +19,21 @@ import type { FlowSet } from './flows'
 
 // 대화 저장소. 기록은 메모리에만 둔다(새로고침하면 사라진다).
 export type ChatDeps = {
-  understand: (text: string) => Promise<Understood>
+  understand: (text: string, context?: string) => Promise<Understood> // context: 앞 차례 한 줄 요약(대화 안에서만)
   answerAsk: (question: string, slots: { topic?: string; query?: string }, force: boolean) => Promise<AskAnswer | null>
   streamAnswer: typeof streamDefault
   answerUrl: string
   flows?: () => Promise<FlowSet | null> // 미리 만든 질문 흐름. 없으면(시험 등) 흐름을 쓰지 않는다
   now?: () => number
   aiOn?: () => boolean // 꺼져 있으면 질문 흐름도 열지 않고 키워드 검색만(없으면 켜진 것으로 본다)
+  lead?: (o: { question: string; history: LeadHistory; input: LeadInput; signal: AbortSignal }) => Promise<string | null> // 카드 앞 AI 한마디(없으면 카드만)
+  leadMs?: number // 한마디를 기다리는 최대 시간(기본 4초)
 }
 
 const defaultDeps: ChatDeps = {
   // 홈의 분류 호출과 똑같이 부른다
-  understand: (text) => understandDefault(text, { url: AI_INTENT_URL, enabled: getAiEnabled(), token: getSession()?.token }),
+  understand: (text, context) => understandDefault(text, { url: AI_INTENT_URL, enabled: getAiEnabled(), token: getSession()?.token, context }),
+  lead: (o) => fetchLead({ url: AI_ANSWER_URL, ...o }),
   answerAsk: answerAskDefault,
   streamAnswer: streamDefault,
   answerUrl: AI_ANSWER_URL,
@@ -46,6 +52,31 @@ export function createChat(deps: ChatDeps = defaultDeps) {
   const patch = (id: number, fn: (t: Turn) => Turn) =>
     set((s) => ({ turns: s.turns.map((t) => (t.id === id ? fn(t) : t)) }))
 
+  // 한마디를 최대 ms만 기다린다. 늦거나 실패하거나 끊기면 null(던지지 않는다).
+  async function waitLead(fn: NonNullable<ChatDeps['lead']>, o: { question: string; history: LeadHistory; input: LeadInput }, outer: AbortSignal, ms: number): Promise<string | null> {
+    const c = new AbortController()
+    const onOuter = () => c.abort()
+    if (outer.aborted) return null
+    outer.addEventListener('abort', onOuter, { once: true })
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      return await Promise.race([
+        fn({ ...o, signal: c.signal }).catch(() => null),
+        new Promise<null>((resolve) => {
+          timer = setTimeout(() => {
+            c.abort()
+            resolve(null)
+          }, ms)
+        }),
+      ])
+    } catch {
+      return null
+    } finally {
+      if (timer) clearTimeout(timer)
+      outer.removeEventListener('abort', onOuter)
+    }
+  }
+
   function cut() {
     epoch++
     ctl?.abort()
@@ -62,6 +93,7 @@ export function createChat(deps: ChatDeps = defaultDeps) {
     const stale = () => mine !== epoch
     const id = ++turnSeq
     const history = historyOf(get().turns)
+    const context = from === 'chat' ? contextOf(get().turns) || undefined : undefined // 앞 차례 한 줄(홈에서는 없음)
     const mineCtl = new AbortController()
     ctl = mineCtl
     let added = false
@@ -88,21 +120,45 @@ export function createChat(deps: ChatDeps = defaultDeps) {
         return true
       }
       if (!direct) {
-        r = await deps.understand(text)
+        r = await (context ? deps.understand(text, context) : deps.understand(text))
         if (stale()) return { kind: 'none' }
-        if (r.reason !== 'blocked' && (await tryFlow(r.slots.topic))) return { kind: 'chat' }
+        const safeAsk = async (slots: { topic?: string; query?: string }, force: boolean): Promise<AskAnswer | null> => {
+          try {
+            return await deps.answerAsk((r as Understood).question, slots, force)
+          } catch {
+            return null
+          }
+        }
+        // 장소 찾기 질문(화장실·편의시설·정류장·상품권)에 장소·「근처」가 있으면 질문 흐름보다 먼저 앱 자료를 찾는다:
+        // 실제 장소를 찾으면 흐름의 되묻기(「무엇을 찾으세요?」) 대신 그 자료 카드로 답한다(「북구청 근처 저상버스 정류장」).
+        const place = from === 'chat' && r.reason !== 'blocked' ? placeAskOf(r) : null
+        const pre = place && hasPlaceCue(r.question) ? { a: await safeAsk(place, true) } : null
+        if (stale()) return { kind: 'none' }
+        const skipFlow = !!pre && isPlaceData(pre.a) && !shouldUseEngine(r, pre.a)
+        if (!skipFlow && r.reason !== 'blocked' && (await tryFlow(r.slots.topic))) return { kind: 'chat' }
         if (stale()) return { kind: 'none' }
         if (r.intent === 'ask' || (r.intent === 'unknown' && r.reason !== 'blocked')) {
-          try {
-            ans = await deps.answerAsk(r.question, r.slots, r.intent === 'ask')
-          } catch {
-            ans = null
-          }
+          ans = pre ? pre.a : await safeAsk(r.slots, r.intent === 'ask')
+        } else if (place) {
+          // 화장실 찾기·정류장 찾기는 화면 바로 가기 대신 앱 자료(가까운 곳·개방 시간)로 답한다. 자료가 없으면 이동 카드 그대로.
+          const found = pre ? pre.a : await safeAsk(place, true)
+          if (isPlaceData(found)) ans = found
         }
         if (stale()) return { kind: 'none' }
         if (!shouldUseEngine(r, ans)) {
           if (from === 'home') return { kind: 'app', result: { r, ans } }
-          patch(id, () => appTurn(id, shown, { r: r!, ans }, clean))
+          const failed = classifyFailure(r, ans)
+          if (failed) {
+            patch(id, (t) => failTurn(t, failed))
+            return { kind: 'chat' }
+          }
+          const app = { r, ans }
+          // 카드 앞 AI 한마디: 기다리는 동안은 회색 대기 모양 그대로, 4초 안에 안 오면 조용히 카드만
+          const input = deps.lead && (deps.aiOn?.() ?? true) && shouldLead(clean) ? leadInput(app) : null
+          let text: string | null = null
+          if (input && deps.lead) text = await waitLead(deps.lead, { question: clean, history: historyOf(get().turns), input }, mineCtl.signal, deps.leadMs ?? LEAD_TIMEOUT_MS)
+          if (stale()) return { kind: 'none' }
+          patch(id, () => ({ ...appTurn(id, shown, app, clean), ...(text ? { lead: { text, at: (deps.now ?? Date.now)() } } : {}) }))
           return { kind: 'chat' }
         }
       }
@@ -131,7 +187,7 @@ export function createChat(deps: ChatDeps = defaultDeps) {
         let rr = r
         if (!rr) {
           try {
-            rr = await deps.understand(text)
+            rr = await (context ? deps.understand(text, context) : deps.understand(text))
             if (rr.intent === 'ask' || (rr.intent === 'unknown' && rr.reason !== 'blocked')) {
               try {
                 ans = await deps.answerAsk(rr.question, rr.slots, rr.intent === 'ask')
@@ -145,8 +201,9 @@ export function createChat(deps: ChatDeps = defaultDeps) {
           if (stale()) return { kind: 'none' }
         }
         const done = rr
-        if (done) patch(id, () => appTurn(id, shown, { r: done, ans }, clean))
-        else patch(id, (t) => failTurn(t, 'error'))
+        const failed = done ? classifyFailure(done, ans) : 'error'
+        if (done && !failed) patch(id, () => appTurn(id, shown, { r: done, ans }, clean))
+        else patch(id, (t) => failTurn(t, failed ?? 'error'))
         return { kind: 'chat' }
       }
       if (out.status === 'fail') {

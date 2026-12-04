@@ -139,3 +139,12 @@ test('보통: 파란 윗면은 잰 높이만큼 위로 접힌다(transform·opac
   const allowed = ['opacity', 'clipPath', 'x', 'y', 'scale', 'scaleY']
   for (const k of f.keys) assert.ok(allowed.includes(k), k)
 })
+
+// 12/3 점검 가-8: 「새 대화」 직후 곧바로 물으면 사라지던 목록이 투명한 채 굳었다 → 목록에 다시 보이기 값이 있어야 한다
+test('list: 사라지기만 있지 않고 다시 보이기(opacity 1)도 있다(보통·줄이기 둘 다)', () => {
+  for (const calm of [false, true]) {
+    const l = chatMotion(calm).list
+    assert.equal((l.animate as { opacity: number }).opacity, 1, `calm=${calm}`)
+    assert.equal((l.exit as { opacity: number }).opacity, 0, `calm=${calm}`)
+  }
+})

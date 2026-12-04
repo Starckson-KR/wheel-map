@@ -26,19 +26,32 @@ export function mineLines(s: MineSummary): { big: string; sub: string } {
   return { big: `${s.active}건 처리 중`, sub: `확인 대기 ${s.waiting} · 고쳐짐 ${s.fixed}` }
 }
 
+/** 처리 단계 5칸(제보 상세 ProcessSection의 단계와 같다): 확인 완료 · 접수·기관 배정 · 조치 중 · 조치 완료 · 재확인 */
+const STEP_OF: Partial<Record<ReportStatus, number>> = { verified: 0, filed: 1, assigned: 1, in_progress: 2, resolved: 3, rechecked: 4 }
+export const MINE_STEPS = 5
+
+/** 가장 최근 내 제보와 그 처리 단계(0~4). 단계 밖(확인 대기·합쳐짐·반려)이면 step은 -1. 내 제보가 없으면 null. */
+export function latestMine<R extends { userId: string; status: ReportStatus; createdAt: string }>(reports: readonly R[], userId: string): { report: R; step: number } | null {
+  let best: R | null = null
+  for (const r of reports) if (r.userId === userId && (!best || r.createdAt > best.createdAt)) best = r
+  return best ? { report: best, step: STEP_OF[best.status] ?? -1 } : null
+}
+
 // ───── 자주 쓰는 서비스 ─────
 export type HomeTile = { id: string; label: string; icon: string; to: string }
 
-/** 고정 5칸. 길찾기는 예전 홈과 같은 주소(TO.route)로 간다. */
+/** 고정 3칸 + 고를 수 있는 마지막 칸(기본 「담당 기관」) = 모두 4칸(12/4: 「제보」는 위 「제보하기」 카드와 겹쳐 뺐다). 길찾기는 예전 홈과 같은 주소(TO.route)로 간다. */
 export const FIXED_TILES: readonly HomeTile[] = [
   { id: 'route', label: '길찾기', icon: 'route', to: TO.route },
   { id: 'alerts', label: '혜택알림', icon: 'bell', to: TO.alerts },
-  { id: 'report', label: '제보', icon: 'report', to: TO.report },
   { id: 'receipt', label: '접수번호 찾기', icon: 'search', to: '#/report?section=receipt' },
-  { id: 'agency', label: '담당 기관', icon: 'building', to: TO.agency },
 ]
 
-/** 6번째 칸으로 고를 수 있는 화면(모두 실제로 있는 주소). to가 ''이면 이용 안내 창을 연다. */
+/** 마지막 칸의 기본값. 「편집」에서 아래 EXTRA_TILES 중 하나를 고르면 그것으로 바뀌고, 비우면 다시 이것 */
+export const DEFAULT_LAST_TILE: HomeTile = { id: 'agency', label: '담당 기관', icon: 'building', to: TO.agency }
+export const HOME_TILE_MAX = 4
+
+/** 마지막(4번째) 칸으로 고를 수 있는 화면(모두 실제로 있는 주소). to가 ''이면 이용 안내 창을 연다. */
 export const EXTRA_TILES: readonly HomeTile[] = [
   { id: 'progress', label: '개선 현황', icon: 'check', to: TO.progress },
   { id: 'verify', label: '이웃 제보 확인', icon: 'user', to: '#/report?section=verify' },

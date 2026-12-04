@@ -351,3 +351,28 @@ test('경사로가 막힌 말은 모델이 파손 노면이라 답해도 경사�
   }
   assert.deepEqual(keywordSlots('경사로가 너무 가팔라요', 'report_new'), { type: '급경사' })
 })
+
+// ---------- 12/4 저상버스 바로 가기: 물은 장소를 도착지로 채워 연다 ----------
+test('buildHash·noteFor 저상버스: 장소를 to로 채우고(길찾기와 같은 결), 종류 이름·검증 밖 값·장소 없음은 채우지 않는다', async () => {
+  const { buildHash, noteFor, targetFor, busPlace } = await import('../src/lib/aiSearch/intents.ts')
+  assert.equal(buildHash('bus', { place: '북구청' }), '#/map?go=route&mode=bus&to=' + encodeURIComponent('북구청'))
+  assert.equal(noteFor('bus', { place: '북구청' }), '도착 북구청으로 저상버스 길찾기를 열어요')
+  assert.equal(noteFor('bus', { place: '전남대' }), '도착 전남대로 저상버스 길찾기를 열어요')
+  for (const place of ['병원', '큰 병원', '약국', 'a<b>', '', undefined]) {
+    assert.equal(buildHash('bus', { place }), '#/map?go=route&mode=bus', String(place))
+    assert.equal(noteFor('bus', { place }), undefined, String(place))
+    assert.equal(busPlace({ place }), null)
+  }
+  assert.equal(buildHash('bus'), '#/map?go=route&mode=bus')
+  // 바로 가기 카드 주소도 같다
+  assert.equal(targetFor('bus', '북구청 가는 저상버스', { place: '북구청' }).hash, '#/map?go=route&mode=bus&to=' + encodeURIComponent('북구청'))
+})
+
+test('저상버스 주소: 지도는 to를 도착지로, mode=bus를 버스 길찾기로 읽는다(길찾기 to와 같은 파싱)', async () => {
+  const { placeFromQuery } = await import('../src/lib/aiSearch/handoff.ts')
+  const q = new URLSearchParams('go=route&mode=bus&to=' + encodeURIComponent('북구청'))
+  assert.equal(q.get('go'), 'route')
+  assert.equal(q.get('mode'), 'bus')
+  assert.equal(placeFromQuery(q.get('to')), '북구청')
+})
+

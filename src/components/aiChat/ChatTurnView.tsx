@@ -1,13 +1,16 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Icon from '../Icon'
 import { FAIL_TEXT, splitLead } from '../../lib/aiSearch/chat'
+import { typedCount } from '../../lib/aiSearch/lead'
+import { prefersCalm } from '../../lib/viewPrefs'
 import { m } from 'motion/react'
 import type { AnswerAction, FlowTurn, Turn } from '../../lib/aiSearch/chatTypes'
 import type { ChatMotion } from '../../lib/aiSearch/chatMotion'
 import ActionButtons from './ActionButtons'
 import AppResultView from './AppResultView'
 import QuickCards from './QuickCards'
+import { quickTargetsWith } from '../../lib/aiSearch/quickPath'
 import SourceCards from './SourceCards'
 
 const LEAD_MAX = 60
@@ -52,10 +55,14 @@ export default function ChatTurnView({ turn, last, busy, onPick, onRetry, onHelp
 /** renderActions·onRoute: 지도 시트에서 바로 하기 버튼을 다르게 놓고, 길찾기를 화면 이동 없이 이어 받는다 */
 export function Reply(props: Props & { onRoute?: (to: string | null, from: string | null) => void; renderActions?: (actions: AnswerAction[]) => ReactNode }) {
   // 「급할 때 바로」 카드는 분류·답과 상관없이 질문 낱말만 보고 맨 위에 둔다. 아래에 원래 답이 이어진다.
+  // 맨 위 빨간 카드에 이미 있는 119·112 전화는 아래 바로 하기 버튼에서 빼 같은 버튼이 두 번 나오지 않게 한다.
+  const tel = new Set(quickTargetsWith(props.turn.q, props.turn.flow?.emergency ? ['emergency'] : []).flatMap((t) => (t.href ? [t.href] : [])))
+  const draw = props.renderActions ?? ((a: AnswerAction[]) => <ActionButtons actions={a} />)
+  const renderActions = tel.size ? (a: AnswerAction[]) => draw(a.filter((x) => !(x.id === 'call' && tel.has('tel:' + x.phone.replace(/\D/g, ''))))) : draw
   return (
     <>
       <QuickCards question={props.turn.q} emergency={props.turn.flow?.emergency} />
-      <ReplyBody {...props} />
+      <ReplyBody {...props} renderActions={renderActions} />
     </>
   )
 }
@@ -127,9 +134,12 @@ function ReplyBody({ turn, last, busy, onPick, onRetry, onHelp, onFlow, onOther,
 
   if (turn.app) {
     return (
-      <div className="ac-ai ac-ai-app">
-        <AppResultView result={turn.app} onHelp={onHelp} onRoute={onRoute} />
-      </div>
+      <>
+        {turn.lead && <LeadText lead={turn.lead} />}
+        <div className="ac-ai ac-ai-app">
+          <AppResultView result={turn.app} onHelp={onHelp} onRoute={onRoute} />
+        </div>
+      </>
     )
   }
 
@@ -201,6 +211,34 @@ function ReplyBody({ turn, last, busy, onPick, onRetry, onHelp, onFlow, onOther,
       </div>
       {renderActions(f.actions)}
     </>
+  )
+}
+
+// 카드 앞 AI 한마디: 받은 시각(at)부터 흐른 시간으로 글자가 써지듯 보인다. 남은 글은 같은 자리에 보이지 않게 두어 카드가 밀리지 않고,
+// 다시 그려져도(지도 시트) 이미 다 보인 글은 다시 치지 않는다. 화면 읽기에는 전체 글을 한 번만 준다. 「움직임 줄이기」면 바로 전체.
+const TYPE_MS = 28
+function LeadText({ lead }: { lead: { text: string; at: number } }) {
+  const len = lead.text.length
+  const [calm] = useState(() => prefersCalm())
+  const count = () => (calm ? len : typedCount(len, Date.now() - lead.at, TYPE_MS))
+  const [n, setN] = useState(count)
+  useEffect(() => {
+    if (n >= len) return
+    const t = setTimeout(() => setN(count()), TYPE_MS)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [n, len])
+  return (
+    <div className="ac-ai">
+      <p className="ac-text">
+        <span className="sr-only">{lead.text}</span>
+        <span aria-hidden="true">
+          {lead.text.slice(0, n)}
+          {n < len && <span className="ac-caret" style={{ marginRight: -4 }} />}
+          <span style={{ visibility: 'hidden' }}>{lead.text.slice(n)}</span>
+        </span>
+      </p>
+    </div>
   )
 }
 

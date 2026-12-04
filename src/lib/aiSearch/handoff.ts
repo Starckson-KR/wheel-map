@@ -16,6 +16,11 @@ export function placeFromQuery(v: string | null | undefined): string | null {
   return s.length >= 2 && s.length <= PLACE_MAX && /^[가-힣0-9 ]+$/.test(s) ? s : null
 }
 
+// 목적지가 장소 이름이 아니라 종류 이름(병원·약국…)이면 길찾기 후보가 엉뚱한 곳(동물병원 등)으로 채워진다.
+// 그런 길찾기 버튼은 만들지 않는다(장소를 지어내지 않는다). worker/src/answerCore.ts에도 같은 걸러냄이 있다.
+export const GENERIC_PLACES: readonly string[] = ['병원', '종합병원', '큰병원', '의원', '약국', '학교', '은행', '마트', '시장', '관공서', '복지관', '편의점', '식당', '카페']
+export const isGenericPlace = (to: string | undefined): boolean => !!to && GENERIC_PLACES.includes(to.replace(/\s+/g, ''))
+
 /** 기본 주소에 값이 있는 쿼리만 덧붙인다(없으면 기본 주소 그대로) */
 export function withQuery(base: string, params: Record<string, string | undefined>): string {
   const parts = Object.entries(params)

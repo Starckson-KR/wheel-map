@@ -12,6 +12,7 @@ import CityConsent from './components/CityConsent'
 import UsageGuide from './components/UsageGuide'
 import { parseHash } from './lib/nav'
 import { LazyMap, loadedMap, preloadMap } from './lib/mapChunk'
+import { preloadExtras } from './components/lazyParts'
 import { FADE, PAGE_SHIFT, SPRING, TAB_ORDER } from './lib/motionTokens'
 
 // 행정·개발 화면은 일반 이용자 경로에 없으므로 들어갈 때만 내려받는다.
@@ -52,7 +53,7 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
 
-  // 지도 묶음 미리 받기: 앱이 뜬 뒤 한가할 때, 또는 그 전에 화면 어디든 처음 손이 닿을 때
+  // 지도 묶음(과 설정 시트의 시연 도구, 크리스마스 눈·선물) 미리 받기: 앱이 뜬 뒤 한가할 때, 또는 그 전에 화면 어디든 처음 손이 닿을 때
   useEffect(() => {
     const opts = { capture: true, passive: true } as const
     const stop = () => {
@@ -62,6 +63,7 @@ export default function App() {
     const run = () => {
       stop()
       preloadMap()
+      preloadExtras()
     }
     window.addEventListener('pointerdown', run, opts)
     window.addEventListener('keydown', run, opts)

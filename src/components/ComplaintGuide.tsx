@@ -10,14 +10,6 @@ import { useCanEdit } from '../lib/account/canEdit'
 import type { Barrier, Report } from '../types'
 import { Sentences } from './Sentences'
 
-export function MockBadge() {
-  return (
-    <span className="cg-mock" role="note">
-      시연용 모의 연동 · 실제 국민신문고·안전신문고에는 접수되지 않아요
-    </span>
-  )
-}
-
 type Props = { report: Report; seeds: Barrier[] }
 
 // ③ 검증 완료된 건의 접수 안내: 소관 기관 → 접수 채널 → 근거 법령 → 처리기한 → 문안 → 접수(링크 방식은 번호 입력, 모의 방식은 자동 접수).
@@ -129,7 +121,6 @@ export default function ComplaintGuide({ report: r, seeds }: Props) {
   return (
     <section className="rf-card cg" aria-label="접수 안내">
       <h3>민원 접수 안내</h3>
-      {mode === 'mock' && <MockBadge />}
 
       <h4>소관 기관</h4>
       {!kind && <Sentences as="p" className="rf-warn">어떤 곳인지 정보가 없어 소관 기관을 찾지 못했어요. 확인이 필요해요.</Sentences>}
@@ -248,7 +239,6 @@ export default function ComplaintGuide({ report: r, seeds }: Props) {
         </>
       ) : (
         <>
-          <MockBadge />
           <div className="rf-actions">
             <button type="button" className="rf-primary" disabled={busy || official} onClick={submitMock}>
               {busy ? '모의 접수하고 있어요…' : '모의로 접수하기'}

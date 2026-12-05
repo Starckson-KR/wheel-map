@@ -488,18 +488,6 @@
   font-weight: 600;
 }
 
-.cg-mock {
-  display: block;
-  margin: 4px 0;
-  padding: var(--s-2) var(--s-3);
-  border-radius: var(--r-md);
-  background: var(--purple-50);
-  color: var(--purple-700);
-  font-size: var(--fs-caption);
-  font-weight: 600;
-  line-height: 1.45;
-}
-
 .cg-ag {
   display: flex;
   flex-direction: column;

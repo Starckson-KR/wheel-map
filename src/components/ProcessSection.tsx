@@ -2,7 +2,6 @@ import { useCanEdit } from '../lib/account/canEdit'
 import { useState, type ReactNode } from 'react'
 import ReportPhotos from './ReportPhotos'
 import BeforeAfter from './BeforeAfter'
-import { MockBadge } from './ComplaintGuide'
 import ExternalStatus from './ExternalStatus'
 import { resizeImage, savePhoto } from '../lib/photoStore'
 import { STATUS_LABEL, citizenMemo, useReports, userName } from '../lib/reportStore'
@@ -272,7 +271,6 @@ export default function ProcessSection({ report: r, readOnlyExternal = false, na
           {c && (
             <div className="rf-card">
               <strong>접수 내용</strong>
-              {c.mode === 'mock' && <MockBadge />}
               <dl className="pc-dl">
                 <div>
                   <dt>채널</dt>

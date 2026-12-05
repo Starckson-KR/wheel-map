@@ -74,7 +74,7 @@
 .rf-rate label { transition: background-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out); }
 
 /* ───── 지도 바닥 시트 본문: 지도를 움직여 새로 들어온 줄만 또렷해진다(남아 있는 줄은 그대로). 제보 상세의 검증 영역 ───── */
-:is(.hm-more .lr-list > li, .hm-more .lr-empty, .hm-more .hm-counts, .ms .rf-notice, .mock-strip) {
+:is(.hm-more .lr-list > li, .hm-more .lr-empty, .hm-more .hm-counts, .ms .rf-notice) {
   animation: fx-fade 200ms var(--ease-out) backwards;
 }
 .rd .rf-card { animation: fx-in 220ms var(--ease-out) backwards; }
@@ -92,5 +92,5 @@ html.motion-reduce :is(
 ) {
   animation: none;
 }
-html.motion-reduce :is(.fx-fade, .hm-more .lr-list > li, .hm-more .lr-empty, .hm-more .hm-counts, .ms .rf-notice, .mock-strip, .rf-card) { animation: none; }
+html.motion-reduce :is(.fx-fade, .hm-more .lr-list > li, .hm-more .lr-empty, .hm-more .hm-counts, .ms .rf-notice, .rf-card) { animation: none; }
 html.motion-reduce :is(.hp-nchev, .rp-badge, .rf-rate label) { transition: none; }

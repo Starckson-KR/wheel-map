@@ -947,3 +947,37 @@ body:has(.ms-settings) .tabbar > * { visibility: hidden; }
 
 /* UX 총괄 점검(11/26): 설정 시트 접는 줄에 화살표가 둘(공통 summary 화살표 + 줄 안 화살표) 보이던 것을 하나로 */
 .bm .ms-fold > summary::after { display: none; }
+
+/* 12/5 머리 고정 화면(.pg-frame, 혜택알림·제보 탭): 로고·제목(혜택알림은 혜택/알림 고르기까지)은 그대로 두고 그 아래만 안에서 스크롤 */
+.pg-frame > .pg-scroll { overflow: hidden; }
+.pg-frame .pg-col { height: 100%; min-height: 0; padding-bottom: 0; }
+.pg-frame .pg-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  margin-inline: calc(-1 * var(--s-4)); /* 스크롤 칸을 화면 끝까지 넓혀 포커스 테두리·그림자가 잘리지 않게 */
+  padding: 4px var(--s-4) var(--s-4);
+}
+.pg-frame .pg-body > * { flex: none; }
+.pg-frame .al-seg { flex: none; margin-bottom: 0; }
+.pg-body > .pg-card { animation: hp-rise 0.5s var(--ease-out) both; }
+.pg-body > .pg-card:nth-child(2) { animation-delay: 0.06s; }
+.pg-body > .pg-card:nth-child(3) { animation-delay: 0.12s; }
+.pg-body > .pg-card:nth-child(n + 4) { animation-delay: 0.18s; }
+html.motion-reduce .pg-body > .pg-card { animation: none; }
+
+/* 제보 탭 한 화면(390×664까지, 접수번호 찾기·이웃 제보 확인을 펼쳐도): 간격·여백만 줄인다. 글자 크기·누르는 칸 44px은 그대로 */
+.pg-report .pg-col { padding-top: calc(var(--safe-top) + var(--s-3)); }
+.pg-report .pg-body { gap: var(--s-2); padding-bottom: var(--s-3); }
+.pg-report .pg-body > .pg-card:first-child:has(> .rf-primary.pg-wide) { padding: var(--s-4); }
+.bm .pg-report .pg-body > .pg-card:first-child > button.rf-primary.pg-wide { min-height: 56px; font-size: var(--fs-body); }
+.pg-report .pg-card.pg-flat { gap: var(--s-2); padding: var(--s-2) var(--s-1) var(--s-1); scroll-margin-top: 0; }
+.pg-report .pg-fold { gap: var(--s-2); }
+/* 담당 기관 목록: 펼친 구역이 스크롤 칸 한 화면에 들어오게, 목록만 안에서 스크롤(줄 머리·「더 보기」는 그대로 보임) */
+.pg-report .pg-agencies { max-height: max(176px, calc(100cqh - 140px)); overflow-y: auto; overscroll-behavior: contain; }

@@ -75,11 +75,12 @@ function ScrollTopButton({ box }: { box: React.RefObject<HTMLDivElement | null> 
   )
 }
 
-function Page({ title, children, toTop = false }: { title: string; children: React.ReactNode; toTop?: boolean }) {
+// frame: 로고·제목(과 head)은 고정하고 그 아래(.pg-body)만 안에서 스크롤한다(12/5 혜택알림·제보 탭).
+function Page({ title, children, toTop = false, frame = false, head, cls }: { title: string; children: React.ReactNode; toTop?: boolean; frame?: boolean; head?: React.ReactNode; cls?: string }) {
   const box = useRef<HTMLDivElement>(null)
   return (
-    <div className="bm pg">
-      <div className="pg-scroll" ref={box}>
+    <div className={'bm pg' + (frame ? ' pg-frame' : '') + (cls ? ' ' + cls : '')}>
+      <div className="pg-scroll" ref={frame ? undefined : box}>
         <div className="pg-col">
           <MockStrip />
           <header className="pg-top">
@@ -90,7 +91,8 @@ function Page({ title, children, toTop = false }: { title: string; children: Rea
             </h1>
           </header>
           <h2 className="pg-title">{title}</h2>
-          {children}
+          {head}
+          {frame ? <div className="pg-body" ref={box}>{children}</div> : children}
         </div>
       </div>
       {toTop && <ScrollTopButton box={box} />}
@@ -143,7 +145,7 @@ export function ReportTab({ query }: { query: string }) {
     if (id === 'pg-receipt') document.getElementById('rl-q')?.focus({ preventScroll: true })
   }, [query])
   return (
-    <Page title="제보" toTop>
+    <Page title="제보" toTop frame cls="pg-report">
       <section className="pg-card">
         <button type="button" className="rf-primary pg-wide" onClick={() => go(TO.newReport)}>
           제보하기
@@ -319,7 +321,7 @@ export function AlertsTab({ query = '' }: { query?: string }) {
 
   if (moved) return null
   return (
-    <Page title="혜택알림">
+    <Page title="혜택알림" frame cls="pg-alerts" head={(
       <div className="rf-seg al-seg" role="tablist" aria-label="혜택알림 구역">
         {ALERT_TABS.map((t) => (
           <button key={t.id} type="button" role="tab" id={`al-tab-${t.id}`} aria-selected={tab === t.id} aria-controls="al-panel" className={tab === t.id ? 'on' : ''} onClick={() => pickTab(t.id)}>
@@ -328,6 +330,7 @@ export function AlertsTab({ query = '' }: { query?: string }) {
           </button>
         ))}
       </div>
+    )}>
       <div style={{ position: 'relative' }}>
       <AnimatePresence mode="popLayout" initial={false}>
       <AlPanel key={tab} tab={tab}>

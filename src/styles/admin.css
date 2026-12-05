@@ -47,21 +47,6 @@
   display: none;
 }
 
-.adm-strip .mock-strip {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 3px var(--s-4);
-  border-radius: 0;
-  box-shadow: none;
-  white-space: nowrap;
-  font-size: min(0.75rem, 4.2vw);
-}
-
-.adm-strip .mock-strip-large {
-  box-shadow: none;
-  border-bottom: 1px solid var(--line);
-}
-
 .adm-strip .rf-notice {
   margin: 0;
   border-radius: 0;
@@ -768,8 +753,7 @@
   html.print-report .adm-noprint,
   html.print-report .bm-detail,
   html.print-report .dev-badge,
-  html.print-report .rw-toasts,
-  html.print-report .mock-strip {
+  html.print-report .rw-toasts {
     display: none !important;
   }
 

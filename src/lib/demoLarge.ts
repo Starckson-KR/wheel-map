@@ -14,7 +14,6 @@ export const LARGE_TARGET_REPORTS = 640
 export const FILE_FORMAT = 'wheelmap-demo'
 export const FILE_VERSION = 1
 export const FILE_MAX_BYTES = 8 * 1024 * 1024
-export const BADGE_TEXT = '시연용 가상 데이터 · 실제 제보가 아니에요'
 
 // ───── 위치 후보 ─────
 export type CandidateKind = 'crosswalk' | 'bus' | 'facility'

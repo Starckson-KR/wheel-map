@@ -562,7 +562,7 @@ export default function ReportFlow({ location, onLocation, onPickStart, hidden, 
                 {photos.length < PHOTO_MAX_COUNT && (
                   <label className="rf-btn">
                     사진 추가 ({photos.length}/{PHOTO_MAX_COUNT})
-                    <input className="rf-file" type="file" accept="image/*" capture="environment" multiple onChange={onFiles} aria-invalid={!!errors.photos} aria-describedby={errors.photos ? 'rf-e-photos' : undefined} />
+                    <input className="rf-file" type="file" accept="image/*" multiple onChange={onFiles} aria-invalid={!!errors.photos} aria-describedby={errors.photos ? 'rf-e-photos' : undefined} />
                   </label>
                 )}
                 {trial && photos.length < PHOTO_MAX_COUNT && (

@@ -99,3 +99,8 @@ export function springTo(from: number, to: number, v: number, onFrame: (y: numbe
     },
   }
 }
+
+/** 시트가 `sheet-up`처럼 아래에서 올라오는 등장 움직임 중이면, 움직임이 끝난 뒤의 윗선(px)을 돌려준다. 움직임 시작이 늦어져 아직 화면 밖에 있어도 최종 자리로 계산하기 위해서다. 등장 중이 아니면(끌어 올리고 내리는 홈 시트 등) 지금 보이는 윗선 그대로. */
+export function settledTop(rectTop: number, translateY: number, entering: boolean): number {
+  return entering && Number.isFinite(translateY) ? rectTop - translateY : rectTop
+}

@@ -1,3 +1,4 @@
+import { settledTop } from '../lib/sheetMotion'
 import { fmtDay } from '../lib/format'
 import { facilityLabel, groupFacilities } from '../lib/facilityGroups'
 import { clusterByScreen } from '../lib/routing/markerCluster'
@@ -208,7 +209,10 @@ function coverOf(mapEl: HTMLElement | null): number {
     const cs = getComputedStyle(el)
     if (cs.visibility === 'hidden' || cs.display === 'none') return
     const r = el.getBoundingClientRect()
-    if (r.height > 0 && r.top < top && r.top > mb.top) top = r.top
+    // 등장 움직임(sheet-up)이 아직 시작 전이거나 진행 중이면 끝난 뒤 자리로 센다(실제 자료로 느려진 화면에서 시트가 늦게 올라와 도착이 가려지던 문제)
+    const entering = typeof el.getAnimations === 'function' && el.getAnimations().some((a) => (a as CSSAnimation).animationName === 'sheet-up' && a.playState !== 'finished')
+    const t = settledTop(r.top, entering ? new DOMMatrix(cs.transform === 'none' ? undefined : cs.transform).m42 : 0, entering)
+    if (r.height > 0 && t < top && t > mb.top) top = t
   })
   return Math.max(0, mb.bottom - top)
 }

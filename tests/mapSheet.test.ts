@@ -77,3 +77,12 @@ test('시트 동작: 열기·접기·펼치기·닫기', () => {
   sheetActions.reset()
   assert.equal(useMapSheet.getState().asking, false)
 })
+
+import { settledTop } from '../src/lib/sheetMotion.ts'
+test('시트 최종 윗선: 등장 움직임 중이면 이동 거리를 빼고, 아니면 보이는 그대로', () => {
+  assert.equal(settledTop(841, 277, true), 564) // 아직 화면 밖에서 대기 중
+  assert.equal(settledTop(700, 136, true), 564) // 올라오는 중
+  assert.equal(settledTop(651, 410, false), 651) // 끌어 내린 홈 시트는 보이는 자리
+  assert.equal(settledTop(564, 0, true), 564)
+  assert.equal(settledTop(564, NaN, true), 564)
+})

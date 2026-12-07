@@ -726,7 +726,7 @@ export default function RoutePanel(props: Props) {
             }}
           >
             {tiles.map((id) => (
-              <button key={id} type="button" data-mode={id} aria-pressed={mode === id} className={'mf-tile' + (mode === id ? ' on' : '')} onClick={() => pickRoute(id === 'bus' ? 'bus' : active)}>
+              <button key={id} type="button" data-mode={id} aria-pressed={mode === id} className={'mf-tile mf-pick' + (mode === id ? ' on' : '')} onClick={() => pickRoute(id === 'bus' ? 'bus' : active)}>
                 <span className="mf-tile-l">
                   <Icon name={id} size={20} />
                   {id === 'walk' ? '걷기' : '버스'}

@@ -355,6 +355,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
   }, [glOn])
   const routePickRef = useRef(false)
   const lastFit = useRef(0)
+  const fitObs = useRef<ResizeObserver | null>(null) // 길을 맞춘 뒤 시트·지도 칸 크기가 바뀌면(늦게 오는 안내 글 등) 다시 맞춘다
   const seenOverlay = useRef<RouteOverlay | null>(null)
   const pickingRef = useRef(false)
   const draftRef = useRef<Loc | null>(null)
@@ -1218,7 +1219,10 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
   useEffect(() => {
     const k = kRef.current
     const map = mapRef.current
-    if (!overlay) lastFit.current = 0 // 길을 닫았다 새로 열면 다시 맞춘다
+    if (!overlay) {
+      lastFit.current = 0 // 길을 닫았다 새로 열면 다시 맞춘다
+      fitObs.current?.disconnect()
+    }
     if (!ready || !k || !map || !overlay || !active) return // 다른 탭에 있는 동안 온 길은 돌아왔을 때 맞춘다
     const fresh = overlay !== seenOverlay.current
     seenOverlay.current = overlay
@@ -1248,6 +1252,34 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
         if (lastFit.current !== key || !at || c.getLat() !== at.getLat() || c.getLng() !== at.getLng()) return
         if (Math.abs(coverOf(container.current) - cover) >= 8) fit()
       }, 450)
+      // 그 뒤 시트가 늦게 커지거나 지도 칸 크기가 바뀌면(안내 글·주소창) 사용자가 지도를 움직이기 전까지 6초 동안 다시 맞춘다
+      fitObs.current?.disconnect()
+      movedRef.current = false
+      if (typeof ResizeObserver !== 'undefined' && container.current) {
+        let size = `${container.current.clientWidth}x${container.current.clientHeight}`
+        let timer = 0
+        const ro = new ResizeObserver(() => {
+          clearTimeout(timer)
+          timer = window.setTimeout(() => {
+            const el = container.current
+            if (!el || lastFit.current !== key || movedRef.current || !el.clientHeight) return
+            const sz = `${el.clientWidth}x${el.clientHeight}`
+            const c = coverOf(el)
+            if (sz === size && cover >= 0 && Math.abs(c - cover) < 6) return
+            size = sz
+            cover = c
+            map.relayout()
+            fit()
+          }, 150)
+        })
+        ro.observe(container.current)
+        container.current.parentElement?.querySelectorAll('[data-sheet]:not(.ms)').forEach((e) => ro.observe(e))
+        fitObs.current = ro
+        setTimeout(() => {
+          ro.disconnect()
+          clearTimeout(timer)
+        }, 6000)
+      }
     } else if (overlay.focus && fresh) {
       const h = overlay.hits.find((x) => x.o.id === overlay.focus)
       if (h) map.panTo(new k.maps.LatLng(h.anchor[0], h.anchor[1]))

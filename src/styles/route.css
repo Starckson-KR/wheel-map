@@ -1184,3 +1184,6 @@ details.rt-more > summary {
 .rt-fail-alt { margin: 0; font-size: var(--fs-small); color: var(--text); }
 .rt-fail-alt a, .bm button.rt-fail-link { color: var(--primary); font: inherit; font-weight: 600; text-decoration: underline; }
 .bm button.rt-fail-link { display: inline; min-height: 0; padding: 0; background: none; border-radius: 0; }
+
+/* 다크 대비: 귀퉁이 글자 대비 4.43 → 4.5 이상(지도 바탕은 다크에서도 밝다) */
+:root[data-theme='dark'] .rt-osm-corner { color: #3b4350; background: rgba(255, 255, 255, 0.86); }

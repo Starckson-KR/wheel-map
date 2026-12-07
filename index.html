@@ -12,7 +12,9 @@
     <meta name="theme-color" content="#ffffff" />
     <!-- Pretendard(SIL OFL 1.1, 무료 글꼴) -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+    <!-- 렌더를 막지 않게: media=print로 받아 두었다가 다 오면 켠다(CDN이 느리거나 막혀도 화면은 대체 글꼴로 바로 뜬다) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /></noscript>
     <title>이의있음!</title>
     <meta name="description" content="휠체어 길 신고와 길찾기" />
     <meta property="og:title" content="이의있음!" />

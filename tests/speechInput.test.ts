@@ -39,3 +39,10 @@ test('지원 여부: 표준·webkit 접두·없음', () => {
   assert.equal(getRecognizerCtor({ webkitSpeechRecognition: A }), A)
   assert.equal(getRecognizerCtor({}), null)
 })
+
+import { typedWhileListening } from '../src/lib/aiSearch/speechInput.ts'
+test('듣는 중 손으로 친 글은 인식 결과와 달라 멈춤 신호가 된다', () => {
+  assert.equal(typedWhileListening('안녕', '안녕'), false)
+  assert.equal(typedWhileListening('안녕하', '안녕'), true)
+  assert.equal(typedWhileListening('아무거나', null), false)
+})

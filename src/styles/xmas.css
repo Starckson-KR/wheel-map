@@ -307,3 +307,6 @@ html[data-page-hidden] .xg *, html[data-page-hidden] .xg-msg * { animation-play-
 .bm .dv-all.dv-xmas { margin-top: var(--s-2); background: var(--red-50); color: var(--red-700); }
 .bm .dv-all.dv-xmas.on { background: var(--green-50); color: var(--green-700); }
 .xi.calm .xi-hint { display: none; }
+
+/* 지도 「출발」 깃발은 흰 글자라 다크 연출의 밝은 민트(--blue-600 재정의)를 따라가지 않게 라이트 연출의 초록으로 고정 */
+:root[data-theme='dark'].xmas-mode .rt-flag-s { background: #0b6b47; }

@@ -981,3 +981,6 @@ html.motion-reduce .pg-body > .pg-card { animation: none; }
 .pg-report .pg-fold { gap: var(--s-2); }
 /* 담당 기관 목록: 펼친 구역이 스크롤 칸 한 화면에 들어오게, 목록만 안에서 스크롤(줄 머리·「더 보기」는 그대로 보임) */
 .pg-report .pg-agencies { max-height: max(176px, calc(100cqh - 140px)); overflow-y: auto; overscroll-behavior: contain; }
+
+/* 다크 대비: 가운데 [제보] 원도 같은 이유로 한 단계 어두운 파랑(연출 모드는 제외) */
+:root[data-theme='dark']:not(.xmas-mode) .tabbar-fab-c { background: var(--blue-600); }

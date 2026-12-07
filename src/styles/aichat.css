@@ -629,3 +629,6 @@ html[data-page-hidden] .ac-caret, html[data-page-hidden] .ac-dot { animation-pla
 }
 @media (prefers-reduced-motion: reduce) { .bm.ac-root.ac-sheet { animation: none; } }
 @media all { html.motion-reduce .bm.ac-root.ac-sheet { animation: none; } }
+
+/* 다크 대비: 밝은 파랑(--primary) 위 흰 글자는 3:1대라 이 말풍선만 한 단계 어두운 파랑으로(연출 모드는 어두운 글자 짝이라 제외) */
+:root[data-theme='dark']:not(.xmas-mode) .ac-me { background: var(--blue-600); }

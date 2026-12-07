@@ -45,6 +45,11 @@ export function mergeSpeech(base: string, final: string, interim: string, max: n
   return (head ? head + ' ' + spoken : spoken).slice(0, max)
 }
 
+/** 듣는 중에 입력칸의 글이 마지막으로 인식 결과를 넣은 글과 다르면 사용자가 손으로 고친 것이다(이때 듣기를 멈춰 친 글을 지키는 데 쓴다). */
+export function typedWhileListening(current: string, lastSpoken: string | null): boolean {
+  return lastSpoken !== null && current !== lastSpoken
+}
+
 /** 인식기 오류 코드 → 화면에 보일 한 줄. 사용자가 직접 멈춘 경우(aborted)는 보이지 않는다. */
 export function speechErrorText(code: string): string | null {
   switch (code) {

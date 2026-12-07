@@ -118,7 +118,7 @@ export function createFx(canvas: HTMLCanvasElement, opts: { starArea?: number } 
       ctx.strokeStyle = r.c
       ctx.lineWidth = 3 * (1 - q) + 0.5
       ctx.beginPath()
-      ctx.arc(r.x, r.y, 6 + r.r * (1 - (1 - q) * (1 - q)), 0, 6.2832)
+      ctx.arc(r.x, r.y, Math.max(0, 6 + r.r * (1 - (1 - q) * (1 - q))), 0, 6.2832)
       ctx.stroke()
     }
     // 불꽃
@@ -204,7 +204,7 @@ export function createFx(canvas: HTMLCanvasElement, opts: { starArea?: number } 
   const loop = (now: number) => {
     raf = 0
     if (dead) return
-    const dt = Math.min(0.05, (now - last) / 1000)
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000))
     last = now
     draw(dt, now)
     if (busy() && !document.hidden) raf = requestAnimationFrame(loop)

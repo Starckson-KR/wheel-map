@@ -161,7 +161,7 @@ html.motion-reduce .xm-band { animation: none; }
   --blue-50: #173527;
   --blue-100: #1f4a36;
   --blue-500: #2fb47f;
-  --blue-600: #17805a;
+  --blue-600: #3cb886; /* 어두운 색 글자(--on-primary)와 짝: 파랑 채움 버튼(rf-primary 등) 대비 확보 */
   --blue-700: #8be3bd;
   --primary: #4fd39c;
   --on-primary: #06231a;
@@ -171,9 +171,17 @@ html.motion-reduce .xm-band { animation: none; }
   --xmas-red: #ff7b72;
   --xmas-gold: #ffd062;
 }
+/* 홈의 「제보하기」 큰 카드·내 제보 점: home.css가 파랑을 직접 지정해서 토큰 재정의가 닿지 않는다 */
+.xmas-mode .hp-mine { --hp-a-blue: #0b6b47; --hp-a-ring: #b8dfc9; }
+:root[data-theme='dark'].xmas-mode .hp-mine { --hp-a-blue: #11805a; --hp-a-ring: rgb(79 211 156 / 0.4); }
+.xmas-mode .bm button.hp-go { box-shadow: 0 8px 20px rgb(11 107 71 / 0.28); }
+.xmas-mode .bm button.hp-go:focus-visible { box-shadow: 0 8px 20px rgb(11 107 71 / 0.28), var(--focus-ring); }
+/* 혜택 안내 카드의 흰 버튼 글자: 하드코딩된 파랑 대신 초록(어두운 모드에서는 어두운 바탕에 밝은 초록) */
+.xmas-mode .bn-hero-go { color: var(--primary); }
 .xmas-mode .tabbar, :root[data-theme='dark'].xmas-mode .tabbar { --tab-on: var(--xmas-red); border-top-color: var(--xmas-gold); }
 .xmas-mode .tabbar-fab-c,
 .xmas-mode .tabbar-fab[aria-current='page'] .tabbar-fab-c { background: #c22e26; color: #fff; }
+:root[data-theme='dark'].xmas-mode .tabbar-fab[aria-current='page'] .tabbar-fab-c { background: #c22e26; } /* 어두운 모드의 현재 탭 규칙(home.css)보다 앞서도록 */
 .xmas-mode .wordmark, :root[data-theme='dark'].xmas-mode .wordmark { --wordmark-bang: var(--xmas-red); }
 .xmas-mode .hp-ask, :root[data-theme='dark'].xmas-mode .hp-ask { --ask-blue: var(--xmas-gold); }
 /* 눌렀을 때 튀는 작은 반짝이(버튼·탭). 누르는 것을 막지 않는다 */

@@ -206,14 +206,16 @@ test('징글벨 악보: 16마디 64박, 모든 음이 주파수로 바뀌고 시
 })
 
 const font = await import('../src/lib/xmasFont.ts')
-test('크리스마스 글꼴 주소: 주아 한 종, 문구에 쓰인 글자만(겹침·공백 없이) 담는다', () => {
+test('연출 글꼴: 앱에 포함된 파일(주아 부분 집합, 라이선스 동봉)을 쓰고 외부 주소는 쓰지 않는다', async () => {
+  const fs = await import('node:fs')
   assert.equal(font.uniqueChars(['가나 가', '나다!']), '!가나다')
-  const u = new URL(font.xmasFontUrl())
-  assert.equal(u.origin + u.pathname, 'https://fonts.googleapis.com/css2')
-  assert.equal(u.searchParams.get('family'), 'Jua')
-  assert.equal(u.searchParams.get('display'), 'swap')
-  const text = u.searchParams.get('text') ?? ''
-  for (const ch of (font.XMAS_TITLE + font.XMAS_HINT + font.XMAS_MSG).replace(/\s/g, '')) assert.ok(text.includes(ch), ch)
-  assert.equal(new Set(text).size, [...text].length)
-  assert.ok(!/\s/.test(text) && [...text].length < 40)
+  assert.equal(font.xmasFontSrc('/wheel-map/'), '/wheel-map/fonts/jua-xmas.woff2')
+  const buf = fs.readFileSync(new URL('../public/' + font.XMAS_FONT_FILE, import.meta.url))
+  assert.equal(buf.subarray(0, 4).toString('latin1'), 'wOF2')
+  assert.ok(buf.length > 1000 && buf.length < 30000)
+  const lic = fs.readFileSync(new URL('../public/fonts/Jua-OFL.txt', import.meta.url), 'utf8')
+  assert.ok(lic.includes('SIL OPEN FONT LICENSE Version 1.1'))
+  const src = fs.readFileSync(new URL('../src/lib/xmasFont.ts', import.meta.url), 'utf8')
+  const code = src.split(/\r?\n/).filter((l) => !l.trim().startsWith('//')).join('\n')
+  assert.ok(!/fonts\.(googleapis|gstatic)/.test(code))
 })

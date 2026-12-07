@@ -788,7 +788,7 @@ html .al-chips:has(> :nth-child(3):last-child) > .al-chip { padding: 0 var(--s-2
   .hp-go-ic svg { width: 28px; height: 28px; }
 }
 .bm.pg.pg .hp-mine .hp-go-t { display: block; font-size: 38px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
-.bm.pg.pg .hp-mine .hp-go-s { display: block; font-size: 16px; font-weight: 600; opacity: 0.92; margin-top: 4px; }
+.bm.pg.pg .hp-mine .hp-go-s { display: block; font-size: 16px; font-weight: 600; margin-top: 4px; } /* 12/7: 흰 글씨 투명도 제거(대비) */
 .bm button.hp-mine-go {
   display: grid;
   grid-template-columns: auto 1fr;

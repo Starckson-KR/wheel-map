@@ -23,7 +23,7 @@ import type { Barrier, Rating, Report, ReportStatus } from '../types'
 import { boardingNear } from '../lib/bus/boarding.ts'
 import BusArrivals from './BusArrivals'
 import SheetHandle from './SheetHandle'
-import TransitView, { type TransitInfo } from './TransitView'
+import TransitView, { BusFail, type TransitInfo } from './TransitView'
 import { Sentences } from './Sentences'
 import { WeatherBand } from './WeatherBits'
 import { Badge, Tl, TlHit, TlStep, VerdictBadge } from './RouteUi'
@@ -741,7 +741,7 @@ export default function RoutePanel(props: Props) {
               <VerdictBadge v={result.res.summary[activeCard.id]?.verdict ?? 'pass'} />
             </p>
           ) : (
-            low && bus?.status === 'error' && <Sentences as="p" className="rt-meta" role="alert">{bus.message}</Sentences>
+            low && bus?.status === 'error' && <BusFail message={bus.message} kind={bus.kind} onRetry={() => setBusTry((n) => n + 1)} onWalk={() => pickRoute(active)} />
           )}
           {whys.length > 0 && (
           <div className="rt-head">
@@ -842,7 +842,7 @@ export default function RoutePanel(props: Props) {
           <WeatherBand floodCount={result.wet && wet ? (baseFacts?.flood.length ?? 0) : 0} />
           {chips}
 
-          {mode === 'bus' && <TransitView key={busTry} fitSeed={fitN} onInfo={setBus} from={result.start} to={result.end} pairId={pairIdOf(result.start, result.end, DEMO_PAIRS)} obstacles={obstaclesNow} onOverlay={setTransitOv} onOpenHit={openHit} />}
+          {mode === 'bus' && <TransitView key={busTry} fitSeed={fitN} onInfo={setBus} onWalk={() => pickRoute(active)} from={result.start} to={result.end} pairId={pairIdOf(result.start, result.end, DEMO_PAIRS)} obstacles={obstaclesNow} onOverlay={setTransitOv} onOpenHit={openHit} />}
 
           {mode === 'walk' && <>
           {result.fallback && <Sentences as="p" className="rf-warn">이 구간은 길 자료가 부족해서 다른 방식으로 찾았어요. 장애요소를 다 피하지 못할 수 있어요.</Sentences>}
@@ -942,8 +942,8 @@ export default function RoutePanel(props: Props) {
         <div className="tr-tabs" role="group" aria-label="경로 방식">
           {(
             [
-              ['own', '자체 보행망'],
-              ['tmap', 'TMAP 비교'],
+              ['own', '우리 길 자료'],
+              ['tmap', '다른 지도와 비교'],
             ] as const
           ).map(([id, label]) => (
             <button key={id} type="button" aria-pressed={engineMode === id} className={'tr-tab' + (engineMode === id ? ' on' : '')} onClick={() => setEngineMode(id)}>

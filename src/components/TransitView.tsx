@@ -9,7 +9,7 @@ import { summarizeNear } from '../lib/routing/guideNotes.ts'
 import type { RouteOverlay } from '../lib/routing/overlay.ts'
 import { makeFetcher, newStats, type Place } from '../lib/routing/provider.ts'
 import type { TItinerary, TLeg } from '../lib/transit/parse.ts'
-import { fetchTransit, hasStoredTransit } from '../lib/transit/provider.ts'
+import { fetchTransit, hasStoredTransit, type TransitFailKind } from '../lib/transit/provider.ts'
 import BusArrivals from './BusArrivals'
 import { busColor } from '../lib/routing/busColor.ts'
 import { Sentences } from './Sentences'
@@ -35,7 +35,36 @@ type AItin = { raw: TItinerary; legs: ALeg[]; verdict: Verdict; reasons: string[
 const RANK: Record<Verdict, number> = { pass: 0, caution: 1, blocked: 2 }
 
 /** 버스 칸에 보일 것: 찾는 중 · 걸리는 시간(초) · 못 찾은 까닭 */
-export type TransitInfo = { status: 'loading' | 'done' | 'error'; time?: number; message?: string }
+export type TransitInfo = { status: 'loading' | 'done' | 'error'; time?: number; message?: string; kind?: TransitFailKind }
+
+// 새빛콜(특별교통수단) 예약전화: data/flows/mobility.json의 예약전화와 같은 값
+const SAEBITCALL_TEL = '1668-2222'
+
+/** 버스 경로를 못 받았을 때: 까닭 한 줄 + 다시 해 보기(잠깐의 실패일 때만) + 다른 방법 한 줄 */
+export function BusFail({ message, kind, onRetry, onWalk, role = 'alert' }: { message?: string; kind?: TransitFailKind; onRetry: () => void; onWalk?: () => void; role?: 'alert' }) {
+  return (
+    <div className="rt-fail">
+      <Sentences as="p" className="rf-warn" role={role}>
+        {message}
+      </Sentences>
+      {kind === 'fail' && (
+        <button type="button" className="mf-line rt-fail-retry" onClick={onRetry}>
+          다시 해 보기
+        </button>
+      )}
+      <p className="rt-fail-alt">
+        다른 방법으로{' '}
+        {onWalk && (
+          <button type="button" className="rt-fail-link" onClick={onWalk}>
+            걷기 길 보기
+          </button>
+        )}
+        {onWalk && ' · '}
+        새빛콜 <a href={`tel:${SAEBITCALL_TEL.replace(/-/g, '')}`}>{SAEBITCALL_TEL}</a>
+      </p>
+    </div>
+  )
+}
 
 type Props = {
   from: Place
@@ -46,6 +75,7 @@ type Props = {
   fitSeed?: number // 시트를 접거나 열 때 지도를 다시 맞추려는 값
   onOpenHit: (h: Hit) => void
   onInfo: (i: TransitInfo) => void
+  onWalk?: () => void // 못 찾았을 때 걷기 길로 바꾸기
 }
 
 const stopInfo = (s: { name: string; lat: number; lng: number }, next: string | undefined, bis: BisStop[], obstacles: Obstacle[]): StopInfo => {
@@ -134,9 +164,10 @@ async function analyzeItin(it: TItinerary, obstacles: Obstacle[], bis: BisStop[]
 
 const ratingLabel = (r: Obstacle['rating'] | undefined) => (r === 'O' ? '○ 괜찮음' : r === 'TRIANGLE' ? '△ 주의' : r === 'X' ? 'X 어려움' : '평가 없음')
 
-export default function TransitView({ from, to, pairId, obstacles, onOverlay, onOpenHit, onInfo, fitSeed = 0 }: Props) {
+export default function TransitView({ from, to, pairId, obstacles, onOverlay, onOpenHit, onInfo, onWalk, fitSeed = 0 }: Props) {
   const [status, setStatus] = useState<'loading' | 'done' | 'error'>('loading')
   const [message, setMessage] = useState('')
+  const [kind, setKind] = useState<TransitFailKind>('fail')
   const [items, setItems] = useState<AItin[]>([])
   const [sel, setSel] = useState<number | null>(null) // 고른 경로(없으면 목록)
   const [fitN, setFitN] = useState(0) // 고르거나 목록으로 돌아올 때마다 지도를 다시 맞춘다
@@ -156,6 +187,7 @@ export default function TransitView({ from, to, pairId, obstacles, onOverlay, on
     if (!r.ok) {
       setStatus('error')
       setMessage(r.message)
+      setKind(r.kind)
       return
     }
     try {
@@ -173,6 +205,7 @@ export default function TransitView({ from, to, pairId, obstacles, onOverlay, on
       if (my === run.current) {
         setStatus('error')
         setMessage('버스 경로를 살펴보는 중에 문제가 생겼어요.')
+        setKind('fail')
       }
     }
   }
@@ -189,10 +222,10 @@ export default function TransitView({ from, to, pairId, obstacles, onOverlay, on
   // 버스 칸에 시간을 알린다: 고른 경로가 있으면 그 경로, 없으면 가장 빠른 것
   useEffect(() => {
     if (status === 'done') onInfo({ status, time: sel !== null && items[sel] ? items[sel].raw.time : Math.min(...items.map((i) => i.raw.time)) })
-    else onInfo({ status, message })
+    else onInfo({ status, message, kind })
     // onInfo는 부모의 setState라 의존성에서 뺀다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, message, sel, items])
+  }, [status, message, kind, sel, items])
 
   const [more, setMore] = useState<number | null>(null) // 설명을 펼친 카드
   const cur = items[sel ?? 0]
@@ -254,11 +287,7 @@ export default function TransitView({ from, to, pairId, obstacles, onOverlay, on
   return (
     <div className="rt-sec" aria-live="polite">
       {status === 'loading' && <p className="rf-notice">버스 경로를 찾고 있어요…</p>}
-      {status === 'error' && (
-        <Sentences as="p" className="rf-warn" role="alert">
-          {message}
-        </Sentences>
-      )}
+      {status === 'error' && <BusFail message={message} kind={kind} onWalk={onWalk} onRetry={() => void load(!hasStoredTransit(pairId))} />}
 
       {status === 'done' && cur && (
         <div ref={topRef} className="rt-top">

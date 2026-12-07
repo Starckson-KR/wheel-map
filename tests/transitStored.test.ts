@@ -28,7 +28,7 @@ test('noRoute 저장본은 relay 없이 그 문구를 돌려주고, 요약은 nu
   const id = Object.keys(stored.pairs).find((k) => stored.pairs[k].noRoute)
   assert.ok(id, 'noRoute 저장본이 하나는 있어야 함')
   const r = await fetchTransit(id, P, P, true)
-  assert.deepEqual(r, { ok: false, message: stored.pairs[id].noRoute })
+  assert.deepEqual(r, { ok: false, message: stored.pairs[id].noRoute, kind: 'noroute' })
   assert.equal(storedTransitSummary(id), null)
 })
 
@@ -39,4 +39,10 @@ test('hasStoredNoRoute: w1·w3은 참, 경로가 있는 쌍·없는 쌍은 거�
   assert.equal(hasStoredNoRoute('w2'), false)
   assert.equal(hasStoredNoRoute('nope'), false)
   assert.equal(hasStoredNoRoute(null), false)
+})
+
+test('못 찾은 까닭(kind): 저장 없는 구간을 중계 없이 부르면 other, 다시 해 보기는 fail일 때만 쓴다', async () => {
+  const r = await fetchTransit(null, { lat: 35.1, lng: 126.8 }, { lat: 35.2, lng: 126.95 }, false)
+  assert.equal(r.ok, false)
+  if (!r.ok) assert.equal(r.kind, 'other')
 })

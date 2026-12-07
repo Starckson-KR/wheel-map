@@ -18,7 +18,10 @@ export const TRANSIT_FREE_SEARCH = true
 
 export type TransitFetch =
   | { ok: true; itineraries: TItinerary[]; source: 'stored' | 'relay'; provider: Provider; cached?: boolean; fetchedAt?: string }
-  | { ok: false; message: string }
+  | { ok: false; message: string; kind: TransitFailKind }
+
+/** 못 찾은 까닭: 잠깐의 실패(fail, 다시 해 볼 수 있음) · 오늘 한도(limit) · 이 두 곳을 잇는 버스 없음(noroute) · 그 밖(other) */
+export type TransitFailKind = 'fail' | 'limit' | 'noroute' | 'other'
 
 export const hasStoredTransit = (pairId: string | null) => !!pairId && !!STORED[pairId]
 
@@ -77,17 +80,17 @@ const seen = new Map<string, Promise<Relay>>()
 
 export async function fetchTransit(pairId: string | null, from: Place, to: Place, allowRelay: boolean): Promise<TransitFetch> {
   const s = pairId ? STORED[pairId] : undefined
-  if (s?.noRoute) return { ok: false, message: s.noRoute } // 저장된 '길 없음'(가까운 거리 등): 개발 서버 중계의 422와 같은 결과
+  if (s?.noRoute) return { ok: false, message: s.noRoute, kind: 'noroute' } // 저장된 '길 없음'(가까운 거리 등): 개발 서버 중계의 422와 같은 결과
   if (s) return { ok: true, itineraries: s.itineraries, source: 'stored', provider: 'odsay', fetchedAt: s.fetchedAt }
-  if (!allowRelay) return { ok: false, message: '시연 경로를 고르면 버스 경로를 볼 수 있어요.' }
+  if (!allowRelay) return { ok: false, message: '시연 경로를 고르면 버스 경로를 볼 수 있어요.', kind: 'other' }
   const key = `${from.lat},${from.lng}|${to.lat},${to.lng}`
   const ask = seen.get(key) ?? (import.meta.env.DEV ? viaDevRelay('/wheel-map/__odsay/transit', from, to) : viaWorker(from, to))
   seen.set(key, ask)
   const r = await ask
   if (!r.ok) {
     if (!keepAnswer(r)) seen.delete(key) // 길이 없다는 답은 기억하고, 잠깐의 실패·한도는 기억하지 않는다(다시 누르면 다시 찾는다)
-    return { ok: false, message: r.message }
+    return { ok: false, message: r.message, kind: r.status === 429 ? 'limit' : r.status === NO_ROUTE ? 'noroute' : 'fail' }
   }
-  if (r.itineraries.length === 0) return { ok: false, message: FAIL }
+  if (r.itineraries.length === 0) return { ok: false, message: FAIL, kind: 'fail' }
   return { ok: true, itineraries: r.itineraries, source: 'relay', provider: 'odsay', cached: r.cached }
 }

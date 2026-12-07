@@ -1177,3 +1177,10 @@ details.rt-more > summary {
   :root:not([data-view='mobile']) .bm button.hm-locate.rt-locate { top: 40px; bottom: auto; }
 }
 :root[data-view='desktop'] .bm button.hm-locate.rt-locate { top: 40px; bottom: auto; }
+
+/* 12/7 버스 경로를 못 받았을 때: 까닭 · 다시 해 보기 · 다른 방법 한 줄 */
+.rt-fail { display: grid; gap: var(--s-2); }
+.rt-fail .mf-line { min-height: 44px; }
+.rt-fail-alt { margin: 0; font-size: var(--fs-small); color: var(--text); }
+.rt-fail-alt a, .bm button.rt-fail-link { color: var(--primary); font: inherit; font-weight: 600; text-decoration: underline; }
+.bm button.rt-fail-link { display: inline; min-height: 0; padding: 0; background: none; border-radius: 0; }

@@ -4,6 +4,8 @@ import { useId, useState } from 'react'
 import type { ReactNode, Ref } from 'react'
 import { m, useIsPresent } from 'motion/react'
 import { Sentences } from '../Sentences'
+import Icon from '../Icon'
+import { useSpeechInput } from './useSpeechInput'
 import { HOME_EXAMPLES } from '../../lib/aiSearch/examples'
 import { MAX_QUESTION_CHARS, hasPersonalInfo } from '../../lib/aiSearch/validate'
 import { ASK_FLY, flyId } from '../../lib/aiSearch/chatMotion'
@@ -43,6 +45,7 @@ export default function ChatFirst({ mo, busy, seed = '', onPick, onSend, onClose
   const hintId = useId()
   const personal = hasPersonalInfo(q)
   const off = busy // 시안대로 검색 버튼은 늘 파랗다(보내는 중에만 회색)
+  const sp = useSpeechInput(q, setQ, MAX_QUESTION_CHARS, busy)
   const fly = mo.fly ? { ...SPRING.press, ...mo.fly } : undefined
   return (
     <m.div className="ac-first" variants={mo.first} initial="hide" animate="show" exit="out" style={present ? undefined : { pointerEvents: 'none' }}>
@@ -70,6 +73,7 @@ export default function ChatFirst({ mo, busy, seed = '', onPick, onSend, onClose
             onSubmit={(e) => {
               e.preventDefault()
               if (off || !q.trim()) return
+              sp.stop()
               onSend(q)
             }}
           >
@@ -85,8 +89,23 @@ export default function ChatFirst({ mo, busy, seed = '', onPick, onSend, onClose
               aria-label="질문 입력"
               aria-describedby={personal ? hintId : undefined}
               placeholder="예: 휠체어로 병원 가야 해요"
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => {
+                setQ(e.target.value)
+                if (sp.error) sp.clearError()
+              }}
             />
+            {sp.supported && (
+              <button
+                type="button"
+                className={'ac-mic ac-mic-lg' + (sp.listening ? ' on' : '')}
+                aria-label={sp.listening ? '듣기 멈추기' : '말로 입력'}
+                aria-pressed={sp.listening}
+                disabled={busy}
+                onClick={sp.toggle}
+              >
+                <Icon name={sp.listening ? 'stopSq' : 'mic'} size={22} />
+              </button>
+            )}
             {/* 시안 B 그대로 늘 파랑. 빈칸에서 누르면 아무 일도 없다 */}
             <button type="submit" className={'ac-ask-go' + (off ? ' off' : '')} aria-label="검색" disabled={off}>
               <Line size={22}>
@@ -101,6 +120,11 @@ export default function ChatFirst({ mo, busy, seed = '', onPick, onSend, onClose
             <Sentences as="p" id={hintId} className="ac-hint" role="note">
               전화번호·이메일은 가려서 보내요.
             </Sentences>
+          )}
+          {sp.error && (
+            <p className="ac-hint" role="status">
+              {sp.error}
+            </p>
           )}
           <m.p className="ac-lbl" variants={mo.label}>이렇게 물어보세요</m.p>
           <ul className="ac-exl">

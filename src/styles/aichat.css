@@ -463,6 +463,23 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
 .bm.ac-root button.ac-send::after { content: ''; position: absolute; inset: -4px; }
 .bm.ac-root button.ac-send.off,
 .bm.ac-root button.ac-send:disabled { background: var(--grey-200); color: var(--grey-500); }
+.bm.ac-root button.ac-mic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--grey-100);
+  color: var(--text-strong);
+}
+.bm.ac-root button.ac-mic::after { content: ''; position: absolute; inset: -4px; }
+.bm.ac-root button.ac-mic.on { background: var(--blue-100); color: var(--primary); box-shadow: inset 0 0 0 2px var(--primary); }
+.bm.ac-root button.ac-mic:disabled { color: var(--grey-500); }
 .ac-hint { padding: 0 var(--s-2); color: var(--text); font-size: var(--fs-small); line-height: 1.5; }
 
 @media (hover: hover) and (pointer: fine) {
@@ -474,6 +491,7 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
   .bm.ac-root button.ac-chip-pri:hover:not(:disabled),
   .bm.ac-root button.ac-btn-weak:hover:not(:disabled) { background-color: var(--blue-100); }
   .bm.ac-root button.ac-send:hover:not(:disabled) { background-color: var(--primary-hover); }
+  .bm.ac-root button.ac-mic:not(.on):hover:not(:disabled) { background-color: var(--grey-200); }
 }
 
 /* 움직임 줄이기(앱 설정·시연 스위치와 기기 설정 둘 다): 깜빡임·맥박·여닫는 전환을 끈다 */

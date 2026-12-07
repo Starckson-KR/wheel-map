@@ -138,8 +138,8 @@
         { "id": "call", "phone": "062-250-2500", "name": "북구미래아동병원" }
       ],
       "followups": ["h_moon_weekend", "h_pharm_kid", "h_wheel_app"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "h_moon_weekend": {
       "label": "주말·공휴일 진료",
@@ -166,8 +166,8 @@
         { "id": "call", "phone": "062-250-2500", "name": "북구미래아동병원" }
       ],
       "followups": ["h_moon_north", "h_pharm_kid"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "h_find": {
       "label": "병원·약국 찾기",
@@ -195,8 +195,8 @@
         { "id": "route", "to": "백림약국" }
       ],
       "followups": ["h_pharm_kid"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "h_pharm_kid": {
       "label": "아이 처방 약국",
@@ -213,8 +213,8 @@
         { "id": "call", "phone": "062-263-7171" }
       ],
       "followups": ["h_moon_north", "h_moon_weekend"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "h_wheel_app": {
       "label": "휠체어로 갈 수 있는 곳",

@@ -164,12 +164,17 @@
     },
     "bus_taxi": {
       "label": "새빛콜 콜택시",
-      "answer": "장애정도가 심하고 보행상 장애가 있는 분은 새빛콜 특별교통수단을 이용할 수 있어요. 예약전화는 1668-2222예요.",
+      "answer": "장애정도가 심한 장애인으로 판정받은 분은 새빛콜 특별교통수단을 이용할 수 있어요. 보행상 장애 기준에 해당해야 해요. 예약전화는 1668-2222예요.",
       "sources": [
         {
           "name": "광주광역시교통약자이동지원센터",
           "url": "https://www.gjtsc.com/use.php",
-          "quote": "03. 장애정도가 심한 장애인 중 보행상 장애가 있는 사람"
+          "quote": "장애정도가 심한 장애인으로 판정받은사람"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "보행상 장애 표준 기준표상 ○장애정도 심함에 해당 하는 장애인"
         },
         {
           "name": "광주광역시교통약자이동지원센터",
@@ -179,8 +184,8 @@
       ],
       "actions": [{ "id": "call", "phone": "1668-2222" }],
       "followups": ["bus_ramp"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "bus_app_arrival": { "label": "저상버스 도착 정보", "kind": "app", "answer": "", "sources": [], "actions": [{ "id": "bus" }], "followups": ["bus_low_route"] },
     "bus_fb_driver_help": { "label": "기사님 도움 범위", "fallback": "engine", "answer": "", "sources": [], "actions": [], "followups": [] },

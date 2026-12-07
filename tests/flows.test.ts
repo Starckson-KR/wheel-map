@@ -216,12 +216,12 @@ test('칸 이동: 엔진 칸·없는 칸은 엔진으로', () => {
 
 test('만료: 만료일 당일까지는 쓰고 지나면 엔진으로 건너뛴다', () => {
   const node = hospital.nodes.h_moon_north
-  assert.equal(node.expiresAt, '2026-12-16')
-  assert.equal(isExpired(node, new Date('2026-12-16T23:00:00').getTime()), false)
-  assert.equal(isExpired(node, new Date('2026-12-17T00:30:00').getTime()), true)
+  assert.equal(node.expiresAt, '2026-12-21')
+  assert.equal(isExpired(node, new Date('2026-12-21T23:00:00').getTime()), false)
+  assert.equal(isExpired(node, new Date('2026-12-22T00:30:00').getTime()), true)
   assert.equal(isExpired({ label: 'x' }, NOW), false)
-  assert.equal(stepTo(set, from, 'h_moon_north', new Date('2026-12-16T10:00:00').getTime()).kind, 'turn')
-  assert.deepEqual(stepTo(set, from, 'h_moon_north', new Date('2026-12-17T10:00:00').getTime()), { kind: 'engine' })
+  assert.equal(stepTo(set, from, 'h_moon_north', new Date('2026-12-21T10:00:00').getTime()).kind, 'turn')
+  assert.deepEqual(stepTo(set, from, 'h_moon_north', new Date('2026-12-22T10:00:00').getTime()), { kind: 'engine' })
 })
 
 test('엔진으로 보낼 말: 처음 물은 말 + 고른 칸 이름, 120자까지', () => {
@@ -311,7 +311,7 @@ test('저장소: 선택지를 누르면 AI 없이 다음 칸(새 턴)으로 간�
 })
 
 test('저장소: 만료된 칸·엔진 칸은 그 질문을 엔진으로 보낸다(흐름 없이)', async () => {
-  const late = new Date('2026-12-20T09:00:00').getTime()
+  const late = new Date('2026-12-23T09:00:00').getTime()
   const a = chatWith()
   await a.chat.ask('북구에 24시간 하는 병원', { from: 'chat' })
   const mk = createChat({ understand: async (q) => understood(q), answerAsk: async () => null, streamAnswer: (async (o: { question: string }) => { a.calls.engine.push(o.question); return { status: 'off' } }) as never, answerUrl: 'x', flows: async () => set, now: () => late })

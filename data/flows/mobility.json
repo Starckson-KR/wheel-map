@@ -105,12 +105,22 @@
   "nodes": {
     "m_target_severe": {
       "label": "중증 보행장애인",
-      "answer": "장애정도가 심한 장애인 중 보행상 장애가 있는 분이 대상이에요. 장애 등록일이 2019년 7월 1일 이후인 경우예요. 그 전에 등록했다면 1·2급 장애인과 3급 지적·자폐성 장애인이 대상이에요.",
+      "answer": "장애정도가 심한 장애인으로 판정받은 분이 대상이에요. 보행상 장애 표준 기준표에서 장애정도가 심함에 해당하면 돼요. 보통에 해당하면 추가심사에서 보행상 장애가 확인돼야 해요.",
       "sources": [
         {
           "name": "광주광역시교통약자이동지원센터",
           "url": "https://www.gjtsc.com/use.php",
-          "quote": "01. 1,2급 장애인 (19. 6. 30. 이전 장애 등록한 사람) 02. 3급 지적·자폐성 장애인 (19. 6. 30. 이전 장애 등록한 사람) 03. 장애정도가 심한 장애인 중 보행상 장애가 있는 사람 (19. 7. 1. 이후 장애 등록한 사람)"
+          "quote": "장애정도가 심한 장애인으로 판정받은사람"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "보행상 장애 표준 기준표상 ○장애정도 심함에 해당 하는 장애인"
+        },
+        {
+          "name": "광주광역시교통약자이동지원센터",
+          "url": "https://www.gjtsc.com/use.php",
+          "quote": "보행상 장애 표준 기준표상 △장애정도 보통에 해당 하는 장애인 중 장애 정도 추가심사 결과 안내문 상 보행상 장애가 확인 되는 경우"
         },
         {
           "name": "광주광역시교통약자이동지원센터",
@@ -120,8 +130,8 @@
       ],
       "actions": [{ "id": "call", "phone": "1668-2222" }],
       "followups": ["m_join_disabled", "m_call_now"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "m_target_senior": {
       "label": "65세 이상 휠체어 이용",
@@ -240,8 +250,8 @@
       ],
       "actions": [{ "id": "call", "phone": "1668-2222" }],
       "followups": ["m_app"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "m_call_now": {
       "label": "지금 부르기",
@@ -265,8 +275,8 @@
       ],
       "actions": [{ "id": "call", "phone": "1668-2222" }],
       "followups": ["m_night", "m_fare_day"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "m_night": {
       "label": "밤 11시 이후 예약",
@@ -285,8 +295,8 @@
       ],
       "actions": [{ "id": "call", "phone": "1668-2222" }],
       "followups": ["m_fare_night", "m_call_now"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "m_app": {
       "label": "앱·인터넷 접수",
@@ -335,8 +345,8 @@
       ],
       "actions": [],
       "followups": ["m_fare_night", "m_call_now"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "m_fare_night": {
       "label": "밤·시외 할증",
@@ -350,8 +360,8 @@
       ],
       "actions": [],
       "followups": ["m_fare_day", "m_night"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "m_area": {
       "label": "운행 지역",
@@ -410,8 +420,8 @@
       ],
       "actions": [{ "id": "call", "phone": "1668-2222" }],
       "followups": [],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "m_other_region": {
       "label": "다른 지역 이동",
@@ -430,8 +440,8 @@
       ],
       "actions": [{ "id": "call", "phone": "1668-2222" }],
       "followups": ["m_area"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "m_helper": {
       "label": "활동지원사 동반",

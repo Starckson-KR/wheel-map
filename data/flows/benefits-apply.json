@@ -149,8 +149,8 @@
       ],
       "actions": [{ "id": "call", "phone": "062-410-6356" }],
       "followups": ["b_reg_how"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "b_reg_types": {
       "label": "등록 대상 장애 유형",
@@ -219,8 +219,8 @@
       ],
       "actions": [],
       "followups": ["b_act_who", "b_act_where"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "b_buk_welfare": {
       "label": "북구 장애인복지과",
@@ -244,8 +244,8 @@
       ],
       "actions": [{ "id": "call", "phone": "062-410-6354" }],
       "followups": ["b_129", "b_app_agency"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "b_129": {
       "label": "보건복지상담센터 129",
@@ -259,8 +259,8 @@
       ],
       "actions": [],
       "followups": ["b_buk_welfare"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "b_app_benefits": { "label": "혜택·행사 보기", "kind": "app", "answer": "", "sources": [], "actions": [{ "id": "benefits" }], "followups": ["b_buk_welfare"] },
     "b_app_fac": { "label": "편의시설 지도", "kind": "app", "answer": "", "sources": [], "actions": [{ "id": "facilities" }], "followups": [] },

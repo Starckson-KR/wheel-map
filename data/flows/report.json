@@ -153,8 +153,8 @@
       ],
       "actions": [{ "id": "call", "phone": "1600-7395" }],
       "followups": ["r_safety_app", "r_status_safety"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "r_status_safety": {
       "label": "신고 처리 결과",
@@ -193,8 +193,8 @@
       ],
       "actions": [{ "id": "call", "phone": "1566-1277" }],
       "followups": ["r_app_report"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "r_road_big": {
       "label": "큰 도로 불편 신고",
@@ -216,8 +216,8 @@
         { "id": "call", "phone": "062-613-6796" }
       ],
       "followups": ["r_buk_main", "r_app_report"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "r_buk_main": {
       "label": "북구청에 문의",
@@ -244,8 +244,8 @@
         { "id": "agency" }
       ],
       "followups": ["r_epeople", "r_app_report"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "r_epeople": {
       "label": "북구청 민원 접수",
@@ -264,8 +264,8 @@
       ],
       "actions": [{ "id": "call", "phone": "1600-8172" }],
       "followups": ["r_buk_main"],
-      "confirmedAt": "2026-12-02",
-      "expiresAt": "2026-12-16"
+      "confirmedAt": "2026-12-07",
+      "expiresAt": "2026-12-21"
     },
     "r_app_report": { "label": "앱에 제보하기", "kind": "app", "answer": "", "sources": [], "actions": [{ "id": "report_new" }], "followups": ["r_app_mine"] },
     "r_app_mine": { "label": "내 제보 보기", "kind": "app", "answer": "", "sources": [], "actions": [{ "id": "my_reports" }], "followups": [] },

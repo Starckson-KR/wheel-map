@@ -146,7 +146,7 @@
   transition: background-color var(--t-fast) var(--ease-out), opacity var(--t-fast) var(--ease-out);
 }
 .ob-btn:disabled { opacity: 0.4; cursor: default; }
-.ob-btn-primary { background: var(--primary); color: var(--on-primary); }
+.ob-btn-primary { background: var(--primary-fill); color: var(--on-primary); }
 .ob-btn-sub { background: var(--grey-100); color: var(--text-strong); min-height: var(--touch); font-size: var(--fs-body); font-weight: 600; border-radius: var(--r-md); }
 @media (hover: hover) {
   .ob-btn-primary:hover:not(:disabled) { background: var(--primary-hover); }

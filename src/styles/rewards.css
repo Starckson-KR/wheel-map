@@ -295,7 +295,7 @@
 .rk-who { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .rk-who strong { color: var(--text-strong); overflow-wrap: anywhere; }
 .rk-sub { color: var(--text-sub); font-size: var(--fs-caption); overflow-wrap: anywhere; }
-.rk-me { margin-left: var(--s-2); padding: 1px var(--s-2); border-radius: var(--r-full); background: var(--primary); color: var(--on-primary); font-size: var(--fs-caption); font-weight: 600; }
+.rk-me { margin-left: var(--s-2); padding: 1px var(--s-2); border-radius: var(--r-full); background: var(--primary-fill); color: var(--on-primary); font-size: var(--fs-caption); font-weight: 600; }
 .rk-pts { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--text-strong); font-size: var(--fs-small); }
 .rk-pts b { font-size: var(--fs-sub); font-variant-numeric: tabular-nums; }
 .rk-chg { color: var(--text-sub); font-size: var(--fs-caption); font-weight: 600; }

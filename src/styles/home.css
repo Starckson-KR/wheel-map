@@ -456,7 +456,7 @@ html[data-page-hidden] .hp-ask::before { animation-play-state: paused; }
   background: none;
   color: var(--hp-ink);
 }
-.bm button.hp-ask-go { background: var(--primary); color: var(--on-primary); }
+.bm button.hp-ask-go { background: var(--primary-fill); color: var(--on-primary); }
 .bm button.hp-ask-go:disabled { background: var(--grey-200); color: var(--grey-500); }
 @media (hover: hover) and (pointer: fine) {
   .bm button.hp-ask-btn:hover:not(:disabled) { background: var(--hp-panel); }

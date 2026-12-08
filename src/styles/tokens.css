@@ -47,6 +47,7 @@
   --primary-weak: var(--blue-50);
   --primary-hover: var(--blue-700);
   --on-primary: #ffffff;
+  --primary-fill: var(--primary); /* 파란 채움 배경(흰 글자가 올라가는 면). 다크에서만 흰 글자 대비 4.5를 위해 아래서 어둡게 */
   --danger: var(--red-600);
   --focus-ring: 0 0 0 3px #0f3fa8; /* 12/7: 투명 40% → 불투명(파란 버튼 옆에서도 보이는 짙은 파랑) */
 
@@ -220,6 +221,8 @@
   --pg-plan-text: #b9a4f5;
   color-scheme: dark;
 }
+
+:root[data-theme='dark']:not(.xmas-mode) { --primary-fill: var(--blue-600); }
 
 @media all {
   html.motion-reduce {

@@ -2259,8 +2259,8 @@ html[data-text='large'] .ms .rf-actions button {
   transition: color var(--t-fast) var(--ease-out);
 }
 .bm button.sc-chip.on {
-  border-color: var(--primary);
-  background: var(--primary);
+  border-color: var(--primary-fill);
+  background: var(--primary-fill);
   color: var(--on-primary);
 }
 .bm button.sc-chip.on svg {
@@ -2271,7 +2271,7 @@ html[data-text='large'] .ms .rf-actions button {
     background-color: var(--grey-50);
   }
   .bm button.sc-chip.on:hover:not(:disabled) {
-    background-color: var(--primary);
+    background-color: var(--primary-fill);
   }
 }
 /* 요약 한 줄: 높이와 투명도가 같이 열리고 닫힌다 */
@@ -2416,7 +2416,7 @@ html[data-text='large'] .ms .rf-actions button {
   font-weight: 700;
 }
 .bm button.lp-info[aria-expanded='true'] span {
-  background: var(--primary);
+  background: var(--primary-fill);
   box-shadow: none;
   color: #fff;
 }

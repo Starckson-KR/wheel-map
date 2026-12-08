@@ -245,7 +245,7 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
   padding: 0 var(--s-2);
   border: 0;
   border-radius: var(--r-md);
-  background: var(--primary);
+  background: var(--primary-fill);
   color: var(--on-primary);
   font: inherit;
   font-size: 0.9375rem;
@@ -363,7 +363,7 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
   min-height: 44px;
   padding: 0;
   border-radius: var(--r-md);
-  background: var(--primary);
+  background: var(--primary-fill);
   color: var(--on-primary);
 }
 .bm.ac-root button.ac-ask-go.off,
@@ -456,7 +456,7 @@ html[data-theme='dark'] .bm.ac-root { --ac-hero: var(--primary-weak); --ac-hero-
   min-height: 36px;
   padding: 0;
   border-radius: 50%;
-  background: var(--primary);
+  background: var(--primary-fill);
   color: var(--on-primary);
 }
 /* 보이는 크기는 36px, 누르는 영역은 44px */

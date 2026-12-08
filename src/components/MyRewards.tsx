@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { go, TO } from '../lib/nav'
 import CountUp from './CountUp'
 import Icon from './Icon'
@@ -6,7 +6,8 @@ import RewardEmblem from './RewardEmblem'
 import { SegBg } from './motionKit'
 import { DEMO_USERS, useReports, userName } from '../lib/reportStore'
 import { REWARD_DAILY_CAP } from '../lib/config'
-import { GRADE_EMBLEMS, SPECIAL_EMBLEM, TYPE_EMBLEMS, changedRoads, computeRewards, type PointEvent } from '../lib/rewards'
+import { GRADE_EMBLEMS, SPECIAL_EMBLEM, TYPE_EMBLEMS, changedRoads, computeRewards, nextFraction, type PointEvent } from '../lib/rewards'
+import { COUNT_MS } from '../lib/motionTokens'
 import type { Barrier } from '../types'
 import { Sentences } from './Sentences'
 import { fmtDay } from '../lib/format'
@@ -35,6 +36,7 @@ export default function MyRewards({ barriers, onOpenReport, onClose, embedded = 
   const role = DEMO_USERS.find((u) => u.id === userId)?.role
   const titleEmb = rw.grade > 0 ? GRADE_EMBLEMS[rw.grade - 1] : null
   const events: PointEvent[] = rw.events.slice().reverse()
+  const ringTo = Math.round((1 - nextFraction(rw.next)) * 100) // 고리의 남은 부분(100이면 비어 있음)
 
   return (
     <div className={'rp rw' + (embedded ? ' rp--embedded' : '')} role={embedded ? 'region' : 'dialog'} aria-label="내 기여">
@@ -48,12 +50,19 @@ export default function MyRewards({ barriers, onOpenReport, onClose, embedded = 
       )}
 
       <section className="rw-hero" aria-label="칭호와 점수">
-        {titleEmb ? <RewardEmblem def={titleEmb} size="lg" /> : <span className="emb emb-lg is-empty" aria-hidden="true"><Icon name="sprout" size={36} /></span>}
+        {/* 엠블럼을 두르는 고리: 다음 칭호까지 온 만큼 차오른다(발표용 연출 20). 같은 내용이 아래 「다음 칭호까지」 막대에 글로 있어 장식으로만 둔다 */}
+        <span className="rw-ring">
+          <svg className="rw-ring-svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+            <circle className="rw-ring-bg" cx="50" cy="50" r="45" />
+            {ringTo < 100 && <circle className="rw-ring-fg" cx="50" cy="50" r="45" pathLength={100} transform="rotate(-90 50 50)" style={{ '--to': ringTo } as CSSProperties} />}
+          </svg>
+          {titleEmb ? <RewardEmblem def={titleEmb} size="lg" /> : <span className="emb emb-lg is-empty" aria-hidden="true"><Icon name="sprout" size={36} /></span>}
+        </span>
         <div className="rw-hero-text">
           <p className="bm-meta">{userName(userId)}</p>
           <h3>{rw.title || '아직 칭호가 없어요'}</h3>
           <p className="rw-score">
-            <b><CountUp value={rw.total} /></b>점
+            <b><CountUp value={rw.total} ms={COUNT_MS} /></b>점
           </p>
         </div>
       </section>

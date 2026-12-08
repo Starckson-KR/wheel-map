@@ -20,7 +20,7 @@ export default function CountUp({ value, ms = 600 }: { value: number; ms?: numbe
     const t0 = performance.now()
     let raf = 0
     const tick = (now: number) => {
-      const p = Math.min(1, (now - t0) / ms)
+      const p = Math.max(0, Math.min(1, (now - t0) / ms)) // 첫 프레임의 시각이 t0보다 이르면 음수가 되어 -1이 잠깐 보였다(12/8 실측)
       const eased = 1 - Math.pow(1 - p, 3)
       shown.current = Math.round(start + (value - start) * eased)
       el.textContent = String(shown.current)

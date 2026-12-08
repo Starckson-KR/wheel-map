@@ -2,6 +2,8 @@ import { Fragment, useId, useMemo, useState } from 'react'
 import { telParts, telUri } from '../lib/telLinks'
 import Icon from './Icon'
 import { RiseLi } from './motionKit'
+import CountUp from './CountUp'
+import { COUNT_MS } from '../lib/motionTokens'
 import { useRiseOnce } from '../lib/useRiseOnce'
 import { BENEFITS } from '../lib/benefitsData'
 import {
@@ -126,6 +128,7 @@ export default function MyBenefits() {
   return (
     <>
       {hero && (
+        // 화면에 들어올 때 기울어진 채 오른쪽에서 날아든다(발표용 연출 15, styles/fx.css의 fx-fly-in). 탭 묶음(AnimatePresence initial=false) 안이라 motion의 initial이 먹지 않아 CSS로 둔다
         <section className="bn-hero" aria-labelledby="bn-hero-h">
           <p className="bn-hero-k">{endText(hero)}</p>
           <h3 id="bn-hero-h">{endingSoonText(hero)}</h3>
@@ -194,7 +197,7 @@ export default function MyBenefits() {
           <>
             {view.prefsSet && (
               <>
-                <h3 className="bn-gh">내 설정에 맞는 혜택 {view.matched.length}개</h3>
+                <h3 className="bn-gh">내 설정에 맞는 혜택 <CountUp value={view.matched.length} ms={COUNT_MS} />개</h3>
                 {view.matched.length === 0 ? (
                   <Sentences as="p" className="bm-meta">설정에 맞는 혜택이 아직 없어요. 아래에서 다른 혜택을 볼 수 있어요.</Sentences>
                 ) : (
@@ -212,7 +215,7 @@ export default function MyBenefits() {
                   return (
                     <li key={g.category}>
                       <button type="button" className="bn-cat" aria-expanded={on} aria-controls={id} onClick={() => toggleCat(g.category)}>
-                        <span>{categoryLabel(g.category)}<b>{g.items.length}</b></span>
+                        <span>{categoryLabel(g.category)}<b><CountUp value={g.items.length} ms={COUNT_MS} /></b></span>
                         <span className={'hp-nchev' + (on ? ' on' : '')} aria-hidden="true"><Icon name="chev" size={16} /></span>
                       </button>
                       {on && (

@@ -115,6 +115,13 @@ function applyCap(events: Omit<PointEvent, 'points'>[]): PointEvent[] {
 export type Progress = { label: string; now: number; need: number }
 export type NextGrade = { name: string; how: string; progress: Progress[]; anyOf?: boolean; note?: string }
 
+/** 다음 칭호까지 얼마나 왔는지(0~1). 둘 중 하나만 채우면 되는 단계는 더 많이 온 쪽, 모두 채워야 하는 단계는 평균. 다음 칭호가 없으면(최고 단계) 1 */
+export function nextFraction(next: NextGrade | null): number {
+  if (!next || next.progress.length === 0) return 1
+  const parts = next.progress.map((p) => (p.need > 0 ? Math.min(1, Math.max(0, p.now / p.need)) : 1))
+  return next.anyOf ? Math.max(...parts) : parts.reduce((s, v) => s + v, 0) / parts.length
+}
+
 export type UserReward = {
   userId: string
   total: number

@@ -3,7 +3,8 @@ import { AnimatePresence, m, useIsPresent } from 'motion/react'
 import Icon from '../components/Icon'
 import { PressButton, RiseLi, Swap } from '../components/motionKit'
 import { useRiseOnce } from '../lib/useRiseOnce'
-import { FADE, FADE_OUT, SPRING } from '../lib/motionTokens'
+import { COUNT_MS, FADE, FADE_OUT, SPRING } from '../lib/motionTokens'
+import CountUp from '../components/CountUp'
 import { MockStrip } from '../components/MockStrip'
 import ViewSettings from '../components/ViewSettings'
 import { DATA_SOURCES } from '../lib/dataSources'
@@ -378,7 +379,7 @@ export default function HomePage() {
               </span>
             </button>
             <button type="button" className="hp-mine-go" onClick={() => go('#/report?section=mine')}>
-              <span id="h-mine" className="hp-mine-t">{latest ? `내 제보 ${mineTotal}건` : '내 제보'}</span>
+              <span id="h-mine" className="hp-mine-t">{latest ? <>내 제보 <CountUp value={mineTotal} ms={COUNT_MS} />건</> : '내 제보'}</span>
               {latest && (
                 <span className="hp-mine-dots" role="img" aria-label={latest.step >= 0 ? `처리 단계 ${MINE_STEPS}단계 중 ${latest.step + 1}단계` : '처리 단계 시작 전'}>
                   {Array.from({ length: MINE_STEPS }, (_, i) => (

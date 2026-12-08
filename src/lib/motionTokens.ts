@@ -37,6 +37,8 @@ export const STAGGER = 0.08
 export const STAGGER_MAX = 8
 export const RISE_MOVE = { duration: 1.1, ease: [0.2, 0.9, 0.25, 1.1] } as const satisfies Transition
 export const RISE_FADE = { duration: 0.6, ease: EASE_OUT } as const satisfies Transition
+/** 숫자가 올라가는 시간(ms): 홈·혜택 개수·내 정보 점수(발표용 연출 18·20) */
+export const COUNT_MS = 1000
 /** 누름 크기 */
 export const TAP = 0.97
 export const TAP_KEY = 0.94

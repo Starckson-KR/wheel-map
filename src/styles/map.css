@@ -883,6 +883,9 @@
   flex: 1 1 200px;
   font-size: var(--fs-small);
 }
+.rf-pick > button {
+  white-space: nowrap; /* 버튼 글자는 줄바꿈하지 않는다 */
+}
 
 /* ───── 지점 상세(아래 시트 / 데스크톱은 오른쪽 카드) ───── */
 .bm-detail {
@@ -2545,7 +2548,7 @@ html.motion-reduce :is(.sc-sum-wrap, .lp-tile-ck, .bm button.lp-tile, .bm button
     bottom: 28px; /* 탭 바 위로 솟은 [제보] 원(16px)에 가리지 않게 */
   }
   :root:not([data-view='desktop']) .rf-pick--bottom .rf-primary {
-    flex: 1;
+    flex: 1 1 100%; /* 늘 한 줄을 다 차지: 폭 400~460px에서 옆으로 눌려 「이/위치로/정하기」로 꺾이던 것 */
   }
   :root:not([data-view='desktop']) .hm-top--pick {
     display: none;
@@ -2556,7 +2559,7 @@ html.motion-reduce :is(.sc-sum-wrap, .lp-tile-ck, .bm button.lp-tile, .bm button
   bottom: 28px;
 }
 :root[data-view='mobile'] .rf-pick--bottom .rf-primary {
-  flex: 1;
+  flex: 1 1 100%;
 }
 :root[data-view='mobile'] .hm-top--pick {
   display: none;

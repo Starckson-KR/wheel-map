@@ -1,7 +1,7 @@
 // 여러 화면이 같이 쓰는 움직임 부품. 값은 lib/motionTokens.ts에서만 가져온다.
 import type { ComponentProps, ReactNode } from 'react'
 import { AnimatePresence, m } from 'motion/react'
-import { FADE, FADE_OUT, RISE_Y, SPRING, STAGGER, STAGGER_MAX, TAP, TAP_KEY } from '../lib/motionTokens'
+import { FADE, FADE_OUT, RISE_SCALE, RISE_Y, SPRING, STAGGER, STAGGER_MAX, TAP, TAP_KEY } from '../lib/motionTokens'
 
 /** 세그먼트 탭의 선택 배경. 선택된 버튼 안에 두면 다른 버튼으로 미끄러진다(group은 화면마다 다르게). 스타일은 .seg-bg */
 export function SegBg({ group }: { group: string }) {
@@ -23,10 +23,12 @@ export function Swap({ k, pop, children }: { k: string; pop?: boolean; children:
 
 type RiseProps = { first: boolean; i: number }
 function riseProps({ first, i }: RiseProps) {
+  // 값별 전환(y·scale·opacity)에는 바깥 delay가 이어지지 않아 차례 간격이 사라졌다 → 값마다 delay를 넣는다.
+  const delay = Math.min(i, STAGGER_MAX) * STAGGER
   return {
-    initial: first ? { opacity: 0, y: RISE_Y } : false,
-    animate: { opacity: 1, y: 0 },
-    transition: { y: SPRING.screen, opacity: FADE, delay: Math.min(i, STAGGER_MAX) * STAGGER },
+    initial: first ? { opacity: 0, y: RISE_Y, scale: RISE_SCALE } : false,
+    animate: { opacity: 1, y: 0, scale: 1 },
+    transition: { y: { ...SPRING.rise, delay }, scale: { ...SPRING.rise, delay }, opacity: { ...FADE, delay } },
   } as const
 }
 /** 처음 한 번만 순차로 올라오는 <li> */

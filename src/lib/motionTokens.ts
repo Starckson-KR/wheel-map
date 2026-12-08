@@ -17,6 +17,8 @@ export const SPRING = {
   morph: { type: 'spring', stiffness: 300, damping: 34 },
   /** 한 요소가 다른 자리로 날아가 앉는 전환(예시 질문 → 내 말풍선). 아주 살짝만 넘친다. */
   fly: { type: 'spring', stiffness: 420, damping: 34 },
+  /** 카드·목록 입장: 아래에서 통통 튀며 올라온다(감쇠비 약 0.6, 오버슈트 약 10%, 약 0.7초). 12/8 사용자 선택(화려한 연출 4·19번). */
+  rise: { type: 'spring', stiffness: 260, damping: 19 },
 } as const satisfies Record<string, Transition>
 
 export const EASE_OUT = [0.23, 1, 0.32, 1] as const
@@ -28,10 +30,11 @@ export const FADE_OUT = { duration: 0.12, ease: EASE_OUT } as const satisfies Tr
 export const TAB_ORDER: readonly string[] = ['home', 'map', 'report', 'alerts', 'me']
 /** 탭 전환에서 새 화면이 옆에서 들어오는 거리(px). 방향감만 준다. */
 export const PAGE_SHIFT = 18
-/** 카드·목록 첫 등장: 아래에서 올라오는 거리(px), 항목 사이 간격(초), 최대 몇 번째까지만 늦출지 */
-export const RISE_Y = 8
-export const STAGGER = 0.035
-export const STAGGER_MAX = 10
+/** 카드·목록 등장: 아래에서 올라오는 거리(px), 처음 크기, 항목 사이 간격(초), 최대 몇 번째까지만 늦출지. 12/8 발표용으로 눈에 보이게 키움(8px → 40px) */
+export const RISE_Y = 40
+export const RISE_SCALE = 0.94
+export const STAGGER = 0.06
+export const STAGGER_MAX = 8
 /** 누름 크기 */
 export const TAP = 0.97
 export const TAP_KEY = 0.94

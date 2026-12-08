@@ -841,3 +841,6 @@
 
 /* UX 총괄 점검(11/26): 「현재 지정: 미지정」과 바로 옆 안내 딱지 사이 띄우기 */
 .adm-coord-flag { margin-left: var(--s-2); }
+
+/* 좁은 화면에서 표 첫 칸(지점·기관 이름)이 40px쯤으로 눌려 한두 글자씩 6~13줄로 쪼개지던 것 → 첫 칸 폭을 지키고 표는 옆으로 민다(.adm-scroll) */
+.adm-table :is(th, td):first-child { min-width: 8.5rem; }

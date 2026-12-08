@@ -79,6 +79,8 @@ import { showAiPill } from '../lib/aiSearch/examples'
 import { Wordmark } from '../components/Wordmark'
 import { CENTER_DEADBAND_PX, centerDelta, compassHeading, easeOut, isStepNear, lerpLatLng, smoothHeading } from '../lib/routing/followNav.ts'
 import { prefersCalm } from '../lib/viewPrefs'
+import { PIN_POP_REENTER_MS, applyPinPop, pinPopTotalMs } from '../lib/pinPop'
+import { ROUTE_DRAW_DELAY_MS, ROUTE_DRAW_MS, cumLen, easeInOut, headAt } from '../lib/routeDraw'
 import { useXmas } from '../lib/useXmas'
 import { isMerryQuery } from '../lib/xmas'
 import '../styles/xmas.css'
@@ -361,6 +363,17 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
   const lastFit = useRef(0)
   const fitObs = useRef<ResizeObserver | null>(null) // 길을 맞춘 뒤 시트·지도 칸 크기가 바뀌면(늦게 오는 안내 글 등) 다시 맞춘다
   const seenOverlay = useRef<RouteOverlay | null>(null)
+  const drawnFit = useRef<number | null>(null) // 그려지는 연출을 보여 준 경로 결과(fitKey). 같은 결과를 다시 그릴 때는 연출하지 않는다
+  const pinPopAt = useRef<number | null>(null) // 핀 톡톡 연출의 시작 시각(performance.now 기준). 아직 안 했으면 null
+  const activeRef = useRef(active)
+  // 다른 탭에 갔다 지도로 돌아올 때마다 핀이 다시 톡톡 나온다(화면 전환이 끝날 즈음 시작). 처음 들어올 때는 핀을 그리는 쪽이 맡는다
+  useEffect(() => {
+    const was = activeRef.current
+    activeRef.current = active
+    if (!active || was || pinPopAt.current === null || !container.current) return
+    pinPopAt.current = performance.now() + PIN_POP_REENTER_MS
+    applyPinPop(container.current, pinPopAt.current)
+  }, [active])
   const pickingRef = useRef(false)
   const draftRef = useRef<Loc | null>(null)
   const keepRef = useRef<{ lat: number; lng: number; level: number } | null>(null)
@@ -962,6 +975,12 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
       })
       shapes.push(new k.maps.CustomOverlay({ position: new k.maps.LatLng(lat, lng), content: el, map, xAnchor: 0.5, yAnchor: 0.5, zIndex: cl.cit ? 3 : 5 }))
     }
+    // 핀 톡톡(발표용 연출 7): 지도에 핀이 처음 그려질 때 화면 안쪽 핀부터 차례로 튀어나온다. 연출 도중 다시 그려지면 이어서 보인다
+    if (container.current && shapes.length > 0 && activeRef.current) {
+      const now = performance.now()
+      if (pinPopAt.current === null) pinPopAt.current = now + 120
+      if (now < pinPopAt.current + pinPopTotalMs()) applyPinPop(container.current, pinPopAt.current, now)
+    }
     return () => shapes.forEach((s) => s.setMap(null))
   }, [ready, selectedId, layers.team, seedOverride, focusIds, reports, selectedReportId, routeIds, nearRoute, mapLevel, progressMode, pgShown, filter, offsetDays])
 
@@ -1071,25 +1090,52 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
     const walkCol = merryLook ? XMAS_ROUTE : ROUTE_WALK
     const walkStyle = merryLook ? 'shortdash' : 'solid'
     const both = !!(overlay.base && overlay.detour)
+    // 새 결과가 처음 그려질 때만 고른 길이 출발점부터 그려지듯 이어진다(발표용 연출 8). 같은 결과를 다시 그릴 때·안내 모드·움직임 줄이기에서는 한 번에 그린다
+    const grow = overlay.fitKey !== drawnFit.current && !overlay.guide && !prefersCalm()
+    drawnFit.current = overlay.fitKey
+    const parts: { lines: kakao.maps.Polyline[]; path: [number, number][]; lls: kakao.maps.LatLng[]; cum: number[] }[] = []
+    const line2 = (path: [number, number][], on: boolean, col: string, style: string, anim: boolean) => {
+      const lls = path.map(ll)
+      const first = anim && lls.length >= 2 ? [lls[0], lls[0]] : lls
+      const lines = [
+        new k.maps.Polyline({ map, path: first, strokeWeight: W + 4, strokeColor: '#ffffff', strokeOpacity: on ? 1 : 0.75, strokeStyle: 'solid', zIndex: on ? 8 : 6 }),
+        new k.maps.Polyline({ map, path: first, strokeWeight: W, strokeColor: col, strokeOpacity: on ? 1 : 0.6, strokeStyle: style, zIndex: on ? 9 : 7 }),
+      ]
+      shapes.push(...lines)
+      if (first !== lls) parts.push({ lines, path, lls, cum: cumLen(path) })
+    }
     const draw = (path: [number, number][] | null, kind: 'base' | 'detour') => {
       if (!path) return
       const on = !both || overlay.active === kind
-      const lls = path.map(ll)
-      shapes.push(
-        new k.maps.Polyline({ map, path: lls, strokeWeight: W + 4, strokeColor: '#ffffff', strokeOpacity: on ? 1 : 0.75, strokeStyle: 'solid', zIndex: on ? 8 : 6 }),
-        new k.maps.Polyline({ map, path: lls, strokeWeight: W, strokeColor: on ? walkCol : ROUTE_BASE, strokeOpacity: on ? 1 : 0.6, strokeStyle: on ? walkStyle : 'solid', zIndex: on ? 9 : 7 }),
-      )
+      line2(path, on, on ? walkCol : ROUTE_BASE, on ? walkStyle : 'solid', grow && on)
     }
     draw(overlay.base, 'base')
     draw(overlay.detour, 'detour')
     // 버스가 섞인 경로: 걷는 구간은 파랑 실선, 버스 구간은 노선 종류 색 실선
-    for (const l of overlay.legs ?? []) {
-      const lls = l.coords.map(ll)
-      const col = l.kind === 'bus' ? busColor(l.route) : walkCol
-      shapes.push(
-        new k.maps.Polyline({ map, path: lls, strokeWeight: W + 4, strokeColor: '#ffffff', strokeOpacity: 1, strokeStyle: 'solid', zIndex: 8 }),
-        new k.maps.Polyline({ map, path: lls, strokeWeight: W, strokeColor: col, strokeOpacity: 1, strokeStyle: l.kind === 'bus' ? 'solid' : walkStyle, zIndex: 9 }),
-      )
+    for (const l of overlay.legs ?? []) line2(l.coords, true, l.kind === 'bus' ? busColor(l.route) : walkCol, l.kind === 'bus' ? 'solid' : walkStyle, grow)
+    // 그려지는 동안: 구간들을 이어서 한 줄처럼(걷기 → 버스 → 걷기 순서대로) 늘린다. 방향 화살표는 다 그려진 뒤 나타난다(.rt-drawing)
+    let raf = 0
+    const host = container.current
+    if (parts.length > 0) {
+      const total = parts.reduce((s, p) => s + p.cum[p.cum.length - 1], 0)
+      const t0 = performance.now() + ROUTE_DRAW_DELAY_MS
+      host?.classList.add('rt-drawing')
+      const tick = (now: number) => {
+        const p = Math.max(0, Math.min(1, (now - t0) / ROUTE_DRAW_MS))
+        let dist = easeInOut(p) * total
+        for (const part of parts) {
+          const len = part.cum[part.cum.length - 1]
+          const h = headAt(part.path, part.cum, dist)
+          const head = part.lls.slice(0, h.n)
+          if (h.tip) head.push(ll(h.tip))
+          if (head.length === 1) head.push(head[0])
+          for (const ln of part.lines) ln.setPath(head)
+          dist = Math.max(0, dist - len)
+        }
+        if (p < 1) raf = requestAnimationFrame(tick)
+        else host?.classList.remove('rt-drawing')
+      }
+      raf = requestAnimationFrame(tick)
     }
     for (const h of overlay.hits) {
       const st = ROLE_STYLE[h.role]
@@ -1101,7 +1147,11 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
       el.title = `${obstacleName(h.o)} — ${st.label}`
       shapes.push(new k.maps.CustomOverlay({ position: new k.maps.LatLng(h.anchor[0], h.anchor[1]), content: el, map, xAnchor: 0.5, yAnchor: 0.5, zIndex: 11 }))
     }
-    return () => shapes.forEach((x) => x.setMap(null))
+    return () => {
+      cancelAnimationFrame(raf)
+      host?.classList.remove('rt-drawing')
+      shapes.forEach((x) => x.setMap(null))
+    }
   }, [ready, overlay, merryLook])
 
   // 길찾기 지도의 작은 딱지(횡단보도·정류장·화장실 등). 확대·축소하면 정류장 묶음만 다시 계산한다.
@@ -1225,6 +1275,7 @@ export default function BarrierMap({ intent = '', active = true }: { intent?: st
     const map = mapRef.current
     if (!overlay) {
       lastFit.current = 0 // 길을 닫았다 새로 열면 다시 맞춘다
+      drawnFit.current = null
       fitObs.current?.disconnect()
     }
     if (!ready || !k || !map || !overlay || !active) return // 다른 탭에 있는 동안 온 길은 돌아왔을 때 맞춘다

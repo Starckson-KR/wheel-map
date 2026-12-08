@@ -141,6 +141,7 @@ html.motion-reduce .xm-band { animation: none; }
   --primary: #0b6b47;
   --primary-weak: #e3f3ea;
   --primary-hover: #095a3b;
+  --primary-ink: var(--blue-700);
   --bg-page: #f7f2e8;
   --bg-sub: #fbf8f2;
   --line: #eae3d5;

@@ -745,7 +745,7 @@ details.rt-more > summary {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--primary);
+  color: var(--primary-ink);
   font: inherit;
   font-weight: 500;
   text-decoration: underline;
@@ -899,7 +899,7 @@ details.rt-more > summary {
 
 .gl-needle {
   display: inline-block;
-  color: #e5484d;
+  color: var(--r-x-text);
   font-size: 12px;
   transition: transform 120ms linear;
 }
@@ -1147,6 +1147,11 @@ details.rt-more > summary {
 
 .bm .rt-g-meta button.rt-g-link {
   min-height: 32px;
+}
+
+/* 12/8: ⋯ 메뉴의 「내 위치 따라가기 끄기」가 두 줄로 꺾이던 것: 이 버튼 칸을 더 넓게 */
+.bm .rt-g-btns > button.rt-g-off {
+  flex: 3;
 }
 
 .bm .rt-g-btns > button.rt-g-next {

@@ -306,7 +306,7 @@
   min-height: var(--touch);
   padding: 0;
   background: none;
-  color: var(--blue-700);
+  color: var(--primary-ink);
   text-align: left;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -574,7 +574,7 @@
   border: 0;
   background: none;
   box-shadow: none;
-  color: var(--blue-600);
+  color: var(--primary-ink);
   font-size: var(--fs-small);
   font-weight: 600;
   text-decoration: underline;
@@ -834,7 +834,7 @@
 @media (max-width: 767px) {
   html[data-text='large'] .adm-brand-name { display: none; }
 }
-.bm button.adm-fill { min-height: 44px; padding: 0 var(--s-4); border-radius: var(--r-full); background: var(--primary-weak); color: var(--primary); font-weight: 500; }
+.bm button.adm-fill { min-height: 44px; padding: 0 var(--s-4); border-radius: var(--r-full); background: var(--primary-weak); color: var(--primary-ink); font-weight: 500; }
 .bm button.adm-fill:hover:not(:disabled) { background: var(--primary-weak); }
 /* 탭이 더 있다는 걸 오른쪽 끝을 옅게 해서 알린다 */
 .rp-tabs.adm-sections { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }

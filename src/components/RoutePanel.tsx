@@ -665,7 +665,7 @@ export default function RoutePanel(props: Props) {
             이전
           </button>
           {gFollowing && (
-            <button type="button" onClick={() => props.onStopLocate?.()}>
+            <button type="button" className="rt-g-off" onClick={() => props.onStopLocate?.()}>
               내 위치 따라가기 끄기
             </button>
           )}

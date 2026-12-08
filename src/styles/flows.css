@@ -777,7 +777,7 @@
 
 /* 위치 정하는 방법: 따로 떨어진 버튼 두 개 */
 .rf-locbtns { display: flex; gap: var(--s-2); }
-.bm .rf-locbtns button { flex: 1; min-height: 48px; border-radius: var(--r-md); background: var(--primary-weak); color: var(--primary); font-weight: 500; }
+.bm .rf-locbtns button { flex: 1; min-height: 48px; border-radius: var(--r-md); background: var(--primary-weak); color: var(--primary-ink); font-weight: 500; }
 .bm .rf-locbtns button:hover:not(:disabled):not(.on) { background: var(--primary-weak); }
 .bm .rf-locbtns button.on,
 .bm .rf-locbtns button.on:hover:not(:disabled) { background: var(--primary-fill); color: var(--on-primary); }
@@ -811,6 +811,14 @@ html.motion-reduce .pg-top-btn { transition: none; }
 .rf-types--2 .rf-icon { width: 36px; height: 36px; }
 .rf-types--2 .rf-type-text { word-break: keep-all; line-height: 1.3; }
 .rf-types--2 .rf-check { position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; margin: 0; background-size: 12px; }
+/* 12/8: 폭 429px 이하에서 「장애인화장실 없음」이 두 줄로 꺾이던 것. 글자 15→14px, 360px대는 안쪽 여백·아이콘도 조금 줄여 한 줄(글자 크게에서는 두 줄이 되어도 잘리지 않음) */
+@media (max-width: 429px) {
+  .rf-types--2 .rf-type-text strong { font-size: 0.875rem; }
+}
+@media (max-width: 389px) {
+  .bm .rf-types--2 button.rf-type { padding-left: var(--s-2); padding-right: var(--s-2); gap: 6px; }
+  .rf-types--2 .rf-icon { width: 32px; height: 32px; }
+}
 /* 2단계 「어떤 곳인가요?」: 목록 상자 대신 한 번에 고르는 버튼 */
 .rf-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
 .bm .rf-kinds button { min-height: 48px; padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--grey-50); box-shadow: inset 0 0 0 1px var(--grey-100); color: var(--text-strong); font-weight: 500; word-break: keep-all; }

@@ -1,7 +1,7 @@
 /* AI 검색 대화 화면(시안 A). 색·간격·모서리는 tokens.css 값만 쓴다. 다크 모드는 토큰이 따라온다.
    전역 버튼 규칙(.bm button)에 지지 않게 .bm.ac-root로 시작한다. */
 .bm.ac-root {
-  --ac-link: var(--blue-700);
+  --ac-link: var(--primary-ink);
   --ac-col: 480px; /* 넓은 화면에서 가운데 최대 폭 */
   --ac-pad: max(var(--s-4), calc((100% - var(--ac-col)) / 2));
   /* 첫 화면의 파란 윗면과 그 안의 입력칸 */

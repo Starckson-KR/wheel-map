@@ -47,6 +47,7 @@
   --primary-weak: var(--blue-50);
   --primary-hover: var(--blue-700);
   --on-primary: #ffffff;
+  --primary-ink: #1858c4; /* 연한 파랑 면(--primary-weak·--blue-100) 위 파랑 글자. 대비 4.89(blue-100)·5.78(primary-weak). 채움색(--primary)은 그대로 */
   --primary-fill: var(--primary); /* 파란 채움 배경(흰 글자가 올라가는 면). 다크에서만 흰 글자 대비 4.5를 위해 아래서 어둡게 */
   --danger: var(--red-600);
   --focus-ring: 0 0 0 3px #0f3fa8; /* 12/7: 투명 40% → 불투명(파란 버튼 옆에서도 보이는 짙은 파랑) */
@@ -185,6 +186,7 @@
   --blue-100: #243a5c;
   --blue-700: #8fc2ff;
   --primary-hover: #1a5ccc;
+  --primary-ink: var(--blue-700); /* 다크: 밝은 파랑 #8fc2ff(대비 6.17 이상) */
   --red-50: #3a1f1f;
   --red-700: #ff8a80;
   --amber-50: #3a2f14;

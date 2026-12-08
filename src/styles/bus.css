@@ -47,10 +47,14 @@
   cursor: pointer;
 }
 
+/* 12/8: 「전남대사거리(동) 방면」이 두 줄로 꺾이던 것. 글자 15→14px, 좌우 여백 16→8px, 한 칸이 142px보다 좁아지면 한 줄씩 쌓음(글자 크게에서는 두 줄이 되어도 잘리지 않음) */
+.bm button.bus-dir { font-size: 0.875rem; padding: 0 var(--s-2); }
+html .bus-dirs.bus-dirs { grid-template-columns: repeat(auto-fit, minmax(142px, 1fr)); }
+
 .bus-dir.on {
   border-color: var(--primary);
   background: var(--primary-weak);
-  color: var(--blue-700);
+  color: var(--primary-ink);
   font-weight: 600;
 }
 

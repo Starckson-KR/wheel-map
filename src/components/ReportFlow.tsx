@@ -272,7 +272,10 @@ export default function ReportFlow({ location, onLocation, onPickStart, hidden, 
   }
 
   const submit = async (mergeInto?: string) => {
-    if (!location || !info) return
+    if (!location || !info) {
+      setBusy(false) // 물결 뒤에 이어지는 등록이 여기서 멈추면 버튼이 「등록하고 있어요」에 묶이지 않게
+      return
+    }
     setBusy(true)
     const id = newReportId()
     const keys: string[] = []

@@ -1,8 +1,8 @@
-import Celebration from './Celebration'
+import DoneScene from './DoneScene'
 import { haptic } from '../lib/haptic'
 import { m } from 'motion/react'
 import { SPRING, TAP } from '../lib/motionTokens'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { PHOTO_MAX_COUNT, TEMP_VALID_HOURS, VOTES_REQUIRED } from '../lib/config'
 import { coordText, useAddress } from '../lib/addressCache'
 import { SAMPLE_SCENES, markSampleReport, sampleBlob, type SampleSceneId } from '../lib/samplePhotos'
@@ -55,6 +55,9 @@ const STEP_Q: Record<Step, string> = {
   4: '이 내용으로 등록할까요?',
 }
 
+/** 「등록하기」 물결이 보이도록 등록을 늦추는 시간(ms). 물결 자체는 0.65초(styles/fx.css .fx-rip) */
+const RIPPLE_HOLD_MS = 420
+
 // 사진 임시 번호(화면 표시용). 렌더 밖에서 만들어 순수성 규칙을 지킨다.
 let photoSeq = 0
 const newPhotoId = () => `p${++photoSeq}-${crypto.randomUUID()}`
@@ -88,6 +91,11 @@ export default function ReportFlow({ location, onLocation, onPickStart, hidden, 
   const trial = reports.some((r) => r.demo || r.demoSet) // 체험 데이터를 채운 상태에서만 샘플 사진 버튼을 보인다
   const [done, setDone] = useState<{ id: string; merged: boolean; photoFailed: boolean } | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  // 접수 완료 장면: on = 장면이 덮고 있음, after = 걷힌 뒤(완료 화면이 올라옴), off = 장면 없음(움직임 줄이기)
+  const [scene, setScene] = useState<'off' | 'on' | 'after'>('off')
+  const [rip, setRip] = useState<{ x: number; y: number } | null>(null)
+  const ripTimer = useRef(0)
+  useEffect(() => () => clearTimeout(ripTimer.current), [])
   const photosRef = useRef(photos)
   const descRef = useRef(description) // 검사할 때 오래된 값을 보지 않도록 최신 설명을 따로 들고 있는다
   useEffect(() => {
@@ -298,7 +306,26 @@ export default function ReportFlow({ location, onLocation, onPickStart, hidden, 
     )
     if (photos.some((p) => p.sample)) markSampleReport(r.id)
     setBusy(false)
+    // 접수 완료 장면(어두워짐 → 원·체크 → 글자 → 색종이). 움직임 줄이기에서는 바로 접수 완료 화면
+    if (!prefersCalm()) {
+      setScene('on')
+      if (panelRef.current) panelRef.current.scrollTop = 0
+    }
     setDone({ id: r.id, merged: !!mergeInto, photoFailed })
+  }
+
+  // 「등록하기」를 누르면 누른 자리에서 흰 물결이 퍼지고(0.42초) 등록이 이어진다. 움직임 줄이기에서는 바로 등록한다
+  const onSubmitTap = (e: ReactMouseEvent<HTMLButtonElement>) => {
+    if (busy) return
+    if (prefersCalm()) {
+      void submit()
+      return
+    }
+    const r = e.currentTarget.getBoundingClientRect()
+    const key = e.detail === 0 // 키보드로 누르면 가운데에서 퍼진다
+    setRip({ x: key ? r.width / 2 : e.clientX - r.left, y: key ? r.height / 2 : e.clientY - r.top })
+    setBusy(true)
+    ripTimer.current = window.setTimeout(() => void submit(), RIPPLE_HOLD_MS)
   }
 
   const cancel = async () => {
@@ -328,12 +355,13 @@ export default function ReportFlow({ location, onLocation, onPickStart, hidden, 
         </div>
       )}
 
-      {done ? (
+      {done && scene === 'on' ? (
+        <DoneScene title={done.merged ? '기존 건에 합쳐서 등록했어요' : '제보를 등록했어요'} onEnd={() => setScene('after')} />
+      ) : done ? (
         <div className="rf-body">
-          <div className="rf-done rv-done" role="status">
+          <div className={'rf-done rv-done' + (scene === 'after' ? ' after-scene' : '')} role="status">
             <span className="rf-done-hero">
               <span className="rf-done-mark" aria-hidden="true" />
-              <Celebration />
             </span>
             <h2 className="rf-q">{done.merged ? '기존 건에 합쳐서 등록했어요' : '제보를 등록했어요'}</h2>
             <div className="rv-no-row">
@@ -685,7 +713,8 @@ export default function ReportFlow({ location, onLocation, onPickStart, hidden, 
                 </dl>
               </section>
               <div className="rf-actions">
-                <button type="button" className={'rf-primary' + (busy ? ' is-busy' : '')} disabled={busy} aria-busy={busy} onClick={() => submit()}>
+                <button type="button" className={'rf-primary fx-rip-host' + (busy ? ' is-busy' : '')} disabled={busy} aria-busy={busy} onClick={onSubmitTap}>
+                  {rip && <i className="fx-rip" style={{ left: rip.x, top: rip.y }} onAnimationEnd={() => setRip(null)} aria-hidden="true" />}
                   {busy && <span className="rf-spin" aria-hidden="true" />}
                   {busy ? '등록하고 있어요…' : duplicates.length > 0 ? '새로 등록하기' : '등록하기'}
                 </button>

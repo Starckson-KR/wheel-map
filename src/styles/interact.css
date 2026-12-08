@@ -123,10 +123,7 @@
   animation: cf-burst 1000ms var(--ease-stamp) both;
   will-change: transform, opacity;
 }
-.cf-c0 { background: #3182f6; }
-.cf-c1 { background: #f2b84b; }
-.cf-c2 { background: #52c79a; }
-.cf-c3 { background: #ff7a6b; }
+/* 조각 색은 토큰으로 정한다(styles/fx.css의 .cf-c0~3): 연출 모드 색을 따라간다 */
 /* 위로 솟았다가(35%) 떨어지며 사라진다 */
 @keyframes cf-burst {
   0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(0.6); }

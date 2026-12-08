@@ -55,6 +55,32 @@ export function makePieces(count: number, seed = 1): Piece[] {
 }
 
 /** 마지막 조각이 끝나는 시각(ms) */
-export function confettiTotalMs(pieces: Piece[]): number {
+export function confettiTotalMs(pieces: { delay: number; dur: number }[]): number {
   return pieces.reduce((m, p) => Math.max(m, p.delay + p.dur), 0)
+}
+
+/** 360도 사방으로 터지는 조각(접수 완료 장면). 각도는 고르게 나눈 뒤 조금씩 흔든다. */
+export type BurstPiece = { dx: number; dy: number; rot: number; delay: number; dur: number; color: number; w: number; h: number }
+export const BURST_MIN_PX = 120
+export const BURST_MAX_PX = 240
+
+export function makeBurst(count: number, seed = 1): BurstPiece[] {
+  const rnd = mulberry32(seed)
+  const out: BurstPiece[] = []
+  const slice = (Math.PI * 2) / Math.max(1, count)
+  for (let i = 0; i < count; i++) {
+    const a = i * slice + (rnd() - 0.5) * slice * 0.8
+    const d = BURST_MIN_PX + rnd() * (BURST_MAX_PX - BURST_MIN_PX)
+    out.push({
+      dx: Math.round(Math.cos(a) * d),
+      dy: Math.round(Math.sin(a) * d),
+      rot: Math.round((rnd() < 0.5 ? -1 : 1) * (260 + rnd() * 260)),
+      delay: Math.round(rnd() * 90),
+      dur: Math.round(1100 + rnd() * 400),
+      color: i % CONFETTI_COLORS,
+      w: Math.round(8 + rnd() * 4),
+      h: Math.round(12 + rnd() * 6),
+    })
+  }
+  return out
 }

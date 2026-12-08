@@ -29,7 +29,8 @@ import { mergePairedAlerts, pairKeyOf, sortAlerts } from '../lib/alertOrder'
 const BARRIERS = loadBarriers()
 
 // 혜택알림의 구역 내용. 탭을 바꾸면 이전 내용은 짧게 사라지고(교차 페이드) 나가는 동안은 화면 읽기·키보드에서 빠진다.
-function AlPanel({ tab, children }: { tab: string; children: React.ReactNode }) {
+// fade: 탭을 바꿔서 나온 구역만 흐리게 나타난다. 화면에 처음 들어올 때의 구역은 바로 보인다(예전에는 AnimatePresence initial={false}가 맡았는데, 그 설정이 안쪽 목록 줄의 입장 효과까지 꺼서 12/8에 여기로 옮겼다).
+function AlPanel({ tab, fade, children }: { tab: string; fade: boolean; children: React.ReactNode }) {
   const present = useIsPresent()
   return (
     <m.div
@@ -39,7 +40,7 @@ function AlPanel({ tab, children }: { tab: string; children: React.ReactNode }) 
       className="al-panel"
       inert={!present}
       aria-hidden={!present || undefined}
-      initial={{ opacity: 0 }}
+      initial={fade ? { opacity: 0 } : false}
       animate={{ opacity: 1, transition: FADE }}
       exit={{ opacity: 0, transition: FADE_OUT }}
     >
@@ -315,6 +316,10 @@ export function AlertsTab({ query = '' }: { query?: string }) {
   }, [moved])
   const tab: AlertsTabId = ALERT_TABS.find((t) => t.id === qs.get('tab'))?.id ?? 'benefits'
   const riseAlerts = useRiseOnce('alerts-list')
+  // 이 화면에 들어올 때 보이던 구역, 그리고 구역을 한 번이라도 바꿨는지(바꾼 뒤에 나오는 구역만 흐리게 나타난다)
+  const [entryTab] = useState(tab)
+  const [left, setLeft] = useState(false)
+  if (!left && tab !== entryTab) setLeft(true)
   const pickTab = (id: AlertsTabId) => {
     go(id === 'benefits' ? TO.alerts : `#/alerts?tab=${id}`)
   }
@@ -332,8 +337,8 @@ export function AlertsTab({ query = '' }: { query?: string }) {
       </div>
     )}>
       <div style={{ position: 'relative' }}>
-      <AnimatePresence mode="popLayout" initial={false}>
-      <AlPanel key={tab} tab={tab}>
+      <AnimatePresence mode="popLayout">
+      <AlPanel key={tab} tab={tab} fade={tab !== entryTab || left}>
       {tab === 'benefits' && <MyBenefits />}
       {tab === 'alerts' && rw.next && (
       <section className="pg-card al-next" aria-labelledby="al-next-h">

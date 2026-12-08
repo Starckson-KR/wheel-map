@@ -24,7 +24,7 @@ export function canCircleReveal(): boolean {
 /** 빨려 들어가는 전환 시간(ms). CSS(.vt-suck, styles/fx.css)와 같은 값 */
 export const SUCK_MS = 800
 /** 주소가 바뀐 뒤 새 화면이 그려지기를 기다리는 시간(ms) */
-const SUCK_SETTLE_MS = 80
+const VT_SETTLE_MS = 80
 
 /** to 주소로 가면서 (x, y)에서 원으로 퍼지게 한다. 이미 그 주소면 아무 것도 안 한다. */
 export function goCircle(to: string, x: number, y: number): void {
@@ -57,9 +57,9 @@ function runVt(cls: 'vt-circle' | 'vt-suck', to: string, x: number, y: number): 
           window.removeEventListener('hashchange', onChange)
           resolve()
         }
-        // 해시가 바뀐 뒤 화면이 그려지도록 두 프레임을 기다린다
-        // (실측 12/8: 전환이 화면을 붙잡고 있는 동안에는 rAF가 돌지 않아 아래 포기 시간(0.6초)까지 기다리게 된다. 빨려 들어가는 전환은 짧은 타이머로 바로 넘긴다)
-        const onChange = () => (cls === 'vt-suck' ? setTimeout(finish, SUCK_SETTLE_MS) : requestAnimationFrame(() => requestAnimationFrame(finish)))
+        // 해시가 바뀐 뒤 새 화면이 그려질 짧은 시간을 기다린다
+        // (실측 12/8: 전환이 화면을 붙잡고 있는 동안에는 rAF가 돌지 않아, rAF 두 번을 기다리면 아래 포기 시간(0.6초)까지 멈춰 있었다. 그래서 타이머로 넘긴다)
+        const onChange = () => setTimeout(finish, VT_SETTLE_MS)
         window.addEventListener('hashchange', onChange)
         setTimeout(finish, CIRCLE_GIVE_UP_MS)
         go(to)

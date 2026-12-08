@@ -5,7 +5,7 @@ import ReportTypeIcon from './ReportTypeIcon'
 import { useLongPress } from './useLongPress'
 import { fanHit, fanOffsets, fanShiftX, type Pt } from '../lib/gesture'
 import { haptic } from '../lib/haptic'
-import { goCircle } from '../lib/circleReveal'
+import { goCircle, goSuck } from '../lib/circleReveal'
 import { FADE, FADE_OUT, SPRING } from '../lib/motionTokens'
 import { go, type PageId } from '../lib/nav'
 import { preloadMap } from '../lib/mapChunk'
@@ -133,6 +133,13 @@ export default function TabBar({ page }: { page: PageId }) {
     if (r) goCircle(to, r.left + r.width / 2, r.top + r.height / 2)
     else go(to)
   }
+  // 홈에서 [동행지도]로 갈 때는 홈 화면이 그 탭 쪽으로 빨려 들어가며 지도가 드러난다(발표용 연출 6). 그 밖의 탭은 그냥 이동
+  const onTabClick = (t: (typeof TAB_ITEMS)[number], el: HTMLElement) => {
+    if (page === 'home' && t.page === 'map') {
+      const r = el.getBoundingClientRect()
+      goSuck(t.to, r.left + r.width / 2, r.top + r.height / 2)
+    } else go(t.to)
+  }
   const onFabKey = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
       e.preventDefault()
@@ -216,7 +223,7 @@ export default function TabBar({ page }: { page: PageId }) {
             </span>
           </button>
         ) : (
-          <button key={t.page} type="button" className="tabbar-btn" aria-current={page === t.page ? 'page' : undefined} aria-label={t.label} onClick={() => go(t.to)} onPointerDown={() => { haptic('tick'); if (t.page === 'map') preloadMap() }} onFocus={t.page === 'map' ? preloadMap : undefined}>
+          <button key={t.page} type="button" className="tabbar-btn" aria-current={page === t.page ? 'page' : undefined} aria-label={t.label} onClick={(e) => onTabClick(t, e.currentTarget)} onPointerDown={() => { haptic('tick'); if (t.page === 'map') preloadMap() }} onFocus={t.page === 'map' ? preloadMap : undefined}>
             {page === t.page && <m.span layoutId="tabbar-ind" className="tabbar-ind" transition={SPRING.quick} aria-hidden="true" />}
             {/* 누르면 아이콘이 작아졌다가 손을 뗄 때 살짝 튕겨 돌아온다(B3). 움직임 때문에 초점을 받을 수 있어 감추지 않고(그림은 감춰져 있다) 버튼으로 넘긴다 */}
             <m.span className="tb-ic" tabIndex={-1} whileTap={{ scale: 0.82 }} transition={SPRING.pop} onFocus={(e) => e.currentTarget.closest('button')?.focus({ preventScroll: true })}>

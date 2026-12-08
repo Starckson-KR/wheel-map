@@ -72,6 +72,7 @@ export default function XmasMode() {
       {xmas.intro && (
         <Suspense fallback={null}>
           <XmasIntro
+            onLeave={() => go(TO.home)}
             onClose={() => {
               dismissXmasIntro()
               go(TO.home)

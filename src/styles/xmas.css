@@ -207,6 +207,10 @@ html.motion-reduce .xm-sound.playing svg { animation: none; }
 .xi { position: fixed; inset: 0; z-index: 500; overflow: hidden; background: linear-gradient(180deg, #040818 0%, #0a1438 34%, #142a5c 66%, #27497f 100%); color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; animation: xi-in 700ms ease both; }
 @keyframes xi-in { from { opacity: 0; } to { opacity: 1; } }
 .xi.leaving { opacity: 0; transition: opacity 300ms ease; animation: none; }
+/* 닫힐 때(발표용 연출 3): 장면이 아래쪽 한 점으로 원을 그리며 오므라들고 금색 면이 0.16초 뒤따른다. 움직임 줄이기(.calm)는 위의 페이드 그대로 */
+.xi.leaving:not(.calm) { opacity: 1; transition: none; animation: xi-iris 900ms cubic-bezier(0.7, 0, 0.3, 1) both; pointer-events: none; }
+.xi-iris { position: fixed; inset: 0; z-index: 499; background: var(--xmas-gold, #e0a82e); pointer-events: none; animation: xi-iris 900ms cubic-bezier(0.7, 0, 0.3, 1) 160ms both; }
+@keyframes xi-iris { from { clip-path: circle(150% at 50% 88%); } to { clip-path: circle(0% at 50% 88%); } }
 .xi-glow { position: absolute; left: 50%; bottom: 6%; width: 150vmin; height: 150vmin; transform: translate(-50%, 30%) scale(0.6); border-radius: 50%; background: radial-gradient(closest-side, rgb(255 214 120 / 0.34), rgb(255 214 120 / 0.1) 55%, transparent); opacity: 0; transition: opacity 1400ms ease, transform 1400ms ease; pointer-events: none; }
 .xi.s4 .xi-glow { opacity: 1; transform: translate(-50%, 30%) scale(1); animation: xi-breathe 4.2s ease-in-out 1400ms infinite; }
 @keyframes xi-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.66; } }

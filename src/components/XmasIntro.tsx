@@ -62,7 +62,10 @@ const STAR = (() => {
 const TITLE = XMAS_TITLE
 const STEPS = [900, 1700, 2900, 4000, 5200, 6600] // 장면이 넘어가는 때(ms)
 
-export default function XmasIntro({ onClose }: { onClose: () => void }) {
+/** 닫힐 때 원이 오므라드는 시간(ms): 장면 0.9초 + 뒤따르는 금색 면 0.16초 늦게. styles/xmas.css의 xi-iris와 같은 값 */
+const IRIS_MS = 1060
+
+export default function XmasIntro({ onClose, onLeave }: { onClose: () => void; /** 닫히기 시작할 때(원이 오므라들기 전에 뒤 화면을 홈으로 바꿔 둔다) */ onLeave?: () => void }) {
   const [calm] = useState(prefersCalm)
   const [step, setStep] = useState(calm ? 6 : 0)
   const [leaving, setLeaving] = useState(false)
@@ -136,7 +139,8 @@ export default function XmasIntro({ onClose }: { onClose: () => void }) {
   const close = () => {
     if (leaving) return
     setLeaving(true)
-    window.setTimeout(onClose, calm ? 0 : 320)
+    onLeave?.()
+    window.setTimeout(onClose, calm ? 0 : IRIS_MS + 20)
   }
 
   const replay = (el: Element, cls: string) => {
@@ -203,6 +207,9 @@ export default function XmasIntro({ onClose }: { onClose: () => void }) {
 
   const cls = ['xi', ...Array.from({ length: step }, (_, i) => `s${i + 1}`), calm ? 'calm' : '', leaving ? 'leaving' : ''].filter(Boolean).join(' ')
   return (
+    <>
+    {/* 닫힐 때: 장면이 아래쪽 한 점으로 원을 그리며 오므라들고, 금색 면이 바로 뒤따라 오므라들며 홈이 드러난다 */}
+    {leaving && !calm && <div className="xi-iris" aria-hidden="true" />}
     <div className={cls} ref={rootRef} role="dialog" aria-modal="true" aria-label="크리스마스" onPointerDown={onDown} onPointerMove={onMove}>
       <div className="xi-glow" aria-hidden="true" />
       <svg className="xi-scene" ref={svgRef} viewBox="0 0 375 700" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
@@ -303,5 +310,6 @@ export default function XmasIntro({ onClose }: { onClose: () => void }) {
         </svg>
       </button>
     </div>
+    </>
   )
 }

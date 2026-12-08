@@ -1,7 +1,7 @@
 // 여러 화면이 같이 쓰는 움직임 부품. 값은 lib/motionTokens.ts에서만 가져온다.
 import type { ComponentProps, ReactNode } from 'react'
 import { AnimatePresence, m } from 'motion/react'
-import { FADE, FADE_OUT, RISE_SCALE, RISE_Y, SPRING, STAGGER, STAGGER_MAX, TAP, TAP_KEY } from '../lib/motionTokens'
+import { FADE, FADE_OUT, RISE_FADE, RISE_MOVE, RISE_SCALE, RISE_Y, SPRING, STAGGER, STAGGER_MAX, TAP, TAP_KEY } from '../lib/motionTokens'
 
 /** 세그먼트 탭의 선택 배경. 선택된 버튼 안에 두면 다른 버튼으로 미끄러진다(group은 화면마다 다르게). 스타일은 .seg-bg */
 export function SegBg({ group }: { group: string }) {
@@ -28,7 +28,7 @@ function riseProps({ first, i }: RiseProps) {
   return {
     initial: first ? { opacity: 0, y: RISE_Y, scale: RISE_SCALE } : false,
     animate: { opacity: 1, y: 0, scale: 1 },
-    transition: { y: { ...SPRING.rise, delay }, scale: { ...SPRING.rise, delay }, opacity: { ...FADE, delay } },
+    transition: { y: { ...RISE_MOVE, delay }, scale: { ...RISE_MOVE, delay }, opacity: { ...RISE_FADE, delay } },
   } as const
 }
 /** 처음 한 번만 순차로 올라오는 <li> */

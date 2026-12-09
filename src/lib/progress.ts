@@ -104,6 +104,13 @@ export function buildProgress({ reports, barriers, plans, now, periodDays, place
     const stage = stageOfReport(r, now)
     if (!stage) continue
     const created = new Date(r.createdAt).getTime()
+    // 시민 제보(팀 조사 지점에 묶이지 않은 것)도 개선계획에 반영되면 「개선계획 반영」으로 센다. 계획 키는 제보 id다.
+    const p = r.seedId ? undefined : plans[r.id]
+    if (p && (p.stage === '계획 반영' || p.stage === '집행')) {
+      items.push({ key: 'r:' + r.id, kind: 'report', id: r.id, stage: 'plan', lat: r.lat, lng: r.lng, title: placeName(r), sub: `${p.stage}${p.year ? ` · ${p.year}년` : ''}`, at: p.updatedAt ? new Date(p.updatedAt).getTime() : created, ...(isMockReport(r) ? { mock: true } : {}) })
+      if (r.complaint && created >= since) cases.push(r)
+      continue
+    }
     if (created < since) continue
     items.push({ key: 'r:' + r.id, kind: 'report', id: r.id, stage, lat: r.lat, lng: r.lng, title: placeName(r), sub: r.type, at: created, ...(isMockReport(r) ? { mock: true } : {}) })
     if (r.complaint) cases.push(r)

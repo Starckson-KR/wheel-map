@@ -44,6 +44,9 @@ export const SAMPLE_SCENES = [
   { id: 'curb', label: '턱 샘플', svg: CURB, description: '횡단보도 앞에 턱이 있어 휠체어로 올라가기 어려워요.' },
 ] as const
 
+/** 샘플 사진 버튼은 시연 데이터와 상관없이, 사진 자리가 남아 있으면 늘 보인다. */
+export const canOfferSamples = (count: number, max: number) => count < max
+
 export type SampleSceneId = (typeof SAMPLE_SCENES)[number]['id']
 
 /** SVG 그림을 JPEG Blob으로 바꾼다(캔버스). 실패하면 예외를 던진다. */

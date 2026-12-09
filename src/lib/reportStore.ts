@@ -1,12 +1,13 @@
 import { create } from 'zustand'
 import type { Barrier, ExternalStage, Rating, Report, ReportCategory, ReportStatus } from '../types'
-import { COMPLAINT_MODE, TEMP_VALID_HOURS, VOTES_REQUIRED, canVerifierConfirm, canVote, type ComplaintMode } from './config'
+import { TEMP_VALID_HOURS, VOTES_REQUIRED, canVerifierConfirm, canVote, type ComplaintMode } from './config'
 import { clearPhotos, deleteLocalPhotos, photoKeysOfRemoved } from './photoStore'
 import { agencyOf, pendingTransfer } from './caseMetrics'
 import { findAgencyName } from './agencyName'
 import { buildDemoReports } from './demoData'
 import { avoidFromBarriers, buildLargeDemo, makeDemoFile, parseDemoFile, shiftDates, type Candidate } from './demoLarge'
 import { usePlan } from './planStore'
+import { loadComplaintMode, saveComplaintMode } from './complaintModePref'
 import { setMockUserCheck } from './realFirst'
 import { getSession, useAccount } from './account/api'
 import { SYNC_NAMES_KEY } from './account/keys'
@@ -214,7 +215,7 @@ export const useReports = create<State>((set, get) => {
     userId: loadUser(),
     storageError: initial.error,
     offsetDays,
-    complaintMode: COMPLAINT_MODE,
+    complaintMode: loadComplaintMode(),
 
     setUser: (id) => set({ userId: id }),
 
@@ -307,7 +308,10 @@ export const useReports = create<State>((set, get) => {
       set({ offsetDays })
     },
 
-    setComplaintMode: (m) => set({ complaintMode: m }),
+    setComplaintMode: (m) => {
+      saveComplaintMode(m)
+      set({ complaintMode: m })
+    },
 
     // 팀 조사 지점을 ③ 검증 완료 상태의 흐름으로 시작한다(데모). 지점의 ○△X 평가가 있으면 그대로 가져온다.
     startSeedFlow: (seed, type, locationKind, rating) => {

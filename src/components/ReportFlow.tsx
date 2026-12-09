@@ -5,7 +5,7 @@ import { SPRING, TAP } from '../lib/motionTokens'
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { PHOTO_MAX_COUNT, TEMP_VALID_HOURS, VOTES_REQUIRED } from '../lib/config'
 import { coordText, useAddress } from '../lib/addressCache'
-import { SAMPLE_SCENES, markSampleReport, sampleBlob, type SampleSceneId } from '../lib/samplePhotos'
+import { SAMPLE_SCENES, canOfferSamples, markSampleReport, sampleBlob, type SampleSceneId } from '../lib/samplePhotos'
 import { go as navGo } from '../lib/nav'
 import { findDuplicates } from '../lib/duplicates'
 import { reportNo } from '../lib/externalStatus'
@@ -88,7 +88,6 @@ export default function ReportFlow({ location, onLocation, onPickStart, hidden, 
   const [busy, setBusy] = useState(false)
   const [sampleBusy, setSampleBusy] = useState(false)
   const [measOpen, setMeasOpen] = useState(false) // 「직접 잰 값」 펼침(기본 접힘)
-  const trial = reports.some((r) => r.demo || r.demoSet) // 체험 데이터를 채운 상태에서만 샘플 사진 버튼을 보인다
   const [done, setDone] = useState<{ id: string; merged: boolean; photoFailed: boolean } | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   // 접수 완료 장면: on = 장면이 덮고 있음, after = 걷힌 뒤(완료 화면이 올라옴), off = 장면 없음(움직임 줄이기)
@@ -596,7 +595,7 @@ export default function ReportFlow({ location, onLocation, onPickStart, hidden, 
                     <input className="rf-file" type="file" accept="image/*" multiple onChange={onFiles} aria-invalid={!!errors.photos} aria-describedby={errors.photos ? 'rf-e-photos' : undefined} />
                   </label>
                 )}
-                {trial && photos.length < PHOTO_MAX_COUNT && (
+                {canOfferSamples(photos.length, PHOTO_MAX_COUNT) && (
                   <div className="rv-sample">
                     <div className="rv-sample-btns">
                       {SAMPLE_SCENES.map((s) => (

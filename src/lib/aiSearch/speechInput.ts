@@ -170,6 +170,8 @@ export function startSpeechSession(o: SpeechSessionOptions): SpeechSession {
     finish('말로 입력을 시작하지 못했어요. 잠시 뒤 다시 눌러 주세요.')
     return { stop() {}, cancel() {}, isActive: () => false }
   }
+  // start() 안에서 곧바로 오류·끝이 온 경우: 이미 끝났으니 「듣는 중」으로 되돌리지 않는다
+  if (done) return { stop() {}, cancel() {}, isActive: () => false }
   o.onState(true)
   tStart = setTimeout(() => { if (!alive) finish('음성 인식이 응답하지 않아요. 글자로 입력해 주세요.') }, o.startTimeoutMs ?? 12000)
   tMax = setTimeout(() => session.stop(), o.maxMs ?? 30000)

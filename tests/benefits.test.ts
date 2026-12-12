@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
-  buildView, endText, endingSoonText, iGa, homeCount, isExpired, matchScore, parsePrefs, periodText, shortTitle, soonestEnding, validateBenefits, visibleBenefits, groupByCategory,
+  buildView, endText, endingSoonText, iGa, homeCount, isExpired, matchScore, parsePrefs, periodText, shortTitle, soonestEnding, heroBenefit, validateBenefits, visibleBenefits, groupByCategory,
   type Benefit, type BenefitPrefs,
 } from '../src/lib/benefits.ts'
 
@@ -152,4 +152,39 @@ test('맨 위 한 문장: 받침에 맞춰 이/가를 고르고 「신청」은 
   assert.equal(iGa('A'), '이(가)')
   assert.equal(endingSoonText(base({ title: '장애인 스포츠강좌이용권(2027년도 신청)' })), '장애인 스포츠강좌이용권이 곧 끝나요')
   assert.equal(endingSoonText(base({ title: '문화누리카드(통합문화이용권)' })), '문화누리카드가 곧 끝나요')
+})
+
+test('맨 위 큰 카드: 끝나는 혜택이 있으면 그것이 우선, 없으면 정해 둔 상시 혜택', () => {
+  const tour = base({ id: 'cul-open-tour', title: '열린관광 모두의 여행(무장애 여행지 검색)', category: 'culture' })
+  const soon = base({ id: 'soon', period: { type: 'range', start: '2026-11-09', end: '2026-11-27' } })
+  assert.equal(heroBenefit([tour, soon], NOW)?.id, 'soon')
+  assert.equal(heroBenefit([tour, base({ id: 'past', period: { type: 'range', end: '2026-01-01' } })], NOW)?.id, 'cul-open-tour')
+  assert.equal(heroBenefit([base({ id: 'a' }), tour], NOW)?.id, 'cul-open-tour')
+})
+
+test('맨 위 큰 카드: 정해 둔 id가 없거나 상시가 아니면 null', () => {
+  assert.equal(heroBenefit([base({ id: 'a' })], NOW), null)
+  assert.equal(heroBenefit([], NOW), null)
+  assert.equal(heroBenefit([base({ id: 'cul-open-tour', period: { type: 'unknown' } })], NOW), null)
+  assert.equal(heroBenefit([base({ id: 'cul-open-tour', period: { type: 'range', end: '2026-01-01' } })], NOW), null)
+  assert.equal(heroBenefit([base({ id: 'z' })], NOW, 'z')?.id, 'z')
+})
+
+test('맨 위 큰 카드: 상시 혜택 문구에는 「끝나요」「까지」가 없다', () => {
+  const tour = base({ id: 'cul-open-tour', title: '열린관광 모두의 여행(무장애 여행지 검색)' })
+  assert.equal(periodText(tour), '상시')
+  assert.equal(shortTitle(tour.title), '열린관광 모두의 여행')
+  for (const t of [periodText(tour), shortTitle(tour.title), tour.summary]) {
+    assert.ok(!t.includes('끝나요') && !t.includes('까지'))
+  }
+  assert.equal(endText(tour), '')
+})
+
+test('맨 위 큰 카드: 실제 데이터로 2026-12-21에는 열린관광 모두의 여행이 뽑힌다', () => {
+  const raw = JSON.parse(readFileSync(new URL('../data/benefits/benefits.json', import.meta.url), 'utf8')) as { items: Benefit[] }
+  const day = new Date(2026, 11, 21, 10).getTime()
+  assert.equal(soonestEnding(raw.items, day), null)
+  const hero = heroBenefit(raw.items, day)
+  assert.equal(hero?.id, 'cul-open-tour')
+  assert.ok(!(hero ? periodText(hero) + shortTitle(hero.title) + hero.summary : '').match(/끝나요|까지/))
 })

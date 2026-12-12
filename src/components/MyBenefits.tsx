@@ -7,7 +7,7 @@ import { COUNT_MS } from '../lib/motionTokens'
 import { useRiseOnce } from '../lib/useRiseOnce'
 import { BENEFITS } from '../lib/benefitsData'
 import {
-  CATEGORIES, buildView, categoryLabel, clearPrefs, endText, endingSoonText, hasPrefs, loadPrefs, periodText, savePrefs, soonestEnding,
+  CATEGORIES, buildView, categoryLabel, clearPrefs, endText, endingSoonText, hasPrefs, loadPrefs, periodText, savePrefs, heroBenefit, shortTitle,
   type Benefit, type BenefitCategory, type BenefitPrefs, type WheelchairUse,
 } from '../lib/benefits'
 import { nowMs } from '../lib/reportStore'
@@ -106,10 +106,11 @@ export default function MyBenefits() {
   const [prefs, setPrefs] = useState<BenefitPrefs>(loadPrefs)
   const [open, setOpen] = useState(false)
   const view = useMemo(() => buildView(BENEFITS, prefs, nowMs()), [prefs])
-  // 맨 위 한 문장: 가장 먼저 끝나는 혜택(없으면 그리지 않는다)
-  const hero = useMemo(() => soonestEnding(BENEFITS, nowMs()), [])
-  // 분류 줄은 접혀 있고, 맨 위 혜택이 든 분류만 펼쳐 둔다
-  const [openCats, setOpenCats] = useState<BenefitCategory[]>(() => (hero ? [hero.category] : []))
+  // 맨 위 큰 카드: 가장 먼저 끝나는 혜택, 없으면 상시 혜택 하나(그것도 없으면 그리지 않는다)
+  const hero = useMemo(() => heroBenefit(BENEFITS, nowMs()), [])
+  const heroEnding = hero?.period.type === 'range'
+  // 분류 줄은 접혀 있고, 끝나는 혜택이 큰 카드일 때만 그 혜택이 든 분류를 펼쳐 둔다(상시 혜택이면 모두 접어 같은 내용이 두 번 보이지 않게)
+  const [openCats, setOpenCats] = useState<BenefitCategory[]>(() => (hero && heroEnding ? [hero.category] : []))
   const catId = useId()
   const total = view.matched.length + view.groups.reduce((n, g) => n + g.items.length, 0)
 
@@ -130,8 +131,8 @@ export default function MyBenefits() {
       {hero && (
         // 화면에 들어올 때 기울어진 채 오른쪽에서 날아든다(발표용 연출 15, styles/fx.css의 fx-fly-in). 탭 묶음(AnimatePresence initial=false) 안이라 motion의 initial이 먹지 않아 CSS로 둔다
         <section className="bn-hero" aria-labelledby="bn-hero-h">
-          <p className="bn-hero-k">{endText(hero)}</p>
-          <h3 id="bn-hero-h">{endingSoonText(hero)}</h3>
+          <p className="bn-hero-k">{heroEnding ? endText(hero) : periodText(hero)}</p>
+          <h3 id="bn-hero-h">{heroEnding ? endingSoonText(hero) : shortTitle(hero.title)}</h3>
           <Sentences as="p">{hero.summary}</Sentences>
           {hero.sourceUrl && (
             <a

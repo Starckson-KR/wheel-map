@@ -183,6 +183,17 @@ export function soonestEnding(all: Benefit[], nowMs: number): Benefit | null {
   return best
 }
 
+// 끝나는 혜택이 없을 때 큰 카드에 대신 보여 줄 상시 혜택의 id
+export const HERO_FALLBACK_ID = 'cul-open-tour'
+
+// 맨 위 큰 카드에 보여 줄 혜택: 끝나는 혜택 → 없으면 정해 둔 id의 상시 혜택 → 그것도 없거나 상시가 아니면 null
+export function heroBenefit(all: Benefit[], nowMs: number, fallbackId: string = HERO_FALLBACK_ID): Benefit | null {
+  const ending = soonestEnding(all, nowMs)
+  if (ending) return ending
+  const fb = all.find((b) => b.id === fallbackId)
+  return fb && fb.period.type === 'always' ? fb : null
+}
+
 // 이름 끝의 괄호 설명을 뗀 짧은 이름: "문화누리카드(통합문화이용권)" → "문화누리카드"
 export const shortTitle = (title: string): string => title.replace(/\s*\([^()]*\)\s*$/, '').trim() || title
 

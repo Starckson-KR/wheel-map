@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-15T05:26:57.819Z",
+  "updatedAt": "2026-12-12T22:58:38.642Z",
   "pages": {
     "https://www.data.go.kr/data/15028207/standard.do": {
       "items": [
@@ -8,9 +8,9 @@
       "status": 200,
       "finalUrl": "https://www.data.go.kr/data/15028207/standard.do",
       "title": "전국교통약자이동지원센터정보표준데이터 | 공공데이터포털",
-      "fingerprint": "6c7b20b126c9d3893ab2577c35e525415b4cf61889966913a1f6a9223437970d",
+      "fingerprint": "85a85fe74f84e6a82d839cb6e01a11ca67fadc1d82f691bf65a0e5be96200e6f",
       "statusOnly": true,
-      "checkedAt": "2026-11-15T05:26:57.819Z"
+      "checkedAt": "2026-12-12T22:58:38.642Z"
     },
     "https://bukgu.gwangju.kr/menu.es?mid=a10305070100": {
       "items": [
@@ -22,9 +22,9 @@
       "status": 200,
       "finalUrl": "https://bukgu.gwangju.kr/menu.es?mid=a10305070100",
       "title": "보건복지부에서 시행하는 사업 | 장애인복지시책 | 장애인복지 | 더불어복지 : 전남광주통합특별시 북구",
-      "fingerprint": "25b36ee66642d281ad3c6c9739d94a6900c0c6a5ad24f49244ac3ddb9067ba42",
+      "fingerprint": "4da6f47657ea99abc7ada0955e3e34ba165920efd1bec94397b0e0d9f7088847",
       "statusOnly": false,
-      "checkedAt": "2026-11-15T05:26:57.819Z"
+      "checkedAt": "2026-12-12T22:58:38.642Z"
     },
     "https://www.nhis.or.kr/nhis/policy/wbhada10900m02.do": {
       "items": [
@@ -33,9 +33,9 @@
       "status": 200,
       "finalUrl": "https://www.nhis.or.kr/nhis/policy/wbhada10900m02.do",
       "title": "개요 < 장애인보조기기 급여제도 소개 < 장애인보조기기 급여비(국민건강보험법 제51조) < 의료비신청 < 보험급여 < 국민건강보험 < 정책센터 | 국민건강보험",
-      "fingerprint": "ba04e3fae4134612b34934ba2690a6954736b6be08274da80486b0f65a76457e",
+      "fingerprint": "05a5bd818b3483b53aff0e957428bf8c98bc2cf4ab0bd49346c8b296519212c4",
       "statusOnly": false,
-      "checkedAt": "2026-11-15T05:26:57.819Z"
+      "checkedAt": "2026-12-12T22:58:38.642Z"
     },
     "https://knat.go.kr/knw/home/knat_DB/assist_detail.php?assist_biz_idx=1": {
       "items": [
@@ -55,9 +55,9 @@
       "status": 200,
       "finalUrl": "https://bukgu.gwangju.kr/menu.es?mid=a10305090000",
       "title": "전동보장구 충전소설치현황 | 장애인복지 | 더불어복지 : 전남광주통합특별시 북구",
-      "fingerprint": "517d01e9a6e5851c73175febf87b1bbd672061130e55f35486f7701505daef0a",
+      "fingerprint": "70e9698dfc1bd8b25e27ff2856477886632be36c29ae1e0372000027e3e1234e",
       "statusOnly": false,
-      "checkedAt": "2026-11-15T05:26:57.819Z"
+      "checkedAt": "2026-12-12T22:58:38.642Z"
     },
     "https://bukgu.gwangju.kr/menu.es?mid=a10305030000": {
       "items": [
@@ -66,9 +66,9 @@
       "status": 200,
       "finalUrl": "https://bukgu.gwangju.kr/menu.es?mid=a10305030000",
       "title": "장애인활동지원 | 장애인복지 | 더불어복지 : 전남광주통합특별시 북구",
-      "fingerprint": "87c03833528ad8490b144c0e7c18e275f7bab4a62d07bc982aaec5606e8a0f22",
+      "fingerprint": "83f144fa291bba8202f9fa0ae51d10fdeeddf1fcc68e49ee796d51e9acab2445",
       "statusOnly": false,
-      "checkedAt": "2026-11-15T05:26:57.819Z"
+      "checkedAt": "2026-12-12T22:58:38.642Z"
     },
     "https://bukgu.gwangju.kr/menu.es?mid=a10305080000": {
       "items": [
@@ -77,9 +77,9 @@
       "status": 200,
       "finalUrl": "https://bukgu.gwangju.kr/menu.es?mid=a10305080000",
       "title": "장애인복지시설 | 장애인복지 | 더불어복지 : 전남광주통합특별시 북구",
-      "fingerprint": "ca1f6f3783ab8e592a8cd90bd866ad7d3c0239b454d426b188c2c2d32a77ac0c",
+      "fingerprint": "4aaf65569496d55078fd50d1bc58da62e7dcf1a1229dd100e12fa0297b565f65",
       "statusOnly": false,
-      "checkedAt": "2026-11-15T05:26:57.819Z"
+      "checkedAt": "2026-12-12T22:58:38.642Z"
     },
     "https://dvoucher.kspo.or.kr/main.do": {
       "items": [
@@ -88,9 +88,9 @@
       "status": 200,
       "finalUrl": "https://dvoucher.kspo.or.kr/main.do",
       "title": "장애인스포츠강좌이용권",
-      "fingerprint": "f20c0cad2ec8e5da17df28f7f59276ef947d1b03ec21057b61838be615ce2698",
+      "fingerprint": "2eaf3889420f2b7ac27227f99b6cdeacd5a7c0e25684ec367dd017ed17e9a198",
       "statusOnly": false,
-      "checkedAt": "2026-11-15T05:26:57.819Z"
+      "checkedAt": "2026-12-12T22:58:38.642Z"
     },
     "https://www.mnuri.kr/notice/userNotice/detail.do?nttId=43151": {
       "items": [
@@ -101,7 +101,7 @@
       "title": "문화누리",
       "fingerprint": "63d5d64d987e2878e68be4d8ec1b96ca517783875fed2efff07dddf195d13454",
       "statusOnly": false,
-      "checkedAt": "2026-11-15T05:26:57.819Z"
+      "checkedAt": "2026-12-12T22:58:38.642Z"
     },
     "https://access.visitkorea.or.kr/main/main.do": {
       "items": [
@@ -112,7 +112,7 @@
       "title": "열린관광 모두의 여행",
       "fingerprint": "d1348033fa454007ca562dac570fc090bbc0af44533367ef1f25d7388feef0db",
       "statusOnly": false,
-      "checkedAt": "2026-11-15T05:26:57.819Z"
+      "checkedAt": "2026-12-12T22:58:38.642Z"
     },
     "https://bukgu.gwangju.kr/board.es?mid=a10201110000&bid=0315&act=view&list_no=1247": {
       "items": [
@@ -121,9 +121,9 @@
       "status": 200,
       "finalUrl": "https://bukgu.gwangju.kr/board.es?mid=a10201110000&bid=0315&act=view&list_no=1247",
       "title": "2026 비엔날레 문화콘서트(4회차) 행사 연기 안내 | 문화행사 | 알림마당 | 소통광장 : 전남광주통합특별시 북구",
-      "fingerprint": "f74e29775c413bd46613ad2441aa242872ac44d50acd5394a4ee69835b909c76",
+      "fingerprint": "abfd31b38869fc0d909fd3778113070b535cee09cc344949132149d8a47e0f0f",
       "statusOnly": false,
-      "checkedAt": "2026-11-15T05:26:57.819Z"
+      "checkedAt": "2026-12-12T22:58:38.642Z"
     },
     "https://bukgu.gwangju.kr/board.es?mid=a10201110000&bid=0315&act=view&list_no=1246": {
       "items": [
@@ -132,9 +132,9 @@
       "status": 200,
       "finalUrl": "https://bukgu.gwangju.kr/board.es?mid=a10201110000&bid=0315&act=view&list_no=1246",
       "title": "[남도향토음식박물관] 2026년 전통음식강좌 계절반찬(겨울 과정) 수강생 모집 | 문화행사 | 알림마당 | 소통광장 : 전남광주통합특별시 북구",
-      "fingerprint": "10f2fdc5ce2e0393b0635cac3c5a4e539bb2d9cb590cad3ea26d7fe8d46af9cc",
+      "fingerprint": "307d0bc17df5d8fc2287ca19c4a8d004eae86c2ca25fa20537788c1e90941694",
       "statusOnly": false,
-      "checkedAt": "2026-11-15T05:26:57.819Z"
+      "checkedAt": "2026-12-12T22:58:38.642Z"
     }
   }
 }

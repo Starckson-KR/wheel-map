@@ -31,7 +31,7 @@
       "contact": "062-410-6382",
       "sourceName": "광주 북구청 장애인복지시책(보건복지부 시행 사업)",
       "sourceUrl": "https://bukgu.gwangju.kr/menu.es?mid=a10305070100",
-      "confirmedAt": "2026-11-12",
+      "confirmedAt": "2026-12-13",
       "status": "확인됨",
       "unknowns": ["세부 발급 조건"]
     },
@@ -48,7 +48,7 @@
       "contact": "1577-1000",
       "sourceName": "국민건강보험공단 장애인보조기기 급여제도",
       "sourceUrl": "https://www.nhis.or.kr/nhis/policy/wbhada10900m02.do",
-      "confirmedAt": "2026-11-12",
+      "confirmedAt": "2026-12-13",
       "status": "확인됨",
       "unknowns": ["품목별 기준액"]
     },
@@ -65,7 +65,7 @@
       "contact": "1670-5529",
       "sourceName": "국가보조기기센터 장애인보조기기 교부사업",
       "sourceUrl": "https://knat.go.kr/knw/home/knat_DB/assist_detail.php?assist_biz_idx=1",
-      "confirmedAt": "2026-11-12",
+      "confirmedAt": "2026-12-13",
       "status": "확인됨",
       "unknowns": ["정확한 소득 기준", "휠체어가 지원 품목에 들어가는지"]
     },
@@ -82,7 +82,7 @@
       "contact": "062-410-6382",
       "sourceName": "광주 북구청 전동보장구 충전소 설치현황",
       "sourceUrl": "https://bukgu.gwangju.kr/menu.es?mid=a10305090000",
-      "confirmedAt": "2026-11-12",
+      "confirmedAt": "2026-12-13",
       "status": "확인됨",
       "unknowns": ["이용 대상", "충전 가능 시간", "이용 방법"]
     },
@@ -99,7 +99,7 @@
       "contact": "062-410-6353",
       "sourceName": "광주 북구청 장애인활동지원",
       "sourceUrl": "https://bukgu.gwangju.kr/menu.es?mid=a10305030000",
-      "confirmedAt": "2026-11-12",
+      "confirmedAt": "2026-12-13",
       "status": "확인됨",
       "unknowns": ["지원 시간(종합조사 결과에 따라 달라짐)"]
     },
@@ -116,7 +116,7 @@
       "contact": "062-410-6382",
       "sourceName": "광주 북구청 장애인복지시책(보건복지부 시행 사업)",
       "sourceUrl": "https://bukgu.gwangju.kr/menu.es?mid=a10305070100",
-      "confirmedAt": "2026-11-12",
+      "confirmedAt": "2026-12-13",
       "status": "확인됨",
       "unknowns": ["급여 금액", "소득·재산 기준"]
     },
@@ -133,7 +133,7 @@
       "contact": "062-410-6382",
       "sourceName": "광주 북구청 장애인복지시책(보건복지부 시행 사업)",
       "sourceUrl": "https://bukgu.gwangju.kr/menu.es?mid=a10305070100",
-      "confirmedAt": "2026-11-12",
+      "confirmedAt": "2026-12-13",
       "status": "확인됨",
       "unknowns": ["지급 금액"]
     },
@@ -150,7 +150,7 @@
       "contact": "062-410-6382",
       "sourceName": "광주 북구청 장애인복지시책(보건복지부 시행 사업)",
       "sourceUrl": "https://bukgu.gwangju.kr/menu.es?mid=a10305070100",
-      "confirmedAt": "2026-11-12",
+      "confirmedAt": "2026-12-13",
       "status": "확인 필요",
       "unknowns": ["신청 기간", "올해 지원 규모", "소득 기준 세부"]
     },
@@ -167,7 +167,7 @@
       "contact": "062-410-6382",
       "sourceName": "광주 북구청 장애인복지시설",
       "sourceUrl": "https://bukgu.gwangju.kr/menu.es?mid=a10305080000",
-      "confirmedAt": "2026-11-12",
+      "confirmedAt": "2026-12-13",
       "status": "확인됨",
       "unknowns": ["시설별 프로그램", "건물 휠체어 접근 여부"]
     },
@@ -184,7 +184,7 @@
       "contact": "1551-0078",
       "sourceName": "장애인스포츠강좌이용권 누리집",
       "sourceUrl": "https://dvoucher.kspo.or.kr/main.do",
-      "confirmedAt": "2026-11-12",
+      "confirmedAt": "2026-12-13",
       "status": "확인됨",
       "unknowns": ["세부 자격 요건"]
     },
@@ -235,7 +235,7 @@
       "contact": "062-410-8000",
       "sourceName": "광주 북구청 문화행사 게시판",
       "sourceUrl": "https://bukgu.gwangju.kr/board.es?mid=a10201110000&bid=0315&act=view&list_no=1247",
-      "confirmedAt": "2026-11-12",
+      "confirmedAt": "2026-12-13",
       "status": "확인 필요",
       "unknowns": ["관람 대상", "관람 방법", "휠체어 이용 안내"]
     },
@@ -252,7 +252,7 @@
       "contact": "062-574-0759",
       "sourceName": "광주 북구청 문화행사 게시판",
       "sourceUrl": "https://bukgu.gwangju.kr/board.es?mid=a10201110000&bid=0315&act=view&list_no=1246",
-      "confirmedAt": "2026-11-12",
+      "confirmedAt": "2026-12-13",
       "status": "확인 필요",
       "unknowns": ["강좌 장소", "휠체어 이용 안내"]
     }

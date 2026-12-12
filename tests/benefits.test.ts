@@ -96,7 +96,7 @@ test('데이터: 모든 항목에 출처 URL·확인일·필수 칸이 있다', 
   assert.deepEqual(validateBenefits(data.items), [])
   for (const b of data.items) {
     assert.match(b.sourceUrl, /^https:\/\//)
-    assert.equal(b.confirmedAt, '2026-11-12')
+    assert.match(b.confirmedAt, /^2026-1[12]-\d{2}$/)
   }
 })
 

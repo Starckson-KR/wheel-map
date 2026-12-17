@@ -132,22 +132,43 @@ html.motion-reduce .xm-band { animation: none; }
 /* ═════ 크리스마스 모드(발표용, 관리자가 모든 기기에 켬): html.xmas-mode ═════
    색은 토큰만 다시 정한다(화면마다 따로 칠하지 않는다). 초록 = 기본 강조, 빨강 = 탭·제보 버튼·느낌표, 금색 = 장식 선.
    글자 대비는 4.5:1 이상으로 골랐다(초록 #0b6b47/흰 6.5, 빨강 #c22e26/흰 5.7, 다크 민트 #4fd39c/#131d18 9.1, 민트 위 글자 #06231a 8.8). */
-:root.xmas-mode {
-  --blue-50: #e3f3ea;
-  --blue-100: #c4e6d3;
-  --blue-500: #12915f;
-  --blue-600: #0b6b47;
-  --blue-700: #095a3b;
-  --primary: #0b6b47;
-  --primary-weak: #e3f3ea;
-  --primary-hover: #095a3b;
-  --primary-ink: var(--blue-700);
-  --bg-page: #f7f2e8;
-  --bg-sub: #fbf8f2;
-  --line: #eae3d5;
-  --focus-ring: 0 0 0 3px #0b6b45;
-  --xmas-red: #c22e26;
-  --xmas-gold: #e0a82e;
+:root.xmas-mode:not([data-theme='dark']) {
+  /* X2 종이 포장 테마(시안 docs/시안/finale-1208/X2_종이포장.html의 값): 갈색 포장지 + 소나무 초록 + 빨강 리본 + 금색 */
+  --x2-ink: #3a2418;
+  --x2-red: #b92b27;
+  --x2-pine: #1d5a3a;
+  --x2-gold: #c98f1d;
+  --x2-paper: #fffaf0;
+  --x2-kraft: #ecd9b8;
+  --blue-50: #e4efe6;
+  --blue-100: #c9dfd0;
+  --blue-500: #2a7a50;
+  --blue-600: #1d5a3a;
+  --blue-700: #164a30;
+  --primary: #1d5a3a;
+  --primary-weak: #e4efe6;
+  --primary-hover: #164a30;
+  --primary-ink: #164a30;
+  --bg: #fffaf0;
+  --bg-page: #ecd9b8;
+  --bg-sub: #f6ecd5;
+  --line: #d7c4a0;
+  --grey-0: #fffaf0;
+  --grey-50: #f8f0dd;
+  --grey-100: #f3e8d0;
+  --grey-200: #e8d9b8;
+  --grey-300: #d7c4a0;
+  --grey-500: #7a6552;
+  --grey-600: #5b4230;
+  --grey-700: #4a3424;
+  --grey-800: #3a2418;
+  --grey-900: #3a2418;
+  --text-strong: #3a2418;
+  --text: #3a2418;
+  --text-sub: #5b4230;
+  --focus-ring: 0 0 0 3px #1d5a3a;
+  --xmas-red: #b92b27;
+  --xmas-gold: #c98f1d;
 }
 :root[data-theme='dark'].xmas-mode {
   --bg: #131d18;
@@ -173,10 +194,10 @@ html.motion-reduce .xm-band { animation: none; }
   --xmas-gold: #ffd062;
 }
 /* 홈의 「제보하기」 큰 카드·내 제보 점: home.css가 파랑을 직접 지정해서 토큰 재정의가 닿지 않는다 */
-.xmas-mode .hp-mine { --hp-a-blue: #0b6b47; --hp-a-ring: #b8dfc9; }
+.xmas-mode .hp-mine { --hp-a-blue: #1d5a3a; --hp-a-ring: #c9dfd0; --hp-a-ink: #3a2418; --hp-a-sub: #5b4230; --hp-a-line: #cdb890; --hp-a-off: #7a6552; --hp-a-dot-bg: #fffaf0; }
 :root[data-theme='dark'].xmas-mode .hp-mine { --hp-a-blue: #11805a; --hp-a-ring: rgb(79 211 156 / 0.4); }
-.xmas-mode .bm button.hp-go { box-shadow: 0 8px 20px rgb(11 107 71 / 0.28); }
-.xmas-mode .bm button.hp-go:focus-visible { box-shadow: 0 8px 20px rgb(11 107 71 / 0.28), var(--focus-ring); }
+.xmas-mode .bm button.hp-go { box-shadow: 0 8px 20px rgb(29 90 58 / 0.28); }
+.xmas-mode .bm button.hp-go:focus-visible { box-shadow: 0 8px 20px rgb(29 90 58 / 0.28), var(--focus-ring); }
 /* 혜택 안내 카드의 흰 버튼 글자: 하드코딩된 파랑 대신 초록(어두운 모드에서는 어두운 바탕에 밝은 초록) */
 .xmas-mode .bn-hero-go { color: var(--primary); }
 .xmas-mode .tabbar, :root[data-theme='dark'].xmas-mode .tabbar { --tab-on: var(--xmas-red); border-top-color: var(--xmas-gold); }
@@ -315,3 +336,142 @@ html[data-page-hidden] .xg *, html[data-page-hidden] .xg-msg * { animation-play-
 
 /* 지도 「출발」 깃발은 흰 글자라 다크 연출의 밝은 민트(--blue-600 재정의)를 따라가지 않게 라이트 연출의 초록으로 고정 */
 :root[data-theme='dark'].xmas-mode .rt-flag-s { background: #0b6b47; }
+
+/* ═════ X2 종이 포장 테마(밝은 화면): 시안 docs/시안/finale-1208/X2_종이포장.html의 값을 그대로 옮김 ═════
+   어두운 모드는 위의 초록 어두운 테마를 그대로 쓴다(시안에 어두운 화면이 없다). 아래는 모두 밝은 화면에만 걸린다. */
+@keyframes x2s { to { background-position: 34px 0; } }
+@keyframes x2w { 0%, 100% { transform: rotate(7deg); } 50% { transform: rotate(-7deg); } }
+@keyframes x2b { 50% { transform: rotate(-5deg) scale(1.05); } }
+@keyframes x2f { to { transform: translate(30px, 880px) rotate(540deg); } }
+@keyframes x2k { 50% { transform: rotate(-4deg) scale(1.06); } }
+
+/* 맨 위 사탕 줄무늬와 떨어지는 색종이(XmasMode가 그린다). 어두운 모드·움직임 줄이기에서는 줄무늬만 멈추거나 숨는다 */
+.x2-stripe, .x2-cn { display: none; }
+:root.xmas-mode:not([data-theme='dark']) .x2-stripe { display: block; position: fixed; left: 0; right: 0; top: 0; height: 14px; z-index: 50; pointer-events: none; background: repeating-linear-gradient(135deg, #b92b27 0 12px, #fffaf0 12px 24px); background-size: 34px 34px; animation: x2s 1.6s linear infinite; }
+:root.xmas-mode:not([data-theme='dark']) .x2-cn { display: block; position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+:root.xmas-mode:not([data-theme='dark']) .x2-fl { position: absolute; top: -14px; width: 7px; height: 10px; border-radius: 2px; animation: x2f linear infinite; }
+:root.xmas-mode:not([data-theme='dark']) .x2-fl:nth-child(3n) { background: #b92b27; }
+:root.xmas-mode:not([data-theme='dark']) .x2-fl:nth-child(3n + 1) { background: #1d5a3a; }
+:root.xmas-mode:not([data-theme='dark']) .x2-fl:nth-child(3n + 2) { background: #c98f1d; }
+html.motion-reduce .x2-stripe { animation: none; }
+html.motion-reduce .x2-cn { display: none; }
+
+/* 바탕: 갈색 포장지 결 */
+:root.xmas-mode:not([data-theme='dark']) .bm.pg, :root.xmas-mode:not([data-theme='dark']) .app-page { background: repeating-linear-gradient(135deg, rgb(120 80 30 / 0.05) 0 2px, transparent 2px 14px), var(--x2-kraft); }
+:root.xmas-mode:not([data-theme='dark']) .xs-sky, :root.xmas-mode:not([data-theme='dark']) .xs-canvas { display: none; }
+:root.xmas-mode:not([data-theme='dark']) .pg-col { padding-top: calc(var(--safe-top) + 40px); }
+
+/* 소리 단추: 실에 매달린 장식 공(머리 가운데). 지도 화면에서는 검색창과 겹치지 않게 예전 자리(왼쪽 아래)에 둔다 */
+:root.xmas-mode:not([data-theme='dark']) .xm-sound:not(.in-intro):not(.on-map) { left: 58%; bottom: auto; top: calc(var(--safe-top) + 30px); margin-left: -22px; background: none; box-shadow: none; color: #fff; transform-origin: 50% -16px; animation: x2w 3.4s ease-in-out infinite; }
+:root.xmas-mode:not([data-theme='dark']) .xm-sound:not(.in-intro):not(.on-map)::before { content: ''; position: absolute; left: 50%; top: -16px; width: 2px; height: 20px; margin-left: -1px; background: #6b4a2a; }
+:root.xmas-mode:not([data-theme='dark']) .xm-sound:not(.in-intro)::after { content: ''; position: absolute; inset: 4px; border-radius: 50%; border: 2px solid var(--x2-gold); box-sizing: border-box; background: radial-gradient(circle at 32% 28%, #e0504a, #b92b27 60%, #8b1a17); box-shadow: 0 3px 6px rgb(60 30 10 / 0.35); pointer-events: none; }
+:root.xmas-mode:not([data-theme='dark']) .xm-sound:not(.in-intro) svg { position: relative; z-index: 1; width: 18px; height: 18px; color: #fff; }
+:root.xmas-mode:not([data-theme='dark']) .xm-sound.on-map { background: none; box-shadow: none; color: #fff; }
+html.motion-reduce .xm-sound { animation: none !important; }
+
+/* 머리 줄: 글자·메뉴 단추 */
+:root.xmas-mode:not([data-theme='dark']) .bm.pg.pg .pg-brand, :root.xmas-mode:not([data-theme='dark']) .bm.pg.pg .pg-brand button { font-weight: 900; }
+:root.xmas-mode:not([data-theme='dark']) .bm.pg.pg .pg-title { align-self: flex-start; position: relative; isolation: isolate; margin: 10px 2px 14px; font-size: 30px; font-weight: 900; letter-spacing: normal; color: var(--x2-ink); padding-right: 14px; }
+:root.xmas-mode:not([data-theme='dark']) .bm.pg.pg .pg-title::after { content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 9px; background: #e0504a; opacity: 0.45; z-index: -1; }
+:root.xmas-mode:not([data-theme='dark']) .bm .pg-ic { border: 2px dashed #8a6a46; border-radius: 10px; background: var(--x2-paper); color: var(--x2-ink); }
+
+/* 홈: 검색창 = 종이 + 점선 테두리 */
+:root.xmas-mode:not([data-theme='dark']) .hp-ask { --ask-fill: var(--x2-paper); border-radius: 10px; min-height: 54px; outline: 2px dashed #8a6a46; outline-offset: -6px; background: var(--x2-paper); overflow: visible; }
+:root.xmas-mode:not([data-theme='dark']) .hp-ask::before { display: none; }
+:root.xmas-mode:not([data-theme='dark']) .hp-ask::after { inset: 0; border-radius: 10px; }
+:root.xmas-mode:not([data-theme='dark']) .hp-ask:focus-within { box-shadow: var(--focus-ring); }
+:root.xmas-mode:not([data-theme='dark']) .bm .hp-ask .hp-ask-in { font-size: 16px; font-weight: 600; color: #5b4230; }
+:root.xmas-mode:not([data-theme='dark']) .bm .hp-ask .hp-ask-in::placeholder { color: #5b4230; font-weight: 600; }
+:root.xmas-mode:not([data-theme='dark']) .hp-ask.hp-ask-big { min-height: 54px; padding: 0 8px 0 16px; }
+
+/* 홈: 「제보하기」 = 초록 선물 상자 + 빨강 리본 + 매듭 */
+:root.xmas-mode:not([data-theme='dark']) .bm button.hp-go { position: relative; overflow: visible; min-height: 208px; max-height: none; border-radius: 12px; background-color: var(--x2-pine); background-image: radial-gradient(circle, rgb(255 255 255 / 0.12) 3px, transparent 3.5px); background-size: 22px 22px; box-shadow: 0 6px 0 #0f3a24, 0 12px 18px rgb(40 30 10 / 0.25); }
+:root.xmas-mode:not([data-theme='dark']) .bm button.hp-go:focus-visible { box-shadow: 0 6px 0 #0f3a24, 0 12px 18px rgb(40 30 10 / 0.25), var(--focus-ring); }
+:root.xmas-mode:not([data-theme='dark']) .bm button.hp-go::before { content: ''; position: absolute; right: 22px; top: 0; bottom: 0; width: 38px; background: var(--x2-red); box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.18); }
+:root.xmas-mode:not([data-theme='dark']) .bm button.hp-go::after { content: ''; position: absolute; left: auto; bottom: auto; filter: none; transform: none; right: -4px; top: -34px; width: 90px; height: 56px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2090%2056%22%3E%3Cpath%20d%3D%22M45%2046C30%2046%206%2040%206%2018%206%204%2024%202%2034%2014c6%207%209%2020%2011%2032z%22%20fill%3D%22%23b92b27%22%20stroke%3D%22%237d1a17%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M45%2046C60%2046%2084%2040%2084%2018%2084%204%2066%202%2056%2014c-6%207-9%2020-11%2032z%22%20fill%3D%22%23c9372f%22%20stroke%3D%22%237d1a17%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%2245%22%20cy%3D%2240%22%20r%3D%229%22%20fill%3D%22%239d1f1b%22%20stroke%3D%22%237d1a17%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E") no-repeat center / contain; transform-origin: 50% 100%; animation: x2b 2.6s ease-in-out infinite; pointer-events: none; }
+:root.xmas-mode:not([data-theme='dark']) .hp-go-in { position: relative; padding: 20px 22px 20px 20px; }
+:root.xmas-mode:not([data-theme='dark']) .hp-go-ic { width: 48px; height: 48px; border-radius: 12px; background: var(--x2-paper); color: var(--x2-pine); }
+:root.xmas-mode:not([data-theme='dark']) .bm.pg.pg .hp-mine .hp-go-t { margin-left: 2px; font-size: 44px; font-weight: 900; letter-spacing: -1px; line-height: 1.15; }
+:root.xmas-mode:not([data-theme='dark']) .bm.pg.pg .hp-mine .hp-go-s { margin: 0 0 0 2px; width: 268px; max-width: 100%; font-size: 13px; font-weight: 600; line-height: 1.4; }
+
+/* 홈: 「내 제보」 = 실에 꿴 이름표(왼쪽이 뾰족한 종이) */
+:root.xmas-mode:not([data-theme='dark']) .bm button.hp-mine-go { position: relative; margin-top: 2px; padding: 14px 20px 14px 52px; border: 0; border-radius: 0; background: var(--x2-paper); clip-path: polygon(0 50%, 16px 0, 100% 0, 100% 100%, 16px 100%); filter: drop-shadow(0 3px 0 #c9b48e); }
+:root.xmas-mode:not([data-theme='dark']) .bm button.hp-mine-go::before { content: ''; position: absolute; left: 20px; top: 50%; width: 11px; height: 11px; margin-top: -5px; border-radius: 50%; background: var(--x2-kraft); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35); }
+:root.xmas-mode:not([data-theme='dark']) .bm.pg.pg .hp-mine .hp-mine-t { font-size: 16px; font-weight: 800; color: var(--x2-ink); }
+:root.xmas-mode:not([data-theme='dark']) .bm.pg.pg .hp-mine-s { font-size: 14px; color: #5b4230; }
+
+/* 홈: 자주 쓰는 서비스 = 줄에 매달린 이름표 */
+:root.xmas-mode:not([data-theme='dark']) .hp-sh { margin: 20px 2px 4px; }
+:root.xmas-mode:not([data-theme='dark']) .hp-sh h2 { font-size: 17px; font-weight: 800; color: var(--x2-ink); }
+:root.xmas-mode:not([data-theme='dark']) .bm .hp-sh .hp-link { color: #a82420; font-size: 14px; font-weight: 700; }
+:root.xmas-mode:not([data-theme='dark']) .hp-tiles { position: relative; grid-template-columns: repeat(4, 78px); justify-content: space-between; gap: 10px; min-height: 130px; align-items: start; }
+:root.xmas-mode:not([data-theme='dark']) .hp-tiles::before { content: ''; position: absolute; left: -6px; right: -6px; top: 4px; height: 3px; background: #6b4a2a; border-radius: 2px; }
+:root.xmas-mode:not([data-theme='dark']) .hp-tile-slot { position: relative; margin-top: 4px; transform-origin: 50% 0; animation: x2w 3.2s ease-in-out infinite; }
+:root.xmas-mode:not([data-theme='dark']) .hp-tile-slot:nth-child(2) { animation-delay: -0.7s; }
+:root.xmas-mode:not([data-theme='dark']) .hp-tile-slot:nth-child(3) { animation-delay: -1.4s; }
+:root.xmas-mode:not([data-theme='dark']) .hp-tile-slot:nth-child(4) { animation-delay: -2.1s; }
+:root.xmas-mode:not([data-theme='dark']) .hp-tile-slot::before { content: ''; display: block; width: 2px; height: 14px; margin: 0 auto; background: #6b4a2a; }
+:root.xmas-mode:not([data-theme='dark']) .bm button.hp-tile { min-height: 0; padding: 14px 4px 10px; gap: 7px; border-radius: 0; background: var(--x2-paper); clip-path: polygon(18% 0, 82% 0, 100% 18%, 100% 100%, 0 100%, 0 18%); filter: drop-shadow(0 3px 0 #c9b48e); }
+:root.xmas-mode:not([data-theme='dark']) .hp-tile-t { font-size: 12.5px; font-weight: 800; line-height: 1.25; }
+:root.xmas-mode:not([data-theme='dark']) .hp-tile-ic { color: var(--x2-red); }
+:root.xmas-mode:not([data-theme='dark']) .hp-tile-slot:nth-child(2) .hp-tile-ic { color: var(--x2-pine); }
+:root.xmas-mode:not([data-theme='dark']) .hp-tile-slot:nth-child(3) .hp-tile-ic { color: var(--x2-gold); }
+:root.xmas-mode:not([data-theme='dark']) .hp-tile-slot:nth-child(4) .hp-tile-ic { color: #6b4a2a; }
+html.motion-reduce .hp-tile-slot, html.motion-reduce .bm button.hp-go::after { animation: none; }
+
+/* 카드·줄: 종이 + 점선 */
+:root.xmas-mode:not([data-theme='dark']) .pg-card { border-radius: 10px; background: var(--x2-paper); box-shadow: 0 2px 0 #c9b48e, 0 6px 12px rgb(80 50 20 / 0.18); }
+:root.xmas-mode:not([data-theme='dark']) .pg-card.pg-flat { background: none; box-shadow: none; border-top: 0; border-bottom: 2px dashed #cdb890; border-radius: 0; }
+:root.xmas-mode:not([data-theme='dark']) .pg-card:has(> .rf-primary.pg-wide) { padding: 0; background: none; box-shadow: none; }
+:root.xmas-mode:not([data-theme='dark']) .bm button.rf-primary.pg-wide { position: relative; height: 60px; border-radius: 10px; background: var(--x2-red); color: #fff; font-size: 19px; font-weight: 900; box-shadow: 0 5px 0 #7d1a17; outline: 2px dashed #fff; outline-offset: -7px; }
+:root.xmas-mode:not([data-theme='dark']) .bm button.rf-primary.pg-wide:focus-visible { box-shadow: 0 5px 0 #7d1a17, var(--focus-ring); }
+:root.xmas-mode:not([data-theme='dark']) .bm button.pg-line, :root.xmas-mode:not([data-theme='dark']) .pg-line-t { font-size: 16px; font-weight: 700; }
+:root.xmas-mode:not([data-theme='dark']) .pg-lines > li + li { border-top: 2px dashed #cdb890; }
+
+/* 혜택알림: 위쪽 둥근 갈래 + 선물 포장 카드(금색 띠) */
+:root.xmas-mode:not([data-theme='dark']) .rf-seg.al-seg { gap: 6px; padding: 0; background: none; }
+:root.xmas-mode:not([data-theme='dark']) .bm .rf-seg.al-seg button { min-height: 44px; border-radius: 10px 10px 0 0; background: #d9c6a0; color: #4a3424; font-size: 15px; font-weight: 800; }
+:root.xmas-mode:not([data-theme='dark']) .bm .rf-seg.al-seg button.on { background: var(--x2-paper); color: var(--x2-ink); }
+:root.xmas-mode:not([data-theme='dark']) .rf-seg.al-seg .seg-bg { background: var(--x2-paper); box-shadow: none; border-radius: 10px 10px 0 0; }
+:root.xmas-mode:not([data-theme='dark']) .bn-hero { position: relative; overflow: hidden; padding: 22px; border-radius: 12px; background-color: var(--x2-pine); background-image: radial-gradient(circle, rgb(255 255 255 / 0.12) 3px, transparent 3.5px); background-size: 22px 22px; box-shadow: 0 6px 0 #0f3a24; }
+:root.xmas-mode:not([data-theme='dark']) .bn-hero::after { content: ''; position: absolute; left: auto; bottom: auto; filter: none; animation: none; right: -30px; top: 20px; width: 150px; height: 24px; background: var(--x2-gold); transform: rotate(40deg); pointer-events: none; }
+:root.xmas-mode:not([data-theme='dark']) .bn-hero .bn-hero-k { font-size: 13.5px; font-weight: 800; color: #ffe9a0; opacity: 1; }
+:root.xmas-mode:not([data-theme='dark']) .bn-hero h3 { margin: 8px 0 10px; font-size: 24px; font-weight: 900; line-height: 1.3; letter-spacing: normal; }
+:root.xmas-mode:not([data-theme='dark']) .bn-hero-go { position: relative; z-index: 1; min-height: 46px; margin-top: 14px; border-radius: 8px; background: var(--x2-paper); color: var(--x2-pine); font-size: 15.5px; font-weight: 900; }
+
+/* 내 정보: 프로필 카드·버튼·진행 막대·도장 */
+:root.xmas-mode:not([data-theme='dark']) .ob-card { border: 0; border-radius: 10px; background: var(--x2-paper); box-shadow: 0 2px 0 #c9b48e, 0 6px 12px rgb(80 50 20 / 0.18); }
+:root.xmas-mode:not([data-theme='dark']) .ob-card-avatar { background: var(--x2-red); color: #fff; border: 3px dashed #ffe9d6; font-size: 22px; font-weight: 900; box-sizing: border-box; }
+:root.xmas-mode:not([data-theme='dark']) .bm .ob-btn.ob-btn-sub { height: 42px; border-radius: 8px; background: var(--x2-paper); color: var(--x2-ink); outline: 2px dashed #8a6a46; outline-offset: -4px; border: 0; font-size: 14px; font-weight: 800; }
+:root.xmas-mode:not([data-theme='dark']) .rw-bar-t { height: 12px; border-radius: 6px; background: #e5d6b8; }
+:root.xmas-mode:not([data-theme='dark']) .rw-bar-t i { border-radius: 0; background: repeating-linear-gradient(135deg, #b92b27 0 8px, #fffaf0 8px 16px); }
+:root.xmas-mode:not([data-theme='dark']) .rw-score b { color: var(--x2-red); }
+:root.xmas-mode:not([data-theme='dark']) .rw-ring { border-radius: 50%; border: 3px dashed #ffe9d6; outline: 4px solid #a32420; background: radial-gradient(circle at 35% 30%, #d9453f, #a32420); box-sizing: border-box; }
+
+
+/* 하단 탭 바: 빨간 리본 띠. 모바일 배치(폭 767px 이하이거나 모바일 보기)에서만 */
+@media (max-width: 767px) {
+  :root.xmas-mode:not([data-theme='dark']):not([data-view='desktop']) { --tabbar-h: calc(92px + var(--safe-bottom)); }
+  :root.xmas-mode:not([data-theme='dark']):not([data-view='desktop']) .tabbar { align-items: flex-start; padding: 16px 6px var(--safe-bottom); border-top: 0; background: var(--x2-red); box-shadow: inset 0 4px 0 #e0504a; }
+  :root.xmas-mode:not([data-theme='dark']):not([data-view='desktop']) .tabbar::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 12px; pointer-events: none; background: radial-gradient(circle at 10px 12px, var(--x2-red) 9px, transparent 9.5px) 0 0 / 20px 12px repeat-x; }
+  :root.xmas-mode:not([data-theme='dark']):not([data-view='desktop']) .tabbar-btn { justify-content: flex-start; gap: 3px; color: #ffe9d6; font-size: 11.5px; font-weight: 800; }
+  :root.xmas-mode:not([data-theme='dark']):not([data-view='desktop']) .tabbar-btn[aria-current='page'] { color: #fff; font-weight: 800; }
+  :root.xmas-mode:not([data-theme='dark']):not([data-view='desktop']) .tabbar-ind { top: -10px; width: 26px; height: 4px; margin-left: -13px; border-radius: 2px; background: #fff; }
+  :root.xmas-mode:not([data-theme='dark']):not([data-view='desktop']) .tabbar-btn.tabbar-fab { margin-top: 0; color: #fff3e0; }
+  :root.xmas-mode:not([data-theme='dark']):not([data-view='desktop']) .tabbar-fab-c, :root.xmas-mode:not([data-theme='dark']):not([data-view='desktop']) .tabbar-fab[aria-current='page'] .tabbar-fab-c { --fab: 66px; transform: translateY(-34px); background: radial-gradient(circle at 35% 30%, #ffe9a0, #e0b040 60%, #b9871a); color: #5a3a00; border: 3px dashed #fff3c4; outline: 4px solid var(--x2-red); box-shadow: none; font-size: 11.5px; font-weight: 800; }
+  :root.xmas-mode:not([data-theme='dark']):not([data-view='desktop']) .tabbar-fab:active .tabbar-fab-c { transform: translateY(-34px) scale(0.94); }
+  :root.xmas-mode:not([data-theme='dark']):not([data-view='desktop']) .tabbar-fab:focus-visible .tabbar-fab-c { box-shadow: 0 0 0 3px #fff; }
+}
+
+:root.xmas-mode:not([data-theme='dark'])[data-view='mobile'] { --tabbar-h: calc(92px + var(--safe-bottom)); }
+:root.xmas-mode:not([data-theme='dark'])[data-view='mobile'] .tabbar { align-items: flex-start; padding: 16px 6px var(--safe-bottom); border-top: 0; background: var(--x2-red); box-shadow: inset 0 4px 0 #e0504a; }
+:root.xmas-mode:not([data-theme='dark'])[data-view='mobile'] .tabbar::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 12px; pointer-events: none; background: radial-gradient(circle at 10px 12px, var(--x2-red) 9px, transparent 9.5px) 0 0 / 20px 12px repeat-x; }
+:root.xmas-mode:not([data-theme='dark'])[data-view='mobile'] .tabbar-btn { justify-content: flex-start; gap: 3px; color: #ffe9d6; font-size: 11.5px; font-weight: 800; }
+:root.xmas-mode:not([data-theme='dark'])[data-view='mobile'] .tabbar-btn[aria-current='page'] { color: #fff; font-weight: 800; }
+:root.xmas-mode:not([data-theme='dark'])[data-view='mobile'] .tabbar-ind { top: -10px; width: 26px; height: 4px; margin-left: -13px; border-radius: 2px; background: #fff; }
+:root.xmas-mode:not([data-theme='dark'])[data-view='mobile'] .tabbar-btn.tabbar-fab { margin-top: 0; color: #fff3e0; }
+:root.xmas-mode:not([data-theme='dark'])[data-view='mobile'] .tabbar-fab-c, :root.xmas-mode:not([data-theme='dark'])[data-view='mobile'] .tabbar-fab[aria-current='page'] .tabbar-fab-c { --fab: 66px; transform: translateY(-34px); background: radial-gradient(circle at 35% 30%, #ffe9a0, #e0b040 60%, #b9871a); color: #5a3a00; border: 3px dashed #fff3c4; outline: 4px solid var(--x2-red); box-shadow: none; font-size: 11.5px; font-weight: 800; }
+:root.xmas-mode:not([data-theme='dark'])[data-view='mobile'] .tabbar-fab:active .tabbar-fab-c { transform: translateY(-34px) scale(0.94); }
+:root.xmas-mode:not([data-theme='dark'])[data-view='mobile'] .tabbar-fab:focus-visible .tabbar-fab-c { box-shadow: 0 0 0 3px #fff; }
+/* 움직임 줄이기에서도 매듭·금색 띠는 그대로 보인다(빛이 쓸고 지나가는 효과만 끈다) */
+html.motion-reduce:root.xmas-mode:not([data-theme='dark']) .bm button.hp-go::after, html.motion-reduce:root.xmas-mode:not([data-theme='dark']) .bn-hero::after { display: block; }

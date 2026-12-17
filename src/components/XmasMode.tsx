@@ -14,6 +14,16 @@ import '../styles/xmas.css'
 const XmasIntro = lazy(() => import('./XmasIntro'))
 const MAX_TAPS = 6
 
+// 종이 포장 테마(밝은 화면)의 떨어지는 색종이 14개. 시안의 snow(14, 5)와 같은 난수 순서(위치·속도·시작 시점·투명도). 색은 CSS가 정한다
+const CONFETTI = (() => {
+  let seed = 5
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  return Array.from({ length: 14 }, () => {
+    rnd() // 시안은 크기에도 난수를 한 번 쓴다(크기는 7x10으로 고정)
+    return { left: `${(rnd() * 100).toFixed(1)}%`, animationDuration: `${(5 + rnd() * 6).toFixed(1)}s`, animationDelay: `${(-rnd() * 10).toFixed(1)}s`, opacity: +(0.5 + rnd() * 0.5).toFixed(2) }
+  })
+})()
+
 function tapSpark(x: number, y: number) {
   if (document.querySelectorAll('.xm-tap').length >= MAX_TAPS) return
   const el = document.createElement('span')
@@ -79,6 +89,15 @@ export default function XmasMode() {
             }}
           />
         </Suspense>
+      )}
+      {/* 종이 포장 테마: 맨 위 사탕 줄무늬와 떨어지는 색종이(밝은 화면에서만 보이고 눌림을 막지 않는다) */}
+      <div className="x2-stripe" aria-hidden="true" />
+      {!prefersCalm() && (
+        <div className="x2-cn" aria-hidden="true">
+          {CONFETTI.map((c, i) => (
+            <i key={i} className="x2-fl" style={c} />
+          ))}
+        </div>
       )}
       {!prefersCalm() && (
         <button type="button" className={'xm-sound' + (xmas.intro ? ' in-intro' : onMap ? ' on-map' : '') + (on ? ' playing' : '')} aria-label={on ? '소리 끄기' : '소리 켜기'} aria-pressed={on} onClick={toggleSound}>

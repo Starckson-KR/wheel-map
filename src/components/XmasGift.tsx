@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { prefersCalm } from '../lib/viewPrefs'
 import { haptic } from '../lib/haptic'
-import { autoSong, fanfare } from '../lib/xmasAudio'
+import { fanfare } from '../lib/xmasAudio'
 import { createFx, type Fx } from './xmasFx'
 import { XMAS_MSG } from '../lib/xmasFont'
 import '../styles/xmas.css'
@@ -49,7 +49,6 @@ export default function XmasGift({ onDone }: { onDone: () => void }) {
   const onTap = () => {
     if (open) return leave()
     setOpen(true)
-    autoSong()
     fanfare()
     haptic('success')
     const fx = fxRef.current

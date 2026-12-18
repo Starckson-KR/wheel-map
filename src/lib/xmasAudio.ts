@@ -72,7 +72,6 @@ let ctx: Ctx | null = null
 let songGain: GainNode | null = null
 let songNodes: AudioScheduledSourceNode[] = []
 let endTimer: ReturnType<typeof setTimeout> | undefined
-let autoDone = false
 let dingAt = 0
 let watching = false
 
@@ -156,7 +155,8 @@ function clearSong() {
   }
 }
 
-/** 곡을 한 번 연주한다(누르는 순간에만 부른다). 이미 연주 중이면 그대로 둔다. */
+/** 곡을 한 번 연주한다(누르는 순간에만 부른다). 이미 연주 중이면 그대로 둔다.
+ *  2026-12-19 결정: 화면에서는 곡(멜로디)을 틀지 않고 누를 때 나는 짧은 효과음(ding·fanfare)만 낸다. 그래서 지금은 부르는 곳이 없다. */
 export function playSong(): void {
   if (quiet() || playing) return
   const c = unlock()
@@ -209,12 +209,6 @@ export function stopSong(): void {
     emit()
   }
 }
-/** 처음 누를 때 한 번만 곡을 시작한다(그 뒤에 다시 듣는 것은 소리 버튼으로). */
-export function autoSong(): void {
-  if (autoDone) return
-  autoDone = true
-  playSong()
-}
 
 /** 누를 때 나는 종소리 한 음(음계를 차례로). */
 export function ding(vol = 0.22): void {
@@ -239,15 +233,14 @@ export function fanfare(): void {
   }
 }
 
-/** 소리 버튼: 연주 중이면 끄고(기억), 꺼져 있거나 곡이 끝났으면 켜고 한 번 연주한다. */
+/** 소리 버튼: 효과음을 끄거나(기억) 켠다. 켤 때는 종소리 한 음으로 알린다. 곡은 틀지 않는다. */
 export function toggleSound(): void {
-  if (playing && !muted) {
+  if (!muted) {
     setMuted(true)
     return
   }
   setMuted(false)
-  autoDone = true
-  playSong()
+  ding()
 }
 export function setMuted(v: boolean): void {
   muted = v

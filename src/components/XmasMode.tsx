@@ -76,7 +76,7 @@ export default function XmasMode() {
   }, [xmas.mode])
 
   if (!xmas.mode) return null
-  const on = sound.playing && !sound.muted
+  const on = !sound.muted
   return (
     <>
       {xmas.intro && (
@@ -100,7 +100,7 @@ export default function XmasMode() {
         </div>
       )}
       {!prefersCalm() && (
-        <button type="button" className={'xm-sound' + (xmas.intro ? ' in-intro' : onMap ? ' on-map' : '') + (on ? ' playing' : '')} aria-label={on ? '소리 끄기' : '소리 켜기'} aria-pressed={on} onClick={toggleSound}>
+        <button type="button" className={'xm-sound' + (xmas.intro ? ' in-intro' : onMap ? ' on-map' : '') } aria-label={on ? '소리 끄기' : '소리 켜기'} aria-pressed={on} onClick={toggleSound}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
             <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" fill="currentColor" />
             {sound.muted ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />}

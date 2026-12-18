@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { prefersCalm } from '../lib/viewPrefs'
 import { haptic } from '../lib/haptic'
-import { autoSong, ding, fanfare } from '../lib/xmasAudio'
+import { ding, fanfare } from '../lib/xmasAudio'
 import { createFx, onTilt, type Fx } from './xmasFx'
 import { XMAS_HINT, XMAS_TITLE } from '../lib/xmasFont'
 import '../styles/xmas.css'
@@ -157,7 +157,6 @@ export default function XmasIntro({ onClose, onLeave }: { onClose: () => void; /
     if (!fx || !c) return
     const x = e.clientX - c.left
     const y = e.clientY - c.top
-    autoSong() // 첫 터치에서 캐럴이 한 번 시작된다(브라우저가 터치 전 소리를 막기 때문)
     const hit = target.closest<SVGElement>('[data-hit]')
     const kind = hit?.dataset.hit
     if (hit && kind === 'orn') {

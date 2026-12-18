@@ -112,7 +112,7 @@ export default function ComplaintGuide({ report: r, seeds }: Props) {
       })
       if (!out.ok) setErr(out.message ?? '처리하지 못했어요.')
     } catch (e) {
-      setErr(e instanceof Error ? e.message : '모의 접수를 하지 못했어요.')
+      setErr(agencyIds.length === 0 ? '담당 기관이 정해지지 않아 모의 접수를 할 수 없어요. 계단·턱 같은 다른 유형으로 해 보세요.' : e instanceof Error ? e.message : '모의 접수를 하지 못했어요.')
     } finally {
       setBusy(false)
     }
@@ -239,6 +239,11 @@ export default function ComplaintGuide({ report: r, seeds }: Props) {
         </>
       ) : (
         <>
+          {agencyIds.length === 0 && (
+            <Sentences as="p" className="rf-warn">
+              이 유형과 장소는 담당 기관이 정해지지 않아 모의 접수를 할 수 없어요. 계단·턱 같은 다른 유형으로 해 보세요.
+            </Sentences>
+          )}
           <div className="rf-actions">
             <button type="button" className="rf-primary" disabled={busy || official} onClick={submitMock}>
               {busy ? '모의 접수하고 있어요…' : '모의로 접수하기'}

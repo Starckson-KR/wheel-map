@@ -475,3 +475,11 @@ html.motion-reduce .hp-tile-slot, html.motion-reduce .bm button.hp-go::after { a
 :root.xmas-mode:not([data-theme='dark'])[data-view='mobile'] .tabbar-fab:focus-visible .tabbar-fab-c { box-shadow: 0 0 0 3px #fff; }
 /* 움직임 줄이기에서도 매듭·금색 띠는 그대로 보인다(빛이 쓸고 지나가는 효과만 끈다) */
 html.motion-reduce:root.xmas-mode:not([data-theme='dark']) .bm button.hp-go::after, html.motion-reduce:root.xmas-mode:not([data-theme='dark']) .bn-hero::after { display: block; }
+
+/* 설정 시트가 열려 있으면 탭 바 버튼은 숨겨지고 바닥 면만 남는다(home.css). 종이 포장 테마에서는 그 면이 빨간 빈 띠로 보이므로 시트 색으로 잇는다 */
+@media (max-width: 767px) {
+  :root.xmas-mode:not([data-theme='dark']):not([data-view='desktop']) body:has(.ms-settings) .tabbar { background: var(--bg); box-shadow: none; }
+  :root.xmas-mode:not([data-theme='dark']):not([data-view='desktop']) body:has(.ms-settings) .tabbar::before { display: none; }
+}
+:root.xmas-mode:not([data-theme='dark'])[data-view='mobile'] body:has(.ms-settings) .tabbar { background: var(--bg); box-shadow: none; }
+:root.xmas-mode:not([data-theme='dark'])[data-view='mobile'] body:has(.ms-settings) .tabbar::before { display: none; }

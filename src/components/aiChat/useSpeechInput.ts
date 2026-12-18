@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { getRecognizerCtor, startSpeechSession, typedWhileListening } from '../../lib/aiSearch/speechInput'
+import { getRecognizerCtor, isSpeechBlocked, markSpeechBlocked, startSpeechSession, typedWhileListening } from '../../lib/aiSearch/speechInput'
 import type { SpeechSession } from '../../lib/aiSearch/speechInput'
 
 // 말로 입력: 지원하는 브라우저에서만 supported. 인식된 글은 setText로 입력칸에만 넣고 자동으로 보내지 않는다.
@@ -10,6 +10,7 @@ export function useSpeechInput(text: string, setText: (t: string) => void, maxCh
   const [listening, setListening] = useState(false)
   // 인식 결과로 입력칸에 마지막에 넣은 글(듣는 동안만 값이 있다). 손으로 고치면 이 값과 달라진다.
   const lastSpoken = useRef<string | null>(null)
+  const [blocked, setBlocked] = useState(() => isSpeechBlocked())
   const [error, setError] = useState<string | null>(null)
   const stop = () => {
     const s = session.current
@@ -47,9 +48,10 @@ export function useSpeechInput(text: string, setText: (t: string) => void, maxCh
         }
       },
       onError: setError,
+      onBlocked: () => { markSpeechBlocked(); setBlocked(true) },
     })
     // 시작 중에 곧바로 끝난 경우(예외·오류)에도 묶이지 않게
     if (!me.isActive()) session.current = null
   }
-  return { supported: !!Ctor, listening, error, clearError: () => setError(null), stop, toggle }
+  return { supported: !!Ctor && !blocked, listening, error, clearError: () => setError(null), stop, toggle }
 }

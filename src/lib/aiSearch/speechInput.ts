@@ -55,13 +55,29 @@ export function typedWhileListening(current: string, lastSpoken: string | null):
   return lastSpoken !== null && current !== lastSpoken
 }
 
+/** 이 기기에서 음성 인식 서비스 자체를 쓸 수 없을 때(아이폰에서 Siri가 꺼짐, 홈 화면 앱 등) 보일 글. */
+export const SPEECH_BLOCKED_TEXT = '이 기기에서는 말로 입력을 쓸 수 없어요. 글로 입력해 주세요.'
+const SPEECH_BLOCKED_KEY = 'wheelmap.speechBlocked'
+type StorageLike = Pick<Storage, 'getItem' | 'setItem'>
+function defaultStorage(): StorageLike | null {
+  try { return typeof sessionStorage === 'undefined' ? null : sessionStorage } catch { return null }
+}
+/** 이번 방문에서 음성 인식이 막힌 기기로 확인됐는지(마이크 버튼을 숨기는 데 쓴다). */
+export function isSpeechBlocked(storage: StorageLike | null = defaultStorage()): boolean {
+  try { return storage?.getItem(SPEECH_BLOCKED_KEY) === '1' } catch { return false }
+}
+export function markSpeechBlocked(storage: StorageLike | null = defaultStorage()): void {
+  try { storage?.setItem(SPEECH_BLOCKED_KEY, '1') } catch { /* 저장 못 해도 이번 화면에서만 숨김 */ }
+}
+
 /** 인식기 오류 코드 → 화면에 보일 한 줄. 사용자가 직접 멈춘 경우(aborted)는 보이지 않는다. */
 export function speechErrorText(code: string): string | null {
   switch (code) {
     case 'aborted':
       return null
-    case 'not-allowed':
     case 'service-not-allowed':
+      return SPEECH_BLOCKED_TEXT
+    case 'not-allowed':
       return '마이크를 쓸 수 없어요. 브라우저에서 마이크를 허용해 주세요.'
     case 'no-speech':
       return '말씀이 들리지 않았어요. 다시 말해 주세요.'
@@ -81,6 +97,8 @@ export interface SpeechSessionOptions {
   onText: (text: string) => void
   onState: (listening: boolean) => void
   onError: (message: string | null) => void
+  /** 인식 서비스가 이 기기에서 막힌 경우(service-not-allowed)에 한 번 불린다. */
+  onBlocked?: () => void
   /** 시작 신호(onstart·결과·오류)가 하나도 없을 때 포기하는 시간. 권한 팝업을 보는 시간을 고려해 넉넉히 */
   startTimeoutMs?: number
   /** 멈춤을 눌렀는데 onend가 안 올 때 강제로 끝내는 시간 */
@@ -158,6 +176,7 @@ export function startSpeechSession(o: SpeechSessionOptions): SpeechSession {
   }
   rec.onerror = (e) => {
     markAlive()
+    if (e.error === 'service-not-allowed') o.onBlocked?.()
     // 오류 뒤에 onend가 오지 않아도 묶이지 않게 바로 끝낸다
     finish(speechErrorText(e.error))
   }

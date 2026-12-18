@@ -150,3 +150,25 @@ test('Electron은 생성자가 있어도 지원하지 않는 것으로 본다', 
   assert.equal(getRecognizerCtor({ webkitSpeechRecognition: A, navigator: { userAgent: 'Mozilla Electron/30.0 Chrome' } }), null)
   assert.equal(getRecognizerCtor({ webkitSpeechRecognition: A, navigator: { userAgent: 'Chrome' } }), A)
 })
+
+test('service-not-allowed: 막힘 안내와 onBlocked, not-allowed는 onBlocked 없음', () => {
+  let blocked = 0
+  const a = setup({ onBlocked: () => blocked++ })
+  a.f.onerror({ error: 'service-not-allowed' })
+  assert.equal(blocked, 1)
+  assert.match(a.log.err.at(-1)!, /이 기기에서는 말로 입력을 쓸 수 없어요/)
+  const b = setup({ onBlocked: () => blocked++ })
+  b.f.onerror({ error: 'not-allowed' })
+  assert.equal(blocked, 1)
+  assert.match(b.log.err.at(-1)!, /마이크를 쓸 수 없어요/)
+})
+
+test('막힘 표시는 저장소에 남고 없으면 false', async () => {
+  const { isSpeechBlocked, markSpeechBlocked } = await import('../src/lib/aiSearch/speechInput.ts')
+  const m = new Map<string, string>()
+  const st = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }
+  assert.equal(isSpeechBlocked(st), false)
+  markSpeechBlocked(st)
+  assert.equal(isSpeechBlocked(st), true)
+  assert.equal(isSpeechBlocked(null), false)
+})

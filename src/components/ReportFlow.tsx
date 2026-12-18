@@ -478,6 +478,7 @@ export default function ReportFlow({ location, onLocation, onPickStart, hidden, 
                     onClick={() => {
                       pickStart.current = { source: locSource, location }
                       setLocSource('map')
+                      setGpsMsg('')
                       onPickStart()
                     }}
                   >

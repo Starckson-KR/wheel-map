@@ -38,8 +38,8 @@ ANSWER_PER_MINUTE = "120" # 발표 모드(평소 없음 = 코드 기본 5)
 ANSWER_DAILY_LIMIT = "400" # 발표 모드(평소 없음 = 코드 기본 200)
 LEAD_PER_MINUTE = "150" # 발표 모드(평소 없음 = 코드 기본 10)
 LEAD_DAILY_LIMIT = "3000" # 발표 모드(평소 없음 = 코드 기본 300)
-SIGNUP_LIMIT = "100" # 발표 모드(평소 없음 = 코드 기본 20, IP당 10분 가입 시도)
-RT_TICKET_PER_MINUTE = "100" # 발표 모드(평소 없음 = 코드 기본 20)
+SIGNUP_LIMIT = "200" # 발표 모드(평소 없음 = 코드 기본 20, IP당 10분 가입 시도. 성공·실패 모두 센다)
+RT_TICKET_PER_MINUTE = "200" # 발표 모드(평소 없음 = 코드 기본 20. 와이파이가 끊겼다 붙어 한꺼번에 다시 연결할 때 여유)
 # 카드 위 AI 한마디(POST /lead, 웹 검색 없음)는 ANSWER_ENABLED = "1"과 함께 켜지고, LEAD_ENABLED = "0"을 추가하면 /lead만 꺼진다(404).
 
 # 간편 계정·공유 제보 저장소(Cloudflare D1, 무료)
